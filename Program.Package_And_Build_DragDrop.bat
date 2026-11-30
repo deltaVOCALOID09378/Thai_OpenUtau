@@ -1,20 +1,23 @@
 @echo off
 rem ==============================================================================
-rem Date         : 11/11/2026 (B.E. 2569 / A.D. 2026)
+rem Date         : 30/11/2026 (B.E. 2569 / A.D. 2026)
 rem File Name    : Program.Package_And_Build_DragDrop.bat
-rem Version      : 1.0
+rem Version      : 1.2
 rem Author Credit: Made And Checked By DELTA SYNTH & All Agentic AI Engine | Original by Thai OpenUtau Project
 rem File Location: D:\Program Developing\Thai_OpenUtau\Program.Package_And_Build_DragDrop.bat
 rem Description  : Professional Drag-and-Drop Automated Build, DLL Bundling,
 rem                .NET 8.0 Runtime Prerequisite Verification, and SFX/ZIP Packaging Pipeline.
+rem                v1.2: Replaced deprecated wmic timestamping with PowerShell Get-Date, added
+rem                DOTNET_ROLL_FORWARD=LatestMajor, and hardened log helpers against '&' injection.
 rem ==============================================================================
 
 setlocal enabledelayedexpansion
 chcp 65001 >nul
-title DELTA SYNTH - Thai OpenUtau Packaging Pipeline v1.0
+title DELTA SYNTH - Thai OpenUtau Packaging Pipeline v1.2
 color 0B
 
 set "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1"
+set "DOTNET_ROLL_FORWARD=LatestMajor"
 
 rem ------------------------------------------------------------------------------
 rem Step 1: Detect Project Root and Target Input (Drag-and-Drop Support)
@@ -45,9 +48,9 @@ rem ----------------------------------------------------------------------------
 set "LOG_DIR=%PROJECT_ROOT%\Build_Logs"
 if not exist "%LOG_DIR%" mkdir "%LOG_DIR%" >nul 2>&1
 
-for /f "tokens=2 delims==" %%I in ('wmic os get localdatetime /value 2^>nul') do set "DATETIME=%%I"
-if not defined DATETIME set "DATETIME=%DATE:~10,4%%DATE:~4,2%%DATE:~7,2%_000000"
-set "TIMESTAMP=%DATETIME:~0,8%_%DATETIME:~8,6%"
+set "TIMESTAMP="
+for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command "Get-Date -Format 'yyyyMMdd_HHmmss'" 2^>nul`) do set "TIMESTAMP=%%I"
+if not defined TIMESTAMP set "TIMESTAMP=manual_build"
 set "LOG_FILE=%LOG_DIR%\Package_Build_%TIMESTAMP%.log"
 
 call :LogMessage "======================================================================"
@@ -69,8 +72,9 @@ if !errorlevel! neq 0 (
     call :LogError "The 'dotnet' command was not found. Please install .NET 8.0 SDK."
     goto :BuildFailure
 )
+set "DOTNET_SDK_VER="
 for /f "tokens=*" %%v in ('dotnet --version 2^>nul') do set "DOTNET_SDK_VER=%%v"
-call :LogMessage " - Found .NET SDK Version      : %DOTNET_SDK_VER%"
+call :LogMessage " - Found .NET SDK Version      : !DOTNET_SDK_VER!"
 
 rem Check .NET 8.0 Desktop Runtime on Host System
 dotnet --list-runtimes | findstr /i "Microsoft.WindowsDesktop.App 8." >nul 2>&1
@@ -369,19 +373,27 @@ rem ----------------------------------------------------------------------------
 rem Helper Subroutines for Logging
 rem ------------------------------------------------------------------------------
 :LogMessage
-echo %~1
-echo [%TIME%] %~1 >> "%LOG_FILE%" 2>&1
+set "LOG_MSG=%~1"
+if defined LOG_MSG (
+    echo(!LOG_MSG!
+    echo([%TIME%] !LOG_MSG! >> "%LOG_FILE%" 2>&1
+) else (
+    echo.
+    echo([%TIME%] >> "%LOG_FILE%" 2>&1
+)
 exit /b 0
 
 :LogWarning
-echo [WARNING] %~1
-echo [%TIME%] [WARNING] %~1 >> "%LOG_FILE%" 2>&1
+set "LOG_MSG=%~1"
+echo([WARNING] !LOG_MSG!
+echo([%TIME%] [WARNING] !LOG_MSG! >> "%LOG_FILE%" 2>&1
 exit /b 0
 
 :LogError
 color 0C
-echo [ERROR] %~1
-echo [%TIME%] [ERROR] %~1 >> "%LOG_FILE%" 2>&1
+set "LOG_MSG=%~1"
+echo([ERROR] !LOG_MSG!
+echo([%TIME%] [ERROR] !LOG_MSG! >> "%LOG_FILE%" 2>&1
 exit /b 0
 
 :BuildFailure

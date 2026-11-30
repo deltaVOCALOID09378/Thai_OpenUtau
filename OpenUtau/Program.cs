@@ -1,12 +1,15 @@
 // ============================================================================
-// Date         : 29/10/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 30/11/2569 (30/11/2026 A.D.)
 // File Name    : Program.cs
-// Version      : 1.4
+// Version      : 1.6
 // Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
 // File Location: OpenUtau/Program.cs
 // Description  : Thai OpenUtau startup and shutdown infrastructure.
 //                Optimized startup speed with async background logging, 
 //                C# 12 collection expressions, and reduced Linux font lookup timeouts.
+// Changes      :
+//   - v1.4 (29/10/2026): Startup speed optimization and Linux font lookup timeout reduction.
+//   - v1.6 (30/11/2026): Removed stray trailing top-level snippet outside namespace OpenUtau.App.
 // ============================================================================
 
 using System;
@@ -422,17 +425,4 @@ namespace OpenUtau.App {
             }
         }
     }
-}
-// ลงทะเบียน CodePages ตั้งแต่เริ่มต้นโปรแกรม (Program.cs) เพื่อป้องกัน Encoding Exception
-System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
-
-// ใน SingerManager.cs: สแกนคลังเสียงแบบ Asynchronous พร้อมอัปเดต UI Thread ทันที
-public async Task RefreshSingersAsync(CancellationToken ct = default) {
-    await Task.Run(() => {
-        SearchAllSingers();
-    }, ct).ConfigureAwait(false);
-
-    RxApp.MainThreadScheduler.Schedule(() => {
-        DocManager.Inst.ExecuteCmd(new SingersChangedNotification());
-    });
 }

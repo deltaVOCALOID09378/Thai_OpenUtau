@@ -1,10 +1,13 @@
-﻿// ============================================================================
-// Date         : 06/11/2026 (B.E. 2569 / A.D. 2026)
+// ============================================================================
+// Date         : 30/11/2569 (30/11/2026 A.D.)
 // File Name    : ToolsManager.cs
-// Version      : 1.0
+// Version      : 1.2
 // Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
 // File Location: OpenUtau.Core/Classic/ToolsManager.cs
 // Description  : ToolsManager managing resamplers and wavtools with Moresampler prioritization as default.
+// Changes      :
+//   - v1.0 (06/11/2026): Initial ToolsManager with Moresampler default prioritization.
+//   - v1.2 (30/11/2026): Excluded helper/tool scripts from resampler/wavtool discovery, fixed default Moresampler matching, and corrected wavtool error log message.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -41,8 +44,36 @@ namespace OpenUtau.Classic {
             }
         }
 
+        internal static bool IsHelperOrToolScript(string filePath, string basePath) {
+            if (string.IsNullOrWhiteSpace(filePath) || string.IsNullOrWhiteSpace(basePath)) {
+                return false;
+            }
+            string relative = Path.GetRelativePath(basePath, filePath);
+            string[] segments = relative.Split(
+                new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
+                StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < segments.Length - 1; i++) {
+                if (segments[i].Equals("tools", StringComparison.OrdinalIgnoreCase) ||
+                    segments[i].Equals("logs", StringComparison.OrdinalIgnoreCase)) {
+                    return true;
+                }
+            }
+            string ext = Path.GetExtension(filePath).ToLowerInvariant();
+            if (ext == ".bat" || ext == ".cmd" || ext == ".sh" || ext == ".ps1" || ext == ".py") {
+                string fileNameNoExt = Path.GetFileNameWithoutExtension(filePath);
+                if (fileNameNoExt.EndsWith("-tools", StringComparison.OrdinalIgnoreCase) ||
+                    fileNameNoExt.EndsWith("_tools", StringComparison.OrdinalIgnoreCase) ||
+                    fileNameNoExt.EndsWith("-tool", StringComparison.OrdinalIgnoreCase) ||
+                    fileNameNoExt.EndsWith("_tool", StringComparison.OrdinalIgnoreCase) ||
+                    fileNameNoExt.IndexOf("coordinator", StringComparison.OrdinalIgnoreCase) >= 0) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         IResampler LoadResampler(string filePath, string basePath) {
-            if (!File.Exists(filePath)) {
+            if (!File.Exists(filePath) || IsHelperOrToolScript(filePath, basePath)) {
                 return null;
             }
             string ext = Path.GetExtension(filePath).ToLower();
@@ -56,7 +87,7 @@ namespace OpenUtau.Classic {
         }
 
         IWavtool LoadWavtool(string filePath, string basePath) {
-            if (!File.Exists(filePath)) {
+            if (!File.Exists(filePath) || IsHelperOrToolScript(filePath, basePath)) {
                 return null;
             }
             string ext = Path.GetExtension(filePath).ToLower();
@@ -119,7 +150,7 @@ namespace OpenUtau.Classic {
                     }
                 }
             } catch (Exception e) {
-                Log.Error(e, "Failed to search resamplers.");
+                Log.Error(e, "Failed to search wavtools.");
                 wavtools.Clear();
             }
             foreach (var wavtool in wavtools) {
@@ -140,9 +171,23 @@ namespace OpenUtau.Classic {
                         return match;
                     }
                 }
-                // [DELTA SYNTH] กำหนดให้ Moresampler เป็นชุดเริ่มต้นสำหรับการเรนเดอร์ (Default Classic Resampler)
-                var moresampler = resamplers.FirstOrDefault(r =>
-                    r.ToString().ToLowerInvariant().Contains("moresampler"));
+                // [DELTA SYNTH] Prefer an actual Moresampler executable as the default classic resampler.
+                var moresampler = resamplers.FirstOrDefault(r => {
+                    string fileName = Path.GetFileName(r.ToString());
+                    string stem = Path.GetFileNameWithoutExtension(fileName);
+                    string ext = Path.GetExtension(fileName);
+                    return string.Equals(stem, "moresampler", StringComparison.OrdinalIgnoreCase) &&
+                        (OS.IsWindows()
+                            ? string.Equals(ext, ".exe", StringComparison.OrdinalIgnoreCase)
+                            : !string.Equals(ext, ".bat", StringComparison.OrdinalIgnoreCase));
+                }) ?? resamplers.FirstOrDefault(r => {
+                    string fileName = Path.GetFileName(r.ToString());
+                    string ext = Path.GetExtension(fileName);
+                    return fileName.IndexOf("moresampler", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                        (OS.IsWindows()
+                            ? string.Equals(ext, ".exe", StringComparison.OrdinalIgnoreCase)
+                            : !IsHelperOrToolScript(fileName, "."));
+                });
                 if (moresampler != null) {
                     return moresampler;
                 }

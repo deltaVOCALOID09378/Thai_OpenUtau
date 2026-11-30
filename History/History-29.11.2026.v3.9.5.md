@@ -2,13 +2,14 @@
 ============================================================================
 1. วัน/เดือน/ปี (Date)      : 29/11/2569 พ.ศ. (29/11/2026 A.D.)
 2. ชื่อไฟล์ (File Name)     : History-29.11.2026.v3.9.5.md
-3. ลำดับเวอร์ชัน (Version)  : 1.2
+3. ลำดับเวอร์ชัน (Version)  : 1.4
 4. เครดิต (Credits)         : Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine
                               [ Original by DELTA SYNTH ]
 5. ตำแหน่งจัดวาง (Location) : D:\Program Developing\Thai_OpenUtau\History\History-29.11.2026.v3.9.5.md
 6. รายละเอียด (Changes)     :
    - v1.0 (29/11/2026): บันทึกประวัติการวิเคราะห์ Log, แก้ไข Worldline native fallback, เพิ่มหมวดหมู่ "ทั้งหมด" (All), อัปเกรดระบบสแกนนักร้องแบบ Async + Windows-874/Shift-JIS, และหลอมรวมฟีเจอร์ OpenUtau ต้นฉบับ พร้อมผล Build 0 Errors / 0 Warnings และ Unit Tests 322/322 Passed
    - v1.2 (29/11/2026): เพิ่มบันทึกการคืนปุ่ม Minimize/Maximize/Close ใน PianoRollDetachedWindow, ปุ่ม Detach/Minimize/Fullscreen/Close ใน PianoRoll, Worldline.HasNativeV2Analysis, และ WorldlineInteropTest (0 Errors, 0 Warnings)
+   - v1.4 (30/11/2026): เชื่อมโยงการปิดงานต่อเนื่องจาก Google Docs Master Knowledge Base (Docs/DELTA_SYNTH_Master_Knowledge_Base.md v1.2), แก้ GitHub Actions Workflows (.github/workflows/dotnet-desktop.yml, .github/workflows/crowdin.yml, crowdin.yml), ปรับ Header LyricsDialog (.axaml/.cs v1.5), และอัปเดตบันทึกอ้างอิงไปยัง History/History-30.11.2026.v3.9.5.md
 ============================================================================
 -->
 
@@ -45,4 +46,7 @@
   - รอบที่ 2 (หลังเพิ่ม `PianoRollDetachedWindow.axaml`, `PianoRoll.axaml`, `Worldline.HasNativeV2Analysis`, `WorldlineInteropTest`):
     - `WorldlineInteropTest`: **Passed! 2/2 (0 Failed)**
     - Full suite: **272 Passed** (52 test ของ `ArpasingPhonemizer` ติด `IOException: The cloud file provider is not running` จากไฟล์ OneDrive stub `C:\Users\patip\OneDrive\Documents\OpenUtau\Plugins\arpasing.yaml`)
+
+## 4. การสานต่อในรอบวันที่ 30/11/2026
+- ดูรายละเอียดการแก้ไขเพิ่มเติม (`Program.cs` v1.6, `ToolsManager.cs` v1.2, `ExeInstaller.cs` v1.2, `PluginLoader.cs` v1.2, `DeltaSingerProfileResolver.cs` v1.4, `Onnx.cs` v1.4, `ExeSetupDialog.axaml.cs` v1.2, `LyricsDialog.axaml` / `.cs` v1.5, `Install-File.bat` v3.5, `Program.Package_And_Build_DragDrop.bat` v1.2, `.github/workflows/dotnet-desktop.yml`, `.github/workflows/crowdin.yml`, `crowdin.yml`) ใน `History/History-30.11.2026.v3.9.5.md` และ `Docs/DELTA_SYNTH_Master_Knowledge_Base.md`
 

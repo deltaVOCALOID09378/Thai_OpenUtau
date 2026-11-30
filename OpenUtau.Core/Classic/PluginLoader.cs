@@ -1,3 +1,13 @@
+// ============================================================================
+// Date         : 30/11/2569 (30/11/2026 A.D.)
+// File Name    : PluginLoader.cs
+// Version      : 1.2
+// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// File Location: OpenUtau.Core/Classic/PluginLoader.cs
+// Description  : Loads legacy UTAU plugins from plugin.txt manifests.
+// Changes      :
+//   - v1.2 (30/11/2026): Fixed in-place key/value trimming, added missing executable validation, and isolated per-plugin parse errors so one broken plugin does not abort loading others.
+// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -13,7 +23,15 @@ namespace OpenUtau.Classic {
             var encoding = Encoding.GetEncoding("shift_jis");
             return Directory.EnumerateFiles(basePath, "plugin.txt", new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = true })
                 .AsParallel()
-                .Select(filePath => ParsePluginTxt(filePath, encoding))
+                .Select(filePath => {
+                    try {
+                        return ParsePluginTxt(filePath, encoding);
+                    } catch (Exception ex) {
+                        Log.Warning(ex, "Failed to load legacy plugin manifest: {FilePath}", filePath);
+                        return null;
+                    }
+                })
+                .Where(plugin => plugin != null)
                 .ToArray();
         }
 
@@ -23,12 +41,18 @@ namespace OpenUtau.Classic {
                     var plugin = new Plugin();
                     var otherLines = new List<string>();
                     while (!reader.EndOfStream) {
-                        string line = reader.ReadLine().Trim();
-                        var s = line.Split(new char[] { '=' });
-                        if (s.Length != 2) {
-                            s = line.Split(new char[] { ':' });
+                        string rawLine = reader.ReadLine();
+                        if (rawLine == null) {
+                            continue;
                         }
-                        Array.ForEach(s, temp => temp.Trim());
+                        string line = rawLine.Trim();
+                        var s = line.Split(new char[] { '=' }, 2);
+                        if (s.Length != 2) {
+                            s = line.Split(new char[] { ':' }, 2);
+                        }
+                        for (int i = 0; i < s.Length; i++) {
+                            s[i] = s[i].Trim();
+                        }
                         if (s.Length == 2) {
                             s[0] = s[0].ToLowerInvariant();
                             if (s[0] == "name") {
@@ -61,6 +85,10 @@ namespace OpenUtau.Classic {
                     }
                     if (string.IsNullOrWhiteSpace(plugin.Name) || string.IsNullOrWhiteSpace(plugin.Executable)) {
                         throw new FileFormatException($"Failed to load {filePath} using encoding {encoding.EncodingName}");
+                    }
+                    if ((!plugin.UseShell || Path.IsPathRooted(plugin.Executable)) && !File.Exists(plugin.Executable)) {
+                        Log.Warning("Skipping legacy plugin {Name}: executable not found at {Executable}", plugin.Name, plugin.Executable);
+                        return null;
                     }
                     Log.Information($"Loaded plugin {plugin.Name} {plugin.Executable}");
                     return plugin;
