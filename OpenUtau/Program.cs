@@ -423,3 +423,16 @@ namespace OpenUtau.App {
         }
     }
 }
+// ลงทะเบียน CodePages ตั้งแต่เริ่มต้นโปรแกรม (Program.cs) เพื่อป้องกัน Encoding Exception
+System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+
+// ใน SingerManager.cs: สแกนคลังเสียงแบบ Asynchronous พร้อมอัปเดต UI Thread ทันที
+public async Task RefreshSingersAsync(CancellationToken ct = default) {
+    await Task.Run(() => {
+        SearchAllSingers();
+    }, ct).ConfigureAwait(false);
+
+    RxApp.MainThreadScheduler.Schedule(() => {
+        DocManager.Inst.ExecuteCmd(new SingersChangedNotification());
+    });
+}

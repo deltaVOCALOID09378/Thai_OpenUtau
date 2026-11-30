@@ -1,3 +1,13 @@
+// ============================================================================
+// 1. Date         : 29/11/2569 (29/11/2026 A.D.)
+// 2. File Name    : PreferencesDialog.axaml.cs
+// 3. Version      : 1.2
+// 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau\Views\PreferencesDialog.axaml.cs
+// 6. Changes      :
+//    - v1.0 (baseline): Preferences dialog code-behind.
+//    - v1.2 (29/11/2026): Updated ReloadSingers to clear avatar cache and use non-blocking SingerManager.Inst.SearchAllSingersAsync().
+// ============================================================================
 using System;
 using System.IO;
 using System.Linq;
@@ -108,11 +118,12 @@ namespace OpenUtau.App.Views {
         async void ReloadSingers(object sender, RoutedEventArgs e) {
             LoadingWindow.SetLoadingStatus(LoadingWindow.FormatReason("singer"));
             LoadingWindow.BeginLoading(this);
-            await Task.Run(() => {
-                SingerManager.Inst.SearchAllSingers();
-            });
-            DocManager.Inst.ExecuteCmd(new SingersRefreshedNotification());
-            LoadingWindow.EndLoading();
+            try {
+                TrackHeaderViewModel.ClearAvatarCache();
+                await SingerManager.Inst.SearchAllSingersAsync();
+            } finally {
+                LoadingWindow.EndLoading();
+            }
         }
 
         void ResetVLabelerPath(object sender, RoutedEventArgs e) {

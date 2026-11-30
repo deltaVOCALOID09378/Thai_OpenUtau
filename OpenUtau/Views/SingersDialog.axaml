@@ -1,4 +1,16 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+﻿<!--
+============================================================================
+1. Date         : 29/11/2569 (29/11/2026 A.D.)
+2. File Name    : SingersDialog.axaml
+3. Version      : 1.2
+4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau\Views\SingersDialog.axaml
+6. Changes      :
+   - v1.0 (baseline): Singers management and oto.ini editor dialog.
+   - v1.2 (29/11/2026): Added singer category filter buttons with "All" default showing all engines.
+============================================================================
+-->
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:system="clr-namespace:System;assembly=mscorlib"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -258,6 +270,23 @@
 
           <!-- ส่วนข้อมูล -->
           <StackPanel Grid.Column="2" VerticalAlignment="Top" Spacing="4">
+            <WrapPanel Orientation="Horizontal">
+              <Button Classes="otobtn" Classes.otobtn-accent="{Binding IsCategoryAll}"
+                      Command="{Binding SelectCategoryAll}"
+                      Content="{DynamicResource singers.category.all}"/>
+              <Button Classes="otobtn" Classes.otobtn-accent="{Binding IsCategoryDeltaSynth}"
+                      Command="{Binding SelectCategoryDeltaSynth}"
+                      Content="{DynamicResource singers.category.deltasynth}"/>
+              <Button Classes="otobtn" Classes.otobtn-accent="{Binding IsCategoryClassic}"
+                      Command="{Binding SelectCategoryClassic}"
+                      Content="{DynamicResource singers.category.classic}"/>
+              <Button Classes="otobtn" Classes.otobtn-accent="{Binding IsCategoryDiffSinger}"
+                      Command="{Binding SelectCategoryDiffSinger}"
+                      Content="{DynamicResource singers.category.diffsinger}"/>
+              <Button Classes="otobtn" Classes.otobtn-accent="{Binding IsCategoryEnunu}"
+                      Command="{Binding SelectCategoryEnunu}"
+                      Content="{DynamicResource singers.category.enunu}"/>
+            </WrapPanel>
             <ComboBox x:Name="name" HorizontalAlignment="Stretch"
                       ItemsSource="{Binding Singers}"
                       SelectedItem="{Binding Singer}"

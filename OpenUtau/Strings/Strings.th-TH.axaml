@@ -582,6 +582,9 @@ OpenUtau คือแพลตฟอร์มเสียงสังเคร�
 <system:String x:Key="pianoroll.menu.view.pianoroll">มุมมองเปียโนโรล</system:String>
 <system:String x:Key="pianoroll.menu.view.pianoroll.fullscreen">ขยายเปียโนโรลให้เต็มหน้าต่าง</system:String>
 <system:String x:Key="pianoroll.toggle.fullscreen">เปิดโหมดเปียโนโรลแบบเต็มหน้าต่าง</system:String>
+<system:String x:Key="pianoroll.window.detach">แยกหน้าต่างเปียโนโรล (Detach Window)</system:String>
+<system:String x:Key="pianoroll.window.minimize">ยุบหน้าต่างเปียโนโรล (Minimize)</system:String>
+<system:String x:Key="pianoroll.window.close">ปิดหน้าต่างเปียโนโรล (Close)</system:String>
 <system:String x:Key="pianoroll.menu.view.pianoroll.detach">แยกออกมาเป็นหน้าต่างใหม่</system:String>
 <system:String x:Key="pianoroll.menu.view.pianoroll.hide">ซ่อนหน้าต่าง</system:String>
 <system:String x:Key="pianoroll.menu.view.tiktokmode">โหมดบันทึกวิดีโอ TikTok (แนวตั้ง)</system:String>
@@ -1005,6 +1008,11 @@ OpenUtau คือแพลตฟอร์มเสียงสังเคร�
 <system:String x:Key="singererror.yamlnotfound">ขาดไฟล์ข้อมูลเครื่องยนต์ character.yaml ครับ</system:String>
  
 <system:String x:Key="singers.caption">นักร้อง (Singers)</system:String>
+<system:String x:Key="singers.category.all">ทั้งหมด (All)</system:String>
+<system:String x:Key="singers.category.deltasynth">DELTA SYNTH</system:String>
+<system:String x:Key="singers.category.classic">UTAU ดั้งเดิม (Classic)</system:String>
+<system:String x:Key="singers.category.diffsinger">DiffSinger AI</system:String>
+<system:String x:Key="singers.category.enunu">ENUNU</system:String>
 <system:String x:Key="singers.editoto.editinsetparam">เปิดแก้ในโปรแกรม setParam</system:String>
 <system:String x:Key="singers.editoto.editinvlabeler">เปิดแก้ในโปรแกรม vLabeler</system:String>
 <system:String x:Key="singers.editoto.gotosource">เปิดโฟลเดอร์ไฟล์เสียงต้นฉบับ</system:String>
@@ -1123,6 +1131,7 @@ Spacebar: สั่งเล่นเพลงหรือหยุดฟัง<
 <system:String x:Key="tracks.deltasynth.none">ยังไม่พบคลังเสียง DELTA SYNTH ในระบบ</system:String>
 <system:String x:Key="tracks.deltasynth.website">แวะชมเว็บไซต์ทางการของ DELTA SYNTH</system:String>
 <system:String x:Key="tracks.deltasynth.openfolder">เปิดโฟลเดอร์คลังเสียง DELTA SYNTH</system:String>
+<system:String x:Key="tracks.all_singers">นักร้องทั้งหมด (All Singers)</system:String>
 <system:String x:Key="tracks.favorite">รายการโปรด</system:String>
 <system:String x:Key="tracks.singer.favorite.tooltip">เพิ่มนักร้องคนนี้ในดวงใจ (รายการโปรด)</system:String>
 <system:String x:Key="tracks.singer.applytoalltracks.tooltip">ประยุกต์นักร้องคนนี้ใช้กับทุกแทร็กที่กำลังเลือกไว้</system:String>

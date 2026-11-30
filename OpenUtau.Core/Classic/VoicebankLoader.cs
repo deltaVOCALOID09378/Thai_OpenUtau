@@ -1,10 +1,12 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 10 พฤศจิกายน พ.ศ. 2569 / 10 November 2026
-// 2. ชื่อไฟล์โค้ด: VoicebankLoader.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 1.2
-// 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// 5. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Core/Classic/VoicebankLoader.cs
-// 6. รายละเอียดการแก้ไข: จำกัดความถี่การแจ้งเตือน Sound file missing เพื่อลด Log Flood และเร่งความเร็วในการโหลด
+// 1. Date         : 29/11/2569 (29/11/2026 A.D.)
+// 2. File Name    : VoicebankLoader.cs
+// 3. Version      : 1.4
+// 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau.Core\Classic\VoicebankLoader.cs
+// 6. Changes      :
+//    - v1.2 (10/11/2026): Throttled missing sound file warnings to prevent log flood and speed up voicebank loading.
+//    - v1.4 (29/11/2026): Added CodePagesEncodingProvider registration, Windows-874 / Shift-JIS / UTF-8 encoding resolution, and fixed duplicate subbanks when reloading character.yaml.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -45,6 +47,73 @@ namespace OpenUtau.Classic {
         readonly string basePath;
 
         public static bool IsTest = false;
+
+        static VoicebankLoader() {
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        }
+
+        public static Encoding ResolveTextEncoding(string? encodingName, string? filePath = null) {
+            if (!string.IsNullOrWhiteSpace(encodingName)) {
+                string normalized = encodingName.Trim().ToLowerInvariant();
+                try {
+                    if (normalized == "windows-874" || normalized == "tis-620" || normalized == "cp874" || normalized == "874") {
+                        return Encoding.GetEncoding("windows-874");
+                    }
+                    return Encoding.GetEncoding(encodingName.Trim());
+                } catch (ArgumentException) {
+                }
+            }
+            if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath)) {
+                try {
+                    byte[] bytes = File.ReadAllBytes(filePath);
+                    if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) {
+                        return Encoding.UTF8;
+                    }
+                    if (IsLikelyThaiWindows874(bytes, filePath)) {
+                        return Encoding.GetEncoding("windows-874");
+                    }
+                } catch {
+                }
+            }
+            return Encoding.GetEncoding("shift_jis");
+        }
+
+        static bool IsLikelyThaiWindows874(byte[] bytes, string filePath) {
+            bool hasHighByte = false;
+            bool validUtf8 = true;
+            int thaiRangeCount = 0;
+            int i = 0;
+            while (i < bytes.Length) {
+                byte b = bytes[i];
+                if (b < 0x80) {
+                    i++;
+                    continue;
+                }
+                hasHighByte = true;
+                if (b >= 0xA1 && b <= 0xFB && b != 0xDB && b != 0xDC && b != 0xDD && b != 0xDE) {
+                    thaiRangeCount++;
+                }
+                if (validUtf8) {
+                    if ((b & 0xE0) == 0xC0 && i + 1 < bytes.Length && (bytes[i + 1] & 0xC0) == 0x80) {
+                        i += 2;
+                        continue;
+                    }
+                    if ((b & 0xF0) == 0xE0 && i + 2 < bytes.Length && (bytes[i + 1] & 0xC0) == 0x80 && (bytes[i + 2] & 0xC0) == 0x80) {
+                        i += 3;
+                        continue;
+                    }
+                    validUtf8 = false;
+                }
+                i++;
+            }
+            if (!hasHighByte || validUtf8) {
+                return false;
+            }
+            bool thaiPathHint = filePath.Contains("Thai", StringComparison.OrdinalIgnoreCase)
+                || filePath.Contains("TH_", StringComparison.OrdinalIgnoreCase)
+                || filePath.Contains("TH-", StringComparison.OrdinalIgnoreCase);
+            return thaiPathHint && thaiRangeCount > 0;
+        }
 
         public VoicebankLoader(string basePath) {
             this.basePath = basePath;
@@ -121,10 +190,7 @@ namespace OpenUtau.Classic {
                     voicebank.SingerType = USingerType.Classic;
                 }
             }
-            Encoding encoding = Encoding.GetEncoding("shift_jis");
-            if (!string.IsNullOrEmpty(bankConfig?.TextFileEncoding)) {
-                encoding = Encoding.GetEncoding(bankConfig.TextFileEncoding);
-            }
+            Encoding encoding = ResolveTextEncoding(bankConfig?.TextFileEncoding, filePath);
             using (var stream = File.OpenRead(filePath)) {
                 ParseCharacterTxt(voicebank, stream, filePath, basePath, encoding);
             }
@@ -218,10 +284,12 @@ namespace OpenUtau.Classic {
                 bank.DefaultPhonemizer = bankConfig.DefaultPhonemizer;
             }
             if (bankConfig.Subbanks != null && bankConfig.Subbanks.Length > 0) {
+                bank.Subbanks.Clear();
                 foreach (var subbank in bankConfig.Subbanks) {
                     subbank.Color ??= string.Empty;
                     subbank.Prefix ??= string.Empty;
                     subbank.Suffix ??= string.Empty;
+                    subbank.ToneRanges ??= Array.Empty<string>();
                 }
                 bank.Subbanks.AddRange(bankConfig.Subbanks);
             }
@@ -365,10 +433,9 @@ namespace OpenUtau.Classic {
                     }
                     line = line.Trim();
                     if (line.StartsWith("#Charset:")) {
-                        try {
-                            return Encoding.GetEncoding(line.Replace("#Charset:", ""));
-                        } catch (ArgumentException) {
-                            return null;
+                        string charset = line.Replace("#Charset:", "").Trim();
+                        if (!string.IsNullOrEmpty(charset)) {
+                            return ResolveTextEncoding(charset);
                         }
                     }
                 }

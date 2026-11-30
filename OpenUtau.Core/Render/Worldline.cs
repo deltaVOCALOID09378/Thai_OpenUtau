@@ -1,11 +1,13 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 7 พฤศจิกายน พ.ศ. 2569 / 7 November 2026
-// 2. ชื่อไฟล์โค้ด: Worldline.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 2.1
-// 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by StAkira / OpenUtau Authors ]
-// 5. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Core/Render/Worldline.cs
-// 6. รายละเอียดการแก้ไข: รองรับ Multi-Sample-Rate Resampling อัตโนมัติ ป้องกันแครชในคลังเสียง 48kHz
-//                       พร้อมขยาย Acoustic Context Padding เป็น 80ms รักษา Harmonic Brilliance
+// 1. Date         : 29/11/2569 (29/11/2026 A.D.)
+// 2. File Name    : Worldline.cs
+// 3. Version      : 2.5
+// 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by StAkira / OpenUtau Authors ]
+// 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau.Core\Render\Worldline.cs
+// 6. Changes      :
+//    - v2.1 (07/11/2026): Multi-Sample-Rate resampling support and 80ms acoustic context padding.
+//    - v2.3 (29/11/2026): Added managed fallback in InitAnalysisConfig for EntryPointNotFoundException and fixed 44100Hz sample_fs in SynthRequestWrapper.
+//    - v2.5 (29/11/2026): Added cached HasNativeV2Analysis export check via NativeLibrary.TryGetExport to avoid per-phrase EntryPointNotFoundException overhead on win-x64.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -26,6 +28,25 @@ namespace OpenUtau.Core.Render {
     public class CutOffBeforeOffsetError : SynthRequestError { }
 
     public static class Worldline {
+        public static bool HasNativeV2Analysis { get; }
+
+        static IntPtr TryLoadWorldlineLibrary() {
+            string baseDir = AppContext.BaseDirectory;
+            string directPath = Path.Combine(baseDir, "worldline.dll");
+            if (File.Exists(directPath) && NativeLibrary.TryLoad(directPath, out IntPtr handle)) {
+                return handle;
+            }
+            string rid = Environment.Is64BitProcess ? "win-x64" : "win-x86";
+            string runtimePath = Path.Combine(baseDir, "runtimes", rid, "native", "worldline.dll");
+            if (File.Exists(runtimePath) && NativeLibrary.TryLoad(runtimePath, out handle)) {
+                return handle;
+            }
+            if (NativeLibrary.TryLoad("worldline", typeof(Worldline).Assembly, null, out handle)) {
+                return handle;
+            }
+            return IntPtr.Zero;
+        }
+
         static Worldline() {
             NativeLibrary.SetDllImportResolver(typeof(Worldline).Assembly, (libraryName, assembly, searchPath) => {
                 if (!string.Equals(libraryName, "worldline", StringComparison.OrdinalIgnoreCase)) {
@@ -43,6 +64,11 @@ namespace OpenUtau.Core.Render {
                 }
                 return IntPtr.Zero;
             });
+
+            IntPtr libHandle = TryLoadWorldlineLibrary();
+            HasNativeV2Analysis = libHandle != IntPtr.Zero
+                && NativeLibrary.TryGetExport(libHandle, "InitAnalysisConfig", out _)
+                && NativeLibrary.TryGetExport(libHandle, "WorldAnalysisF0In", out _);
         }
 
         [DllImport("worldline", CallingConvention = CallingConvention.Cdecl)]
@@ -125,8 +151,18 @@ namespace OpenUtau.Core.Render {
             int fs, int hop_size, int fft_size);
 
         public static AnalysisConfig InitAnalysisConfig(int fs, int hop_size, int fft_size) {
-            AnalysisConfig config = new AnalysisConfig();
-            InitAnalysisConfig(ref config, fs, hop_size, fft_size);
+            AnalysisConfig config = new AnalysisConfig {
+                fs = fs,
+                hop_size = hop_size,
+                fft_size = fft_size,
+                f0_floor = 71.0f,
+                frame_ms = 1000.0 * hop_size / fs,
+            };
+            try {
+                InitAnalysisConfig(ref config, fs, hop_size, fft_size);
+            } catch (EntryPointNotFoundException) {
+            } catch (DllNotFoundException) {
+            }
             return config;
         }
 
@@ -270,12 +306,14 @@ namespace OpenUtau.Core.Render {
             private GCHandle[] handles;
 
             public SynthRequestWrapper(ResamplerItem item) {
-                int fs;
+                int fs = 44100;
                 double[] sample;
                 using (var waveStream = Wave.OpenFile(item.inputFile)) {
-                    fs = waveStream.WaveFormat.SampleRate;
                     sample = Wave.GetSamples(waveStream.ToSampleProvider().ToMono(1, 0))
                         .Select(f => (double)f).ToArray();
+                }
+                if (sample == null || sample.Length == 0) {
+                    sample = new double[4410];
                 }
                 string frqFile = VoicebankFiles.GetFrqFile(item.inputFile);
                 GCHandle? pinnedFrq = null;

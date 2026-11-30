@@ -1,11 +1,12 @@
 // ============================================================================
-// Date         : 06/11/2026 (B.E. 2569 / A.D. 2026)
-// File Name    : TrackHeaderViewModel.cs
-// Version      : 3.2.3
-// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// File Location: OpenUtau/ViewModels/TrackHeaderViewModel.cs
-// Description  : Track header ViewModel with static ConcurrentDictionary avatar memory cache
-//                dynamic high-contrast TrackNoForeground luminance calculation, and singer-supported phonemizer filtering.
+// 1. Date         : 29/11/2569 (29/11/2026 A.D.)
+// 2. File Name    : TrackHeaderViewModel.cs
+// 3. Version      : 3.4.3
+// 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau\ViewModels\TrackHeaderViewModel.cs
+// 6. Changes      :
+//    - v3.2.3 (06/11/2026): Static ConcurrentDictionary avatar cache, dynamic high-contrast TrackNoForeground, and singer-supported phonemizer filtering.
+//    - v3.4.3 (29/11/2026): Added "All Singers" category showing all engines in RefreshSingers and switched singers.refresh to async non-blocking SearchAllSingersAsync.
 // ============================================================================
 using System;
 using System.Collections.Concurrent;
@@ -598,7 +599,7 @@ namespace OpenUtau.App.ViewModels {
             var items = new List<MenuItemViewModel>();
             var groupItems = new List<MenuItemViewModel>();
 
-            // DELTA SYNTH หมวดแรกก่อนใคร (Placed as the first category before anyone else)
+            // Place DELTA SYNTH as the first category
             groupItems.Add(CreateDeltaSynthMenuCategory(SingerManager.Inst.DeltaSynthSingers));
 
             if (SingerManager.Inst.Singers.Count > 0) {
@@ -616,6 +617,15 @@ namespace OpenUtau.App.ViewModels {
                         .OfType<USinger>()
                         .LocalizedOrderBy(singer => singer.LocalizedName)
                         .Select(CreateSingerMenuItem).ToArray(),
+                });
+
+                var allSingers = SingerManager.Inst.Singers.Values
+                    .LocalizedOrderBy(singer => singer.LocalizedName)
+                    .Select(CreateSingerMenuItem)
+                    .ToArray();
+                groupItems.Add(new MenuItemViewModel() {
+                    Header = $"{ThemeManager.GetString("tracks.all_singers") ?? "All Singers"} ({allSingers.Length}) ...",
+                    Items = allSingers,
                 });
                 var keys = SingerManager.Inst.SingerGroups.Keys.OrderBy(k => k);
                 foreach (var key in keys) {
@@ -707,12 +717,14 @@ namespace OpenUtau.App.ViewModels {
             items.Add(SingerMenuSeparator());
             items.Add(new MenuItemViewModel() {
                 Header = ThemeManager.GetString("singers.refresh"),
-                Command = ReactiveCommand.Create(() => {
+                Command = ReactiveCommand.CreateFromTask(async () => {
                     DocManager.Inst.ExecuteCmd(new LoadingNotification(typeof(MainWindow), true, "singer"));
-                    ClearAvatarCache();
-                    SingerManager.Inst.SearchAllSingers();
-                    DocManager.Inst.ExecuteCmd(new SingersRefreshedNotification());
-                    DocManager.Inst.ExecuteCmd(new LoadingNotification(typeof(MainWindow), false, "singer"));
+                    try {
+                        ClearAvatarCache();
+                        await SingerManager.Inst.SearchAllSingersAsync();
+                    } finally {
+                        DocManager.Inst.ExecuteCmd(new LoadingNotification(typeof(MainWindow), false, "singer"));
+                    }
                 })
             });
 

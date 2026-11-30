@@ -1,3 +1,15 @@
+<!--
+============================================================================
+1. Date         : 29/11/2569 (29/11/2026 A.D.)
+2. File Name    : PianoRoll.axaml
+3. Version      : 1.2
+4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau\Controls\PianoRoll.axaml
+6. Changes      :
+   - v1.0 (baseline): Piano Roll workspace control layout.
+   - v1.2 (29/11/2026): Added Detach, Minimize, Fullscreen, and Close window-control buttons in the top-right bar when docked in MainWindow.
+============================================================================
+-->
 <UserControl xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -601,7 +613,46 @@
         </Border>
         </Grid>
         <Border Grid.Column="1" VerticalAlignment="Center" Classes="pianoRollTopBarPriorityOverlay">
-          <StackPanel Orientation="Horizontal" Spacing="0" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+          <ToggleButton Classes="sideToolbarToggle noteParamsToggle" Margin="0" Padding="0"
+                        VerticalAlignment="Center"
+                        IsChecked="{Binding NotesViewModel.ShowNoteParams}">
+            <ToolTip.Tip>
+              <TextBlock Text="{DynamicResource pianoroll.toggle.noteparams}" Foreground="{DynamicResource ToolTipForegroundBrush}"/>
+            </ToolTip.Tip>
+            <Grid Classes="toolbarIconHostSide">
+              <Grid Classes="toolbarIconHostSideLayout">
+                <Path Classes="filled" Data="M3,17V19H9V17H3M3,5V7H13V5H3M13,21V19H21V17H13V15H11V21H13M7,9V11H3V13H7V15H9V9H7M21,13V11H11V13H21M15,9H17V7H21V5H17V3H15V9Z">
+                  <Path.RenderTransform>
+                    <TransformGroup>
+                      <ScaleTransform ScaleX=".65" ScaleY=".65" />
+                      <TranslateTransform X="-2" Y="-2"/>
+                    </TransformGroup>
+                  </Path.RenderTransform>
+                </Path>
+              </Grid>
+            </Grid>
+          </ToggleButton>
+          <Button Name="PianoRollDetachButton" Classes="clear" Width="26" Height="26" Margin="0" Padding="0"
+                  IsVisible="{Binding !PianoRollDetached}"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  Click="OnMenuDetachPianoRoll">
+            <ToolTip.Tip>
+              <TextBlock Text="{DynamicResource pianoroll.window.detach}" Foreground="{DynamicResource ToolTipForegroundBrush}"/>
+            </ToolTip.Tip>
+            <Path Classes="filled" Width="13" Height="13" Stretch="Uniform"
+                  Data="M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z"/>
+          </Button>
+          <Button Name="PianoRollMinimizeButton" Classes="clear" Width="26" Height="26" Margin="0" Padding="0"
+                  IsVisible="{Binding !PianoRollDetached}"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  Click="OnMenuHidePianoRoll">
+            <ToolTip.Tip>
+              <TextBlock Text="{DynamicResource pianoroll.window.minimize}" Foreground="{DynamicResource ToolTipForegroundBrush}"/>
+            </ToolTip.Tip>
+            <Path Classes="filled" Width="12" Height="12" Stretch="Uniform"
+                  Data="M4,18H20V20H4V18Z"/>
+          </Button>
           <ToggleButton Name="PianoRollFullscreenToggle" Classes="sideToolbarToggle pianoRollFullscreenToggle" Margin="0" Padding="0"
                         IsVisible="{Binding !PianoRollDetached}"
                         IsChecked="{Binding PianoRollFullscreen, Mode=OneWay}"
@@ -632,25 +683,16 @@
               </Grid>
             </Grid>
           </ToggleButton>
-          <ToggleButton Classes="sideToolbarToggle noteParamsToggle" Margin="0" Padding="0"
-                        VerticalAlignment="Center"
-                        IsChecked="{Binding NotesViewModel.ShowNoteParams}">
+          <Button Name="PianoRollCloseButton" Classes="clear" Width="26" Height="26" Margin="0,0,2,0" Padding="0"
+                  IsVisible="{Binding !PianoRollDetached}"
+                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                  Click="OnMenuHidePianoRoll">
             <ToolTip.Tip>
-              <TextBlock Text="{DynamicResource pianoroll.toggle.noteparams}" Foreground="{DynamicResource ToolTipForegroundBrush}"/>
+              <TextBlock Text="{DynamicResource pianoroll.window.close}" Foreground="{DynamicResource ToolTipForegroundBrush}"/>
             </ToolTip.Tip>
-            <Grid Classes="toolbarIconHostSide">
-              <Grid Classes="toolbarIconHostSideLayout">
-                <Path Classes="filled" Data="M3,17V19H9V17H3M3,5V7H13V5H3M13,21V19H21V17H13V15H11V21H13M7,9V11H3V13H7V15H9V9H7M21,13V11H11V13H21M15,9H17V7H21V5H17V3H15V9Z">
-                  <Path.RenderTransform>
-                    <TransformGroup>
-                      <ScaleTransform ScaleX=".65" ScaleY=".65" />
-                      <TranslateTransform X="-2" Y="-2"/>
-                    </TransformGroup>
-                  </Path.RenderTransform>
-                </Path>
-              </Grid>
-            </Grid>
-          </ToggleButton>
+            <Path Classes="filled" Width="12" Height="12" Stretch="Uniform"
+                  Data="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"/>
+          </Button>
           </StackPanel>
         </Border>
       </Grid>
