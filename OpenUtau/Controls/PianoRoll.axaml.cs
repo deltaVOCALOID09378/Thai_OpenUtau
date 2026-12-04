@@ -2226,7 +2226,17 @@ namespace OpenUtau.App.Controls {
                     if (canonPlugin != null) {
                         var first = notes.OrderBy(n => n.position).First();
                         var last = notes.OrderBy(n => n.position).Last();
-                        _ = Classic.PluginRunner.from(PathManager.Inst, DocManager.Inst).Execute(NotesVm.Project, NotesVm.Part, first, last, canonPlugin);
+                        _ = Task.Run(async () => {
+                            DocManager.Inst.ExecuteCmd(new LoadingNotification(typeof(PianoRoll), true, "legacy plugin"));
+                            try {
+                                await Classic.PluginRunner.from(PathManager.Inst, DocManager.Inst)
+                                    .Execute(NotesVm.Project, NotesVm.Part, first, last, canonPlugin);
+                            } catch (Exception ex) {
+                                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
+                            } finally {
+                                DocManager.Inst.ExecuteCmd(new LoadingNotification(typeof(PianoRoll), false, "legacy plugin"));
+                            }
+                        });
                         return;
                     }
                 }
@@ -2500,6 +2510,19 @@ namespace OpenUtau.App.Controls {
                     if (plugin != null && plugin.Command != null) {
                         plugin.Command.Execute(plugin.CommandParameter);
                     }
+                }
+                return true;
+            }
+
+            if (args.Key == Key.A && isBoth) {
+                OpenAutoPitchwriterDialog();
+                return true;
+            }
+            if (args.Key == Key.A && args.KeyModifiers == (cmdKey | KeyModifiers.Alt)) {
+                var notes = notesVm.Selection.Count > 0 ? notesVm.Selection.ToList() : notesVm.Part.notes.ToList();
+                if (notes.Count > 0) {
+                    new OpenUtau.Core.AutoPitch.ContextualAutoPitchBatchEdit().Run(
+                        notesVm.Project, notesVm.Part, notes, DocManager.Inst);
                 }
                 return true;
             }

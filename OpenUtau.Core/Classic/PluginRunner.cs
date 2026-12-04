@@ -84,10 +84,13 @@ namespace OpenUtau.Classic {
                 // Keep the exchange file outside CachePath. CachePath can be cleared from the UI
                 // while a plugin is running, and on Windows it may also be synchronized by OneDrive.
                 tempFile = Path.GetTempFileName();
-                var sequence = Ust.WritePlugin(project, part, first, last, tempFile, encoding: plugin.Encoding);
-                byte[]? beforeHash = HashFile(tempFile);
+                var (sequence, beforeHash) = await Task.Run(() => {
+                    var seq = Ust.WritePlugin(project, part, first, last, tempFile, encoding: plugin.Encoding);
+                    var hash = HashFile(tempFile);
+                    return (seq, hash);
+                });
                 await plugin.Run(tempFile);
-                byte[]? afterHash = HashFile(tempFile);
+                byte[]? afterHash = await Task.Run(() => HashFile(tempFile));
                 if (beforeHash == null || afterHash == null || Enumerable.SequenceEqual(beforeHash, afterHash)) {
                     Log.Information("Legacy plugin temp file has not changed.");
                     return;
