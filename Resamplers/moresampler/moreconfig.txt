@@ -1,21 +1,21 @@
 # ==============================================================================
-# Configuration file for Moresampler 0.8.3 (Rock-Solid OpenUtau Multi-threading Fix)
-# DELTA SYNTH Standard Configuration
+# Configuration file for Moresampler 0.8.3 (Rock-Solid OpenUtau Compatibility)
+# DELTA SYNTH Standard Configuration (v1.2 - 03/12/2026)
 # ==============================================================================
 
-# === Output settings / การตั้งค่า Output ===
+# === Output settings ===
 output-sampling-rate 44100
 output-bit-depth 16
 
 # CRITICAL FOR OPENUTAU: Must be 'on' so Moresampler outputs standard WAV audio
 resampler-compatibility on
 
-# === Synthesis settings / การตั้งค่าการสังเคราะห์เสียง ===
+# === Synthesis settings ===
 synthesis-utau-style-normalization full
 synthesis-loudness-preservation off
 synthesis-duration-extension-method auto
 
-# === Miscellaneous / การตั้งค่าทั่วไป ===
+# === Miscellaneous ===
 dump-log-file off
 
 # CRITICAL OPENUTAU FIX: Set to 'off' because OpenUtau manages thread parallelism at note level.
@@ -26,7 +26,7 @@ multithread-synthesis off
 # Prevents concurrent write locking and corrupt .mrq cache when rendering multiple notes.
 auto-update-llsm-mrq off
 
-# === Analysis settings / การตั้งค่าการวิเคราะห์สัญญาณเสียง ===
+# === Analysis settings ===
 analysis-anti-distortion off
 analysis-noise-reduction off
 analysis-biased-f0-estimation off

@@ -1,5 +1,15 @@
+// ============================================================================
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : effects.cpp
+// Version      : 1.2
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau / Worldline Contributors ]
+// File Location: cpp/worldline/model/effects.cpp
+// Description  : Consolidated spectral gender/tension/auto-gain effects with reusable frame buffer and clamped index bounds.
+// ============================================================================
+
 #include "effects.h"
 
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <numeric>
@@ -25,8 +35,6 @@ static void GenderWeights(std::vector<int>& indexes,
         weights[i] = 0;
       }
     } else {
-      double p = i * ratio;
-      int i1 = std::clamp(static_cast<int>(std::floor(p)), 0, width - 1);
       indexes[i] = i1;
       weights[i] = p - std::floor(p);
     }
@@ -34,25 +42,38 @@ static void GenderWeights(std::vector<int>& indexes,
 }
 
 void ShiftGender(std::vector<std::vector<double>>& sp, int value) {
+  if (sp.empty() || sp[0].empty()) {
+    return;
+  }
   double ratio = std::pow(2, value * 0.01);
   if (ratio == 1 || ratio <= 0) {
     return;
   }
-  int width = sp[0].size();
+  int width = static_cast<int>(sp[0].size());
+  if (width <= 1) {
+    return;
+  }
   std::vector<int> indexes(width);
   std::vector<double> weights(width);
   GenderWeights(indexes, weights, width, ratio);
+  std::vector<double> buffer(width);
   for (auto& frame : sp) {
-    std::vector<double> buffer = frame;
+    if (static_cast<int>(frame.size()) < width) {
+      continue;
+    }
+    std::copy(frame.begin(), frame.begin() + width, buffer.begin());
     for (int i = 0; i < width; ++i) {
-      int i1 = indexes[i] - 1;
+      int i1 = std::clamp(indexes[i] - 1, 0, width - 2);
       double t = weights[i];
-      frame[i] = buffer[i1] * (1 - t) + buffer[i1 + 1] * t;
+      frame[i] = buffer[i1] * (1.0 - t) + buffer[i1 + 1] * t;
     }
   }
 }
 
 void ShiftGender(double* sp, int width, int value) {
+  if (sp == nullptr || width <= 1) {
+    return;
+  }
   double ratio = std::pow(2, value * 0.01);
   if (ratio == 1 || ratio <= 0) {
     return;
@@ -63,17 +84,22 @@ void ShiftGender(double* sp, int width, int value) {
   std::vector<double> temp(width);
   std::copy(sp, sp + width, temp.begin());
   for (int i = 0; i < width; ++i) {
-    int i1 = indexes[i] - 1;
+    int i1 = std::clamp(indexes[i] - 1, 0, width - 2);
     double t = weights[i];
-    sp[i] = temp[i1] * (1 - t) + temp[i1 + 1] * t;
+    sp[i] = temp[i1] * (1.0 - t) + temp[i1 + 1] * t;
   }
 }
 
 static void Logspace(std::vector<double>& vec, int i0, int i1, double power,
                      double v0, double v1) {
-  double delta = (v1 - v0) / (i1 - i0);
+  int safe_i0 = std::max(0, i0);
+  int safe_i1 = std::min(i1, static_cast<int>(vec.size()));
+  if (safe_i1 <= safe_i0) {
+    return;
+  }
+  double delta = (v1 - v0) / (safe_i1 - safe_i0);
   double v = v0;
-  for (int i = i0; i < i1; ++i) {
+  for (int i = safe_i0; i < safe_i1; ++i) {
     vec[i] = std::pow(power, v);
     v += delta;
   }
@@ -81,6 +107,11 @@ static void Logspace(std::vector<double>& vec, int i0, int i1, double power,
 
 std::vector<double> GetTensionCoefficients1(double f0, int fs, int value,
                                             int width) {
+  (void)f0;
+  (void)fs;
+  if (width <= 0) {
+    return {};
+  }
   std::vector<double> envelope(width);
   int p1 = static_cast<int>(75.0 / 1024 * width);
   int p2 = static_cast<int>(450.0 / 1024 * width);
@@ -97,8 +128,11 @@ std::vector<double> GetTensionCoefficients1(double f0, int fs, int value,
 
 std::vector<double> GetTensionCoefficients(double f0, int fs, int value,
                                            int width) {
+  if (width <= 0) {
+    return {};
+  }
   std::vector<double> envelope(width, 1);
-  if (f0 < 50) {
+  if (f0 < 50 || fs <= 0) {
     return envelope;
   }
   double v = value * 0.01;
@@ -106,7 +140,10 @@ std::vector<double> GetTensionCoefficients(double f0, int fs, int value,
   double s1 = v < 0 ? 4 * v : 2 * v;
   std::vector<double> px;
   std::vector<double> py;
-  double f0_bins = f0 / (fs / 2) * width;
+  double f0_bins = f0 / (fs / 2.0) * width;
+  if (f0_bins <= 0.0) {
+    return envelope;
+  }
   int x = 0;
   px.push_back(x * f0_bins);
   py.push_back(s0);
@@ -127,6 +164,9 @@ std::vector<double> GetTensionCoefficients(double f0, int fs, int value,
     py.push_back(0);
     x++;
   }
+  if (px.size() < 3) {
+    return envelope;
+  }
   tk::spline spline(px, py);
   for (int i = 0; i < width; ++i) {
     envelope[i] = std::exp(spline(i));
@@ -136,16 +176,16 @@ std::vector<double> GetTensionCoefficients(double f0, int fs, int value,
 
 void AutoGain(std::vector<double>& samples, double src_max, double out_max,
               double voiced_ratio, int volume, int peakComp) {
-  // weighs between max of full audio file and max of synthed section
-  // based on voiced ratio of synthed section
-  // to avoid overamplifying consonants.
-  double weight = 1.0 / (1.0 + exp(5.0 - 10.0 * voiced_ratio));
+  // Weighs between max of full audio file and max of synthed section
+  // based on voiced ratio of synthed section to avoid overamplifying consonants.
+  double weight = 1.0 / (1.0 + std::exp(5.0 - 10.0 * voiced_ratio));
   double max = out_max * weight + src_max * (1.0 - weight);
   double gain = volume * 0.01;
   double auto_gain = max == 0 ? 1.0 : std::pow(0.5 / max, peakComp * 0.01);
-  if (auto_gain * gain != 1) {
-    for (int i = 0; i < samples.size(); ++i) {
-      samples[i] = samples[i] * auto_gain * gain;
+  const double scale = auto_gain * gain;
+  if (scale != 1.0) {
+    for (double& s : samples) {
+      s *= scale;
     }
   }
 }

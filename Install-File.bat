@@ -1,18 +1,19 @@
 @echo off
 :: ========================================================================
-:: Date         : 10/11/2026 (B.E. 2569 / A.D. 2026)
+:: Date         : 30/11/2026 (B.E. 2569 / A.D. 2026)
 :: File Name    : Install-File.bat
-:: Version      : 3.3
+:: Version      : 3.5
 :: Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by DELTA SYNTH ]
 :: File Location: Install-File.bat
 :: Description  : Intelligent installer and compiler for Thai OpenUtau.
 ::                Checks installed system .NET versions (8.0 - 12.0+) across bundled
 ::                folders, PATH, dotnet --list-runtimes, and Windows Registry before
 ::                prompting any download, supports Drag & Drop, and logs execution.
+::                v3.5: Escaped parentheses inside CMD if-blocks to prevent premature block closure.
 :: ========================================================================
 
 setlocal enabledelayedexpansion
-title DELTA SYNTH - Thai_OpenUtau Intelligent Installer ^& Builder v3.3
+title DELTA SYNTH - Thai_OpenUtau Intelligent Installer ^& Builder v3.5
 chcp 65001 >nul
 color 0B
 
@@ -33,14 +34,14 @@ if not exist "%LOG_DIR%" mkdir "%LOG_DIR%" 2>nul
 set "LOG_FILE=%LOG_DIR%\Install-File.log"
 
 echo ======================================================================== >> "%LOG_FILE%"
-echo [%DATE% %TIME%] Starting Install-File.bat v3.3 in "%ROOT_DIR%" >> "%LOG_FILE%"
+echo [%DATE% %TIME%] Starting Install-File.bat v3.5 in "%ROOT_DIR%" >> "%LOG_FILE%"
 
 :: Persistent Prerequisite Marker (Preserved across OpenUtau reinstallations)
 set "STATE_DIR=%LOCALAPPDATA%\Thai_OpenUtau"
 set "PREREQ_MARKER=%STATE_DIR%\.installed_prereqs"
 
 echo ========================================================================
-echo       DELTA SYNTH - Thai_OpenUtau System Setup ^& Auto-Builder v3.3
+echo       DELTA SYNTH - Thai_OpenUtau System Setup ^& Auto-Builder v3.5
 echo       Architecture: Multi-Runtime Support (.NET 8.0 - 12.0+)
 echo ========================================================================
 echo [INFO] Working Directory: "%ROOT_DIR%"
@@ -106,8 +107,8 @@ if %ERRORLEVEL% equ 0 (
 
 if %DOTNET_FOUND% equ 1 (
     if !DOTNET_MAJOR! geq 8 (
-        echo [OK] Detected .NET SDK version !DOTNET_VER! (Major: !DOTNET_MAJOR!) already installed on system.
-        echo [OK] Fully compatible with .NET 8.0 - 12.0+ (LatestMajor roll-forward enabled).
+        echo [OK] Detected .NET SDK version !DOTNET_VER! ^(Major: !DOTNET_MAJOR!^) already installed on system.
+        echo [OK] Fully compatible with .NET 8.0 - 12.0+ ^(LatestMajor roll-forward enabled^).
         echo [INFO] Skipping .NET download/installation prompt.
         echo [%DATE% %TIME%] [OK] Detected .NET SDK !DOTNET_VER! >> "%LOG_FILE%"
         if not exist "%STATE_DIR%" mkdir "%STATE_DIR%" 2>nul
@@ -130,7 +131,7 @@ if %DOTNET_FOUND% equ 1 (
     )
 )
 if !RUNTIME_MAJOR! geq 8 (
-    echo [OK] Detected installed .NET Runtime version !RUNTIME_VER! (Major: !RUNTIME_MAJOR!) on system.
+    echo [OK] Detected installed .NET Runtime version !RUNTIME_VER! ^(Major: !RUNTIME_MAJOR!^) on system.
     echo [INFO] Skipping .NET download/installation prompt.
     echo [%DATE% %TIME%] [OK] Detected .NET Runtime !RUNTIME_VER! >> "%LOG_FILE%"
     if not exist "%STATE_DIR%" mkdir "%STATE_DIR%" 2>nul
@@ -195,7 +196,7 @@ echo.
 :: ------------------------------------------------------------------------
 echo [2/4] [50%%] Verifying and restoring required dependencies...
 if not exist "%ROOT_DIR%\OpenUtau\OpenUtau.csproj" (
-    echo [INFO] Standalone binary directory detected (no source .csproj present).
+    echo [INFO] Standalone binary directory detected ^(no source .csproj present^).
     echo [SUCCESS] Environment check passed. You can launch the application via Start-The-Program.bat.
     echo [%DATE% %TIME%] [SUCCESS] Standalone check completed. >> "%LOG_FILE%"
     exit /b 0

@@ -1,11 +1,10 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 10 พฤศจิกายน พ.ศ. 2569 / 10 November 2026
-// 2. ชื่อไฟล์ที่ทำ: ArpasingPhonemizer.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 2.4
-// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Contributors ]
-// 5. ตำแหน่งที่จัดวางของไฟล์: OpenUtau.Plugin.Builtin/ArpasingPhonemizer.cs
-// 6. รายละเอียดการแก้ไขงาน: บังคับให้คำว่า "a" ร้องเป็น "aa" ด้วย Priority Override Dict
-//                       ควบคู่กับพจนานุกรม Embedded Resource และการอ่านไฟล์ภายนอกแบบเรียลไทม์
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : ArpasingPhonemizer.cs
+// Version      : 2.6
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Contributors ]
+// File Location: OpenUtau.Plugin.Builtin/ArpasingPhonemizer.cs
+// Description  : English Arpasing Phonemizer with "a" -> "aa" priority override, embedded English-ARP.txt dictionary, and FileSystemSafety cloud-placeholder fallback.
 // ============================================================================
 
 #pragma warning disable CS0618, CS0649, CS8632, CS0108
@@ -20,6 +19,7 @@ using System.Text.RegularExpressions;
 using OpenUtau.Api;
 using OpenUtau.Core;
 using OpenUtau.Core.G2p;
+using OpenUtau.Core.Util;
 using Serilog;
 
 namespace OpenUtau.Plugin.Builtin {
@@ -72,7 +72,7 @@ namespace OpenUtau.Plugin.Builtin {
                     continue;
                 }
 
-                // รองรับทั้งการคั่นด้วย Single Space, Double Space, Tab และเครื่องหมาย '='
+                // Support double-space, tab, '=', and single-space delimiters.
                 int splitIndex = line.IndexOf("  ", StringComparison.Ordinal);
                 if (splitIndex < 0) splitIndex = line.IndexOf('\t');
                 if (splitIndex < 0) splitIndex = line.IndexOf('=');
@@ -82,7 +82,7 @@ namespace OpenUtau.Plugin.Builtin {
                     string word = line.Substring(0, splitIndex).Trim().ToLowerInvariant();
                     string phnStr = line.Substring(splitIndex + 1).Trim().ToLowerInvariant();
 
-                    // ลบวงเล็บลำดับคำพ้องรูป เช่น word(1) หรือ a() แต่เก็บเฉพาะคำหลักตัวแรก
+                    // Skip numbered homograph variants like word(1) and retain the primary entry.
                     bool isVariant = word.Contains('(');
                     word = Regex.Replace(word, @"\(\d*\)$", "");
                     if (string.IsNullOrEmpty(word) || isVariant) {
@@ -136,8 +136,8 @@ namespace OpenUtau.Plugin.Builtin {
                 }
             } catch { }
 
-            string? arpPath = candidatePaths.FirstOrDefault(File.Exists);
-            DateTime currentWriteUtc = (!string.IsNullOrEmpty(arpPath) && File.Exists(arpPath))
+            string? arpPath = candidatePaths.FirstOrDefault(FileSystemSafety.IsReadableLocalFile);
+            DateTime currentWriteUtc = (!string.IsNullOrEmpty(arpPath) && FileSystemSafety.IsReadableLocalFile(arpPath))
                 ? File.GetLastWriteTimeUtc(arpPath)
                 : DateTime.MinValue;
 
@@ -151,7 +151,7 @@ namespace OpenUtau.Plugin.Builtin {
                 }
 
                 var arpBuilder = G2pDictionary.NewBuilder();
-                // ต้องลงทะเบียน Symbol ทั้งหมดก่อนเรียก AddEntry มิฉะนั้น G2pDictionary จะกรองคำอ่านทิ้งทั้งหมด
+                // Register all symbols before calling AddEntry so G2pDictionary accepts valid phoneme sequences.
                 foreach (var v in arpVowels) {
                     arpBuilder.AddSymbol(v, true);
                 }
@@ -162,7 +162,7 @@ namespace OpenUtau.Plugin.Builtin {
 
                 bool loadedAny = false;
 
-                // 1. Load embedded English-ARP.txt from plugin DLL first
+                // 1. Load embedded English-ARP.txt from plugin DLL first.
                 var asm = typeof(ArpasingPhonemizer).Assembly;
                 using (var embeddedStream = asm.GetManifestResourceStream("OpenUtau.Plugin.Builtin.Dictionary.English-ARP.txt")) {
                     if (embeddedStream != null) {
@@ -171,8 +171,8 @@ namespace OpenUtau.Plugin.Builtin {
                     }
                 }
 
-                // 2. Overlay external English-ARP.txt on disk if present (supports real-time editing)
-                if (!string.IsNullOrEmpty(arpPath) && File.Exists(arpPath)) {
+                // 2. Overlay external hydrated English-ARP.txt on disk if present (supports real-time editing).
+                if (!string.IsNullOrEmpty(arpPath) && FileSystemSafety.IsReadableLocalFile(arpPath)) {
                     using var fs = new FileStream(arpPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
                     ParseArpStreamIntoBuilder(fs, arpBuilder);
                     loadedAny = true;
@@ -193,34 +193,45 @@ namespace OpenUtau.Plugin.Builtin {
             var g2ps = new List<IG2p>();
 
             try {
-                // 0. Priority Override: บังคับให้ "a" ร้องเป็น "aa" ก่อนพจนานุกรมอื่นทั้งหมด
+                // 0. Priority Override: enforce "a" -> "aa" ahead of all dictionaries.
                 g2ps.Add(CreatePriorityOverrideDict());
 
-                // 1. โหลดพจนานุกรมเฉพาะของนักร้อง (Singer's custom arpasing.yaml)
+                // 1. Load singer-specific custom arpasing.yaml if locally hydrated.
                 if (singer != null && singer.Found && singer.Loaded && !string.IsNullOrEmpty(singer.Location)) {
                     string file = Path.Combine(singer.Location, "arpasing.yaml");
-                    if (File.Exists(file)) {
+                    if (FileSystemSafety.IsReadableLocalFile(file)) {
                         g2ps.Add(G2pDictionary.NewBuilder().Load(File.ReadAllText(file)).Build());
                     }
                 }
 
-                // 2. โหลดพจนานุกรมจากโฟลเดอร์ปลั๊กอิน (arpasing.yaml)
+                // 2. Load plugin-folder arpasing.yaml if locally hydrated, falling back to embedded template if cloud-dehydrated.
+                bool loadedPluginYaml = false;
                 if (!string.IsNullOrEmpty(PluginDir)) {
                     string path = Path.Combine(PluginDir, "arpasing.yaml");
-                    if (!File.Exists(path)) {
-                        Directory.CreateDirectory(PluginDir);
-                        File.WriteAllBytes(path, Data.Resources.arpasing_template);
+                    if (!File.Exists(path) && !FileSystemSafety.IsCloudPlaceholder(PluginDir)) {
+                        try {
+                            Directory.CreateDirectory(PluginDir);
+                            File.WriteAllBytes(path, Data.Resources.arpasing_template);
+                        } catch (Exception writeEx) {
+                            Log.Debug(writeEx, "[ArpasingPhonemizer] Could not materialize arpasing.yaml on disk; using in-memory template.");
+                        }
                     }
-                    g2ps.Add(G2pDictionary.NewBuilder().Load(File.ReadAllText(path)).Build());
+                    if (FileSystemSafety.IsReadableLocalFile(path)) {
+                        g2ps.Add(G2pDictionary.NewBuilder().Load(File.ReadAllText(path)).Build());
+                        loadedPluginYaml = true;
+                    }
+                }
+                if (!loadedPluginYaml) {
+                    g2ps.Add(G2pDictionary.NewBuilder().Load(Encoding.UTF8.GetString(Data.Resources.arpasing_template)).Build());
                 }
 
-                // 3. โหลดพจนานุกรมหลัก English-ARP.txt แบบครบทุกคำ
+                // 3. Load primary English-ARP.txt dictionary.
                 var englishArp = GetOrLoadEnglishArpDictionary(PluginDir);
                 if (englishArp != null) {
                     g2ps.Add(englishArp);
                 }
 
-                // 4. โหลด ArpabetG2p เป็นปราการด่านสุดท้ายสำหรับคำเกิดใหม่/คำสแลง
+                // 4. Load neural ArpabetG2p fallback for unseen words/slang.
                 g2ps.Add(new ArpabetG2p());
             } catch (Exception e) {
                 Log.Error(e, "Dictionary Loading Error in ArpasingPhonemizer.");

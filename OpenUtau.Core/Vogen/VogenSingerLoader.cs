@@ -1,3 +1,11 @@
+// ============================================================================
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : VogenSingerLoader.cs
+// Version      : 1.2
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau.Core/Vogen/VogenSingerLoader.cs
+// Description  : Vogen singer archive loader hardened with FileSystemSafety cloud-placeholder guards.
+// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -56,6 +64,10 @@ namespace OpenUtau.Core.Vogen {
             }
             result.AddRange(files
                 .Select(filePath => {
+                    if (!FileSystemSafety.IsReadableLocalFile(filePath)) {
+                        Log.Warning("[VogenSingerLoader] Skipped dehydrated cloud-placeholder Vogen archive: {FilePath}", filePath);
+                        return null;
+                    }
                     try {
                         return LoadSinger(filePath);
                     } catch (Exception e) {

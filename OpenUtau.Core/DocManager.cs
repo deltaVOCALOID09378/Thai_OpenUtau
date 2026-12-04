@@ -1,11 +1,10 @@
 // ============================================================================
-// Date         : 10/11/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : DocManager.cs
-// Version      : 1.4
-// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// Version      : 1.6
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau.Core/DocManager.cs
-// Description  : Central document, command, plugin, and undo/redo manager with fast plugin
-//                assembly deduplication by AssemblyName.Name and thread-safe OtoChangedNotification filtering.
+// Description  : Central document, command, plugin, and undo/redo manager with fast InitializeCore builtin phonemizer bootstrap, cloud-placeholder plugin guards, and log-spam suppression.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -37,10 +36,14 @@ namespace OpenUtau.Core {
     public class DocManager : SingletonBase<DocManager> {
         DocManager() {
             Project = new UProject();
+            Plugins = Array.Empty<OpenUtau.Classic.Plugin>();
+            PhonemizerFactories = Array.Empty<PhonemizerFactory>();
         }
 
         private Thread mainThread;
         private TaskScheduler mainScheduler;
+        private int crashHandlerRegistered;
+        private readonly object pluginLoadLock = new object();
 
         public int playPosTick = 0;
         public int rangeStartTick = 0;
@@ -59,17 +62,65 @@ namespace OpenUtau.Core {
         internal PhonemizerRunner PhonemizerRunner { get; private set; }
         public List<Type> ExternalBatchEditTypes { get; private set; } = new List<Type>();
 
-        public void Initialize(Thread mainThread, TaskScheduler mainScheduler) {
-            AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler((sender, args) => {
-                CrashSave();
-            });
-            SearchAllPlugins();
-            SearchAllLegacyPlugins();
+        public void InitializeCore(Thread mainThread, TaskScheduler mainScheduler) {
+            if (Interlocked.CompareExchange(ref crashHandlerRegistered, 1, 0) == 0) {
+                AppDomain.CurrentDomain.UnhandledException += new UnhandledExceptionEventHandler((sender, args) => {
+                    CrashSave();
+                });
+            }
             this.mainThread = mainThread;
             this.mainScheduler = mainScheduler;
             PhonemizerRunner = new PhonemizerRunner(mainScheduler);
             RealTimePitchGenerationService.Inst.Initialize();
             GeminiSpark = new OpenUtau.Core.Integrations.GeminiSparkClient(Util.Preferences.Default.GeminiSparkApiKey);
+            LoadBuiltinPluginsFast();
+        }
+
+        public void LoadBuiltinPluginsFast() {
+            const string kBuiltin = "OpenUtau.Plugin.Builtin.dll";
+            lock (pluginLoadLock) {
+                try {
+                    string builtinPath = Path.Combine(Path.GetDirectoryName(AppContext.BaseDirectory) ?? AppContext.BaseDirectory, kBuiltin);
+                    Assembly? builtinAsm = AppDomain.CurrentDomain.GetAssemblies()
+                        .FirstOrDefault(a => string.Equals(a.GetName().Name, "OpenUtau.Plugin.Builtin", StringComparison.OrdinalIgnoreCase));
+                    if (builtinAsm == null && FileSystemSafety.IsReadableLocalFile(builtinPath)) {
+                        builtinAsm = System.Runtime.Loader.AssemblyLoadContext.Default.LoadFromAssemblyPath(builtinPath);
+                    }
+                    if (builtinAsm != null) {
+                        RegisterPluginTypesFromAssembly(builtinAsm, builtinPath);
+                    }
+                    RegisterPluginTypesFromAssembly(GetType().Assembly, GetType().Assembly.Location);
+                    PhonemizerFactory.BuildList();
+                } catch (Exception e) {
+                    Log.Warning(e, "[DocManager] Builtin plugin fast bootstrap encountered a non-fatal error.");
+                }
+            }
+        }
+
+        private void RegisterPluginTypesFromAssembly(Assembly assembly, string sourcePath) {
+            foreach (var type in assembly.GetExportedTypes()) {
+                if (!type.IsAbstract && type.IsSubclassOf(typeof(Phonemizer))) {
+                    try {
+                        PhonemizerFactory.Get(type);
+                    } catch (Exception e) {
+                        Log.Warning(e, "Skipping incompatible phonemizer type {Type} from {File}.", type.FullName, sourcePath);
+                        continue;
+                    }
+                }
+                if (typeof(BatchEdit).IsAssignableFrom(type)
+                    && !type.IsInterface
+                    && !type.IsAbstract
+                    && type.GetConstructor(Type.EmptyTypes) != null
+                    && !ExternalBatchEditTypes.Contains(type)) {
+                    ExternalBatchEditTypes.Add(type);
+                }
+            }
+        }
+
+        public void Initialize(Thread mainThread, TaskScheduler mainScheduler) {
+            InitializeCore(mainThread, mainScheduler);
+            SearchAllPlugins();
+            SearchAllLegacyPlugins();
         }
 
         public void SearchAllLegacyPlugins() {
@@ -125,19 +176,27 @@ namespace OpenUtau.Core {
             var files = new List<string>();
             try {
                 string builtinPath = Path.Combine(Path.GetDirectoryName(AppContext.BaseDirectory) ?? AppContext.BaseDirectory, kBuiltin);
-                if (File.Exists(builtinPath)) {
+                if (FileSystemSafety.IsReadableLocalFile(builtinPath)) {
                     files.Add(builtinPath);
                 }
                 Directory.CreateDirectory(PathManager.Inst.PluginsPath);
                 string oldBuiltin = Path.Combine(PathManager.Inst.PluginsPath, kBuiltin);
-                if (File.Exists(oldBuiltin)) {
+                if (FileSystemSafety.IsReadableLocalFile(oldBuiltin)) {
                     try { File.Delete(oldBuiltin); } catch { }
                 }
-                files.AddRange(Directory.EnumerateFiles(
+                foreach (var f in Directory.EnumerateFiles(
                     PathManager.Inst.PluginsPath,
                     "*.dll",
-                    new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = true, MaxRecursionDepth = 2 })
-                    .Where(f => !KnownNativeOrCoreDlls.Contains(Path.GetFileName(f))));
+                    new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = true, MaxRecursionDepth = 2 })) {
+                    if (KnownNativeOrCoreDlls.Contains(Path.GetFileName(f))) {
+                        continue;
+                    }
+                    if (!FileSystemSafety.IsReadableLocalFile(f)) {
+                        Log.Warning("[DocManager] Skipped dehydrated cloud-placeholder plugin DLL: {File}. Suggested action: Pin Plugins locally in OneDrive.", f);
+                        continue;
+                    }
+                    files.Add(f);
+                }
             } catch (Exception e) {
                 Log.Error(e, "Failed to search plugins.");
             }
@@ -239,40 +298,46 @@ namespace OpenUtau.Core {
                 }
             }).ToList();
 
-            foreach (var item in typesAndFiles) {
-                var type = item.type;
-                var file = item.file;
-                if (!type.IsAbstract && type.IsSubclassOf(typeof(Phonemizer))) {
-                    try {
-                        PhonemizerFactory.Get(type);
-                    } catch (Exception e) {
-                        Log.Warning(
-                            e,
-                            "Skipping incompatible phonemizer type {Type} from {File}.",
-                            type.FullName,
-                            file);
-                        continue;
+            lock (pluginLoadLock) {
+                foreach (var item in typesAndFiles) {
+                    var type = item.type;
+                    var file = item.file;
+                    if (!type.IsAbstract && type.IsSubclassOf(typeof(Phonemizer))) {
+                        try {
+                            PhonemizerFactory.Get(type);
+                        } catch (Exception e) {
+                            Log.Warning(
+                                e,
+                                "Skipping incompatible phonemizer type {Type} from {File}.",
+                                type.FullName,
+                                file);
+                            continue;
+                        }
+                    }
+                    if (typeof(BatchEdit).IsAssignableFrom(type)
+                        && !type.IsInterface
+                        && !type.IsAbstract
+                        && type.GetConstructor(Type.EmptyTypes) != null
+                        && !ExternalBatchEditTypes.Contains(type)) {
+                        ExternalBatchEditTypes.Add(type);
                     }
                 }
-                if (typeof(BatchEdit).IsAssignableFrom(type)
-                    && !type.IsInterface
-                    && !type.IsAbstract
-                    && type.GetConstructor(Type.EmptyTypes) != null
-                    && !ExternalBatchEditTypes.Contains(type)) {
-                    ExternalBatchEditTypes.Add(type);
+                foreach (var type in GetType().Assembly.GetExportedTypes()) {
+                    if (!type.IsAbstract && type.IsSubclassOf(typeof(Phonemizer))) {
+                        PhonemizerFactory.Get(type);
+                    }
                 }
+                PhonemizerFactory.BuildList();
             }
-            foreach (var type in GetType().Assembly.GetExportedTypes()) {
-                if (!type.IsAbstract && type.IsSubclassOf(typeof(Phonemizer))) {
-                    PhonemizerFactory.Get(type);
-                }
-            }
-            PhonemizerFactory.BuildList();
             stopWatch.Stop();
             Log.Information($"Search all plugins: {stopWatch.Elapsed}");
         }
 
         private static bool CanInspectPluginAssembly(string file, out string failure) {
+            if (!FileSystemSafety.IsReadableLocalFile(file)) {
+                failure = "File is missing or an unpinned cloud placeholder.";
+                return false;
+            }
             try {
                 using var stream = File.OpenRead(file);
                 using var peReader = new PEReader(stream);
@@ -389,7 +454,7 @@ namespace OpenUtau.Core {
                 return;
             }
             if (undoQueue.LastOrDefault() == autosavedPoint) {
-                Log.Information("Autosave skipped.");
+                Log.Debug("Autosave skipped.");
                 return;
             }
             try {

@@ -1,10 +1,13 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 8 พฤศจิกายน พ.ศ. 2569 / 8 November 2026
+// 1. วัน/เดือน/ปี: 30 พฤศจิกายน พ.ศ. 2569 / 30 November 2026
 // 2. ชื่อไฟล์โค้ด: DeltaSingerProfileResolverTest.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 1.0
+// 3. ลำดับเวอร์ชันของไฟล์: 1.2
 // 4. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Test/DeltaSingers/DeltaSingerProfileResolverTest.cs
 // 5. หน้าที่: ชุดการทดสอบสำหรับระบบเชื่อมโยงรูปโปรไฟล์นักร้อง DELTA SYNTH และทดสอบการแปลงหน่วยเสียงสระ a
 // 6. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine | Original by DELTA SYNTH
+// Changes      :
+//   - v1.0 (08/11/2026): Initial profile resolver and Arpasing regression tests.
+//   - v1.2 (30/11/2026): Added ResolveVoicebanksRoot deterministic fallback test.
 // ============================================================================
 
 using System;
@@ -66,6 +69,25 @@ namespace OpenUtau.Test.DeltaSingers {
                 int updatedCount = DeltaSingerProfileResolver.DeployProfilePicturesToVoicebanks();
                 output.WriteLine($"Deployed profile pictures to {updatedCount} voicebank directories.");
                 Assert.True(updatedCount >= 0);
+            }
+        }
+
+        [Fact]
+        public void ResolveVoicebanksRoot_HonorsExplicitDirectoryAndFallsBackDeterministically() {
+            string tempDir = Path.Combine(Path.GetTempPath(), "OpenUtauVoicebanksRootTest_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(tempDir);
+            try {
+                Assert.Equal(tempDir, DeltaSingerProfileResolver.ResolveVoicebanksRoot(tempDir));
+
+                string missingDefault = @"Z:\NonExistent_DELTA_SYNTH_Assets_" + Guid.NewGuid().ToString("N");
+                Assert.Equal(missingDefault, DeltaSingerProfileResolver.ResolveAssetDirectory(null, missingDefault));
+
+                string resolvedDefaultRoot = DeltaSingerProfileResolver.ResolveVoicebanksRoot();
+                Assert.False(string.IsNullOrWhiteSpace(resolvedDefaultRoot));
+            } finally {
+                if (Directory.Exists(tempDir)) {
+                    Directory.Delete(tempDir, recursive: true);
+                }
             }
         }
     }

@@ -1,12 +1,15 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 10 พฤศจิกายน พ.ศ. 2569 / 10 November 2026
+// 1. วัน/เดือน/ปี: 30 พฤศจิกายน พ.ศ. 2569 / 30 November 2026
 // 2. ชื่อไฟล์โค้ด: DeltaSingerProfileResolver.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 1.2
+// 3. ลำดับเวอร์ชันของไฟล์: 1.4
 // 4. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Core/DeltaSingers/DeltaSingerProfileResolver.cs
 // 5. หน้าที่: ตัวจัดการค้นหา เชื่อมโยง และติดตั้งรูปโปรไฟล์ประจำตัว (Icon / Avatar จาก E:\A Profile for Singer Picture)
 //            และภาพแบบเต็มตัว (Full Body / Portrait จาก E:\A Full Body Picture)
 //            ของ DELTA SYNTH ไปยังคลังเสียงทั้งหมดโดยอัตโนมัติ พร้อมระบบแยกแยะไฟล์ไม่ให้สลับกัน
 // 6. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine | Original by DELTA SYNTH
+// Changes      :
+//   - v1.2 (10/11/2026): Strict separation between Full-Body Portrait and Profile Icon with sanity check.
+//   - v1.4 (30/11/2026): Added multi-drive asset/voicebank root fallback, source-dir cache tracking, and structured warning logs instead of empty catch blocks.
 // ============================================================================
 
 #pragma warning disable CS0618, CS0649, CS8632, CS0108
@@ -29,8 +32,49 @@ namespace OpenUtau.Core.SingerHub {
         private static readonly object cacheLock = new object();
         private static Dictionary<string, string>? cachedProfileImages;
         private static Dictionary<string, string>? cachedFullBodyImages;
+        private static string? lastProfileDir;
+        private static string? lastFullBodyDir;
         private static DateTime lastProfileScan = DateTime.MinValue;
         private static DateTime lastFullBodyScan = DateTime.MinValue;
+        private static readonly string[] FallbackDriveRoots = new[] { @"D:\", @"E:\", @"C:\", @"F:\" };
+
+        public static string ResolveAssetDirectory(string? explicitDir, string defaultDir) {
+            if (!string.IsNullOrWhiteSpace(explicitDir)) {
+                return explicitDir;
+            }
+            if (Directory.Exists(defaultDir)) {
+                return defaultDir;
+            }
+            string? pathRoot = Path.GetPathRoot(defaultDir);
+            string relativeTail = string.IsNullOrEmpty(pathRoot)
+                ? defaultDir
+                : defaultDir.Substring(pathRoot.Length).TrimStart(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            if (!string.IsNullOrWhiteSpace(relativeTail)) {
+                foreach (string driveRoot in FallbackDriveRoots) {
+                    string candidate = Path.Combine(driveRoot, relativeTail);
+                    if (Directory.Exists(candidate)) {
+                        return candidate;
+                    }
+                }
+            }
+            return defaultDir;
+        }
+
+        public static string ResolveVoicebanksRoot(string? voicebanksRoot = null) {
+            string resolved = ResolveAssetDirectory(voicebanksRoot, DefaultVoicebanksDir);
+            if (!string.IsNullOrWhiteSpace(voicebanksRoot) || Directory.Exists(resolved)) {
+                return resolved;
+            }
+            string? additionalPath = OpenUtau.Core.Util.Preferences.Default?.AdditionalSingerPath;
+            if (!string.IsNullOrWhiteSpace(additionalPath) && Directory.Exists(additionalPath)) {
+                return additionalPath;
+            }
+            string singersPath = OpenUtau.Core.PathManager.Inst.SingersPath;
+            if (!string.IsNullOrWhiteSpace(singersPath) && Directory.Exists(singersPath)) {
+                return singersPath;
+            }
+            return resolved;
+        }
 
         private static readonly Dictionary<string, string[]> SingerAliases = new(StringComparer.OrdinalIgnoreCase) {
             { "Ahctan", new[] { "Achtan" } },
@@ -65,9 +109,11 @@ namespace OpenUtau.Core.SingerHub {
         /// ดึงรายการไฟล์ภาพโปรไฟล์ (Icon / Avatar) ทั้งหมดจากไดเรกทอรีต้นฉบับพร้อมระบบ Cache
         /// </summary>
         public static Dictionary<string, string> GetAvailableProfileImages(string? sourceDir = null) {
-            string dir = string.IsNullOrEmpty(sourceDir) ? DefaultProfilesDir : sourceDir;
+            string dir = ResolveAssetDirectory(sourceDir, DefaultProfilesDir);
             lock (cacheLock) {
-                if (cachedProfileImages != null && (DateTime.Now - lastProfileScan).TotalMinutes < 5) {
+                if (cachedProfileImages != null &&
+                    string.Equals(lastProfileDir, dir, StringComparison.OrdinalIgnoreCase) &&
+                    (DateTime.Now - lastProfileScan).TotalMinutes < 5) {
                     return cachedProfileImages;
                 }
 
@@ -87,6 +133,7 @@ namespace OpenUtau.Core.SingerHub {
                     }
                 }
                 cachedProfileImages = map;
+                lastProfileDir = dir;
                 lastProfileScan = DateTime.Now;
                 return cachedProfileImages;
             }
@@ -96,9 +143,11 @@ namespace OpenUtau.Core.SingerHub {
         /// ดึงรายการไฟล์ภาพเต็มตัว (Full Body / Portrait) ทั้งหมดจากไดเรกทอรีต้นฉบับพร้อมระบบ Cache
         /// </summary>
         public static Dictionary<string, string> GetAvailableFullBodyImages(string? sourceDir = null) {
-            string dir = string.IsNullOrEmpty(sourceDir) ? DefaultFullBodyDir : sourceDir;
+            string dir = ResolveAssetDirectory(sourceDir, DefaultFullBodyDir);
             lock (cacheLock) {
-                if (cachedFullBodyImages != null && (DateTime.Now - lastFullBodyScan).TotalMinutes < 5) {
+                if (cachedFullBodyImages != null &&
+                    string.Equals(lastFullBodyDir, dir, StringComparison.OrdinalIgnoreCase) &&
+                    (DateTime.Now - lastFullBodyScan).TotalMinutes < 5) {
                     return cachedFullBodyImages;
                 }
 
@@ -118,6 +167,7 @@ namespace OpenUtau.Core.SingerHub {
                     }
                 }
                 cachedFullBodyImages = map;
+                lastFullBodyDir = dir;
                 lastFullBodyScan = DateTime.Now;
                 return cachedFullBodyImages;
             }
@@ -302,9 +352,9 @@ namespace OpenUtau.Core.SingerHub {
         /// - รูปโปรไฟล์ (Profile จาก E:\A Profile for Singer Picture) -> icon.png และ Icon.png
         /// </summary>
         public static int DeployPicturesToVoicebanks(string? voicebanksRoot = null, string? fullBodyDir = null, string? profileDir = null) {
-            string root = string.IsNullOrEmpty(voicebanksRoot) ? DefaultVoicebanksDir : voicebanksRoot;
-            string fullSrc = string.IsNullOrEmpty(fullBodyDir) ? DefaultFullBodyDir : fullBodyDir;
-            string profSrc = string.IsNullOrEmpty(profileDir) ? DefaultProfilesDir : profileDir;
+            string root = ResolveVoicebanksRoot(voicebanksRoot);
+            string fullSrc = ResolveAssetDirectory(fullBodyDir, DefaultFullBodyDir);
+            string profSrc = ResolveAssetDirectory(profileDir, DefaultProfilesDir);
 
             if (!Directory.Exists(root)) {
                 Log.Warning("DeployPicturesToVoicebanks: Voicebanks root not found: {Root}", root);
@@ -336,7 +386,9 @@ namespace OpenUtau.Core.SingerHub {
                                     break;
                                 }
                             }
-                        } catch { }
+                        } catch (Exception ex) {
+                            Log.Warning(ex, "Failed to read singer name from {CharTxt}", charTxt);
+                        }
                     }
 
                     string? matchedFull = FindMatchingFullBodyImage(singerName, vbDir, fullSrc);
@@ -398,10 +450,11 @@ namespace OpenUtau.Core.SingerHub {
                                 lines.Add("image=icon.png");
                             }
                             File.WriteAllLines(charTxt, lines);
-                        } catch { }
+                        } catch (Exception ex) {
+                            Log.Warning(ex, "Failed to update {CharTxt}", charTxt);
+                        }
                     }
 
-                    // 4. อัปเดต character.yaml ให้ชี้ image: icon.png และ portrait: portrait.png
                     string charYaml = Path.Combine(vbDir, "character.yaml");
                     if (File.Exists(charYaml)) {
                         try {
@@ -423,7 +476,9 @@ namespace OpenUtau.Core.SingerHub {
                                 yamlLines.Add("portrait_opacity: 0.75");
                             }
                             File.WriteAllLines(charYaml, yamlLines);
-                        } catch { }
+                        } catch (Exception ex) {
+                            Log.Warning(ex, "Failed to update {CharYaml}", charYaml);
+                        }
                     }
 
                     if (modified) {

@@ -1,13 +1,16 @@
 <!--
 ============================================================================
-Date         : 29/10/2026 (B.E. 2569 / A.D. 2026)
+Date         : 01/12/2569 (01/12/2026 A.D.)
 File Name    : MainWindow.axaml
-Version      : 1.3
+Version      : 1.5
 Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
 File Location: OpenUtau/Views/MainWindow.axaml
 Description  : Main application workspace UI layout, implementing DELTA SYNTH
                Enterprise UI Standard (#CC2200, Leelawadee UI), bilingual texts,
                and Transport Control Icon visibility fixes.
+Changes      :
+  - v1.3 (29/10/2026): Workspace layout, #CC2200 theme, Leelawadee UI, and transport icons.
+  - v1.5 (01/12/2026): Updated WorkspaceTracksGrid row definitions to bind PianoRollRowHeight dynamically.
 ============================================================================
 -->
 <Window xmlns="https://github.com/avaloniaui"
@@ -426,9 +429,9 @@ Description  : Main application workspace UI layout, implementing DELTA SYNTH
             <ColumnDefinition Width="16"/>
           </Grid.ColumnDefinitions>
           <Grid.RowDefinitions>
-            <RowDefinition MinHeight="{Binding TracksRowMinHeight}"/>
+            <RowDefinition Height="*" MinHeight="{Binding TracksRowMinHeight}"/>
             <RowDefinition Height="{Binding PianoRollSplitterRowHeight}" MinHeight="0"/>
-            <RowDefinition Height="*" MinHeight="{Binding PianoRollMinHeight}"
+            <RowDefinition Height="{Binding PianoRollRowHeight}" MinHeight="{Binding PianoRollMinHeight}"
                            MaxHeight="{Binding PianoRollMaxHeight}"/>
             <RowDefinition Height="20"/>
             <RowDefinition Height="4"/>

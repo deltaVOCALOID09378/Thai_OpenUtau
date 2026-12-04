@@ -1,10 +1,10 @@
 // ============================================================================
-// วัน/เดือน/ปี: 10 พฤศจิกายน 2569 (2026-11-10)
-// ชื่อไฟล์: PackageManager.cs
-// ลำดับเวอร์ชัน: 1.4
-// เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// ตำแหน่งที่จัดวาง: OpenUtau.Core/PackageManager.cs
-// รายละเอียดการแก้ไขงาน: รองรับการเปรียบเทียบเลขเวอร์ชันรูปแบบตัวเลขเดี่ยว/วันที่ (เช่น 230917, 240512) ป้องกันการลบ oudep.yaml เมื่อไฟล์ .onnx ถูกล็อก และป้องกัน Zip-Slip
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : PackageManager.cs
+// Version      : 1.6
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau.Core/PackageManager.cs
+// Description  : Dependency package manager supporting date/single-int version comparison, Zip-Slip protection, locked ONNX preservation, and cloud-placeholder guards.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -116,7 +116,7 @@ namespace OpenUtau.Core {
                     OudepMetadata? metadata = null;
                     try {
                         var yamlPath = Path.Combine(dir, "oudep.yaml");
-                        if (!File.Exists(yamlPath)) {
+                        if (!FileSystemSafety.IsReadableLocalFile(yamlPath)) {
                             continue;
                         }
                         using var reader = new StreamReader(yamlPath, Encoding.UTF8);
@@ -179,7 +179,7 @@ namespace OpenUtau.Core {
                 var results = dirs.Select(dir => {
                     try {
                         var yamlPath = Path.Combine(dir, "oudep.yaml");
-                        if (!File.Exists(yamlPath)) {
+                        if (!FileSystemSafety.IsReadableLocalFile(yamlPath)) {
                             return null;
                         }
                         using var reader = new StreamReader(yamlPath, Encoding.UTF8);

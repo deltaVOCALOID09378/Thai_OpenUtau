@@ -1,12 +1,10 @@
 // ============================================================================
-// 1. Date         : 29/11/2569 (29/11/2026 A.D.)
-// 2. File Name    : VoicebankLoader.cs
-// 3. Version      : 1.4
-// 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau.Core\Classic\VoicebankLoader.cs
-// 6. Changes      :
-//    - v1.2 (10/11/2026): Throttled missing sound file warnings to prevent log flood and speed up voicebank loading.
-//    - v1.4 (29/11/2026): Added CodePagesEncodingProvider registration, Windows-874 / Shift-JIS / UTF-8 encoding resolution, and fixed duplicate subbanks when reloading character.yaml.
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : VoicebankLoader.cs
+// Version      : 1.6
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau.Core/Classic/VoicebankLoader.cs
+// Description  : UTAU/AI voicebank loader with Windows-874/Shift-JIS/UTF-8 detection, automatic oto.ini.bak backup, and FileSystemSafety cloud-placeholder protection.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -63,7 +61,7 @@ namespace OpenUtau.Classic {
                 } catch (ArgumentException) {
                 }
             }
-            if (!string.IsNullOrEmpty(filePath) && File.Exists(filePath)) {
+            if (!string.IsNullOrEmpty(filePath) && FileSystemSafety.IsReadableLocalFile(filePath)) {
                 try {
                     byte[] bytes = File.ReadAllBytes(filePath);
                     if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) {
@@ -143,6 +141,10 @@ namespace OpenUtau.Classic {
             result.AddRange(files
                 .AsParallel()
                 .Select(filePath => {
+                    if (!FileSystemSafety.IsReadableLocalFile(filePath)) {
+                        Log.Warning("[VoicebankLoader] Skipped dehydrated cloud-placeholder singer metadata: {FilePath}. Suggested action: Pin Singers locally in OneDrive.", filePath);
+                        return null;
+                    }
                     try {
                         var voicebank = new Voicebank();
                         LoadInfo(voicebank, filePath, basePath);
@@ -157,6 +159,10 @@ namespace OpenUtau.Classic {
         }
 
         public static void LoadVoicebank(Voicebank voicebank) {
+            if (!FileSystemSafety.IsReadableLocalFile(voicebank.File)) {
+                Log.Warning("[VoicebankLoader] Cannot load voicebank because character.txt is missing or an unpinned cloud placeholder: {File}", voicebank.File);
+                return;
+            }
             LoadInfo(voicebank, voicebank.File, voicebank.BasePath);
             LoadSubbanks(voicebank);
             LoadOtoSets(voicebank, Path.GetDirectoryName(voicebank.File));
@@ -166,7 +172,7 @@ namespace OpenUtau.Classic {
             var dir = Path.GetDirectoryName(filePath);
             var yamlFile = Path.Combine(dir, kCharYaml);
             VoicebankConfig? bankConfig = null;
-            if (File.Exists(yamlFile)) {
+            if (FileSystemSafety.IsReadableLocalFile(yamlFile)) {
                 try {
                     using (var stream = File.OpenRead(yamlFile)) {
                         bankConfig = VoicebankConfig.Load(stream);
@@ -312,16 +318,18 @@ namespace OpenUtau.Classic {
         public static void LoadPrefixMap(Voicebank voicebank) {
             var dir = Path.GetDirectoryName(voicebank.File);
             var filePath = Path.Combine(dir, "prefix.map");
-            if (File.Exists(filePath)) {
+            if (FileSystemSafety.IsReadableLocalFile(filePath)) {
                 LoadMap(voicebank, filePath, string.Empty);
             }
 
             // Append.map for presamp
             var mapDir = Path.Combine(dir, "prefix");
             if (Directory.Exists(mapDir)) {
-                var maps = Directory.EnumerateFiles(mapDir, "*.map");
+                var maps = Directory.EnumerateFiles(mapDir, "*.map", new EnumerationOptions { IgnoreInaccessible = true });
                 foreach (string mapPath in maps) {
-                    LoadMap(voicebank, mapPath, Path.GetFileNameWithoutExtension(mapPath));
+                    if (FileSystemSafety.IsReadableLocalFile(mapPath)) {
+                        LoadMap(voicebank, mapPath, Path.GetFileNameWithoutExtension(mapPath));
+                    }
                 }
             }
         }
@@ -385,14 +393,16 @@ namespace OpenUtau.Classic {
 
         public static void LoadOtoSets(Voicebank voicebank, string dirPath) {
             var otoFile = Path.Combine(dirPath, kOtoIni);
-            if (File.Exists(otoFile)) {
+            if (FileSystemSafety.IsReadableLocalFile(otoFile)) {
                 var otoSet = ParseOtoSet(otoFile, voicebank.TextFileEncoding, voicebank.UseFilenameAsAlias);
-                var voicebankDir = Path.GetDirectoryName(voicebank.File);
-                otoSet.Name = Path.GetRelativePath(voicebankDir, dirPath);
-                if (otoSet.Name == ".") {
-                    otoSet.Name = string.Empty;
+                if (otoSet != null) {
+                    var voicebankDir = Path.GetDirectoryName(voicebank.File);
+                    otoSet.Name = Path.GetRelativePath(voicebankDir, dirPath);
+                    if (otoSet.Name == ".") {
+                        otoSet.Name = string.Empty;
+                    }
+                    voicebank.OtoSets.Add(otoSet);
                 }
-                voicebank.OtoSets.Add(otoSet);
             }
             var dirs = Directory.GetDirectories(dirPath);
             foreach (var dir in dirs) {

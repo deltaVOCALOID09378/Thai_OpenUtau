@@ -1,11 +1,10 @@
 # ============================================================================
-# Date         : 10/11/2026 (B.E. 2569 / A.D. 2026)
+# Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
 # File Name    : BumpVersion.ps1
-# Version      : 1.6
-# Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by DELTA SYNTH ]
+# Version      : 1.8
+# Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by DELTA SYNTH ]
 # File Location: BumpVersion.ps1
-# Description  : Professional version management pipeline implementing DELTA SYNTH formula
-#                without runaway BaseVersion compounding on uncommitted working trees.
+# Description  : Professional version management pipeline aligned to Version 3.7.0 baseline without runaway BaseVersion compounding.
 # ============================================================================
 
 [CmdletBinding()]
@@ -31,9 +30,9 @@ $versionFile = Join-Path $scriptDir "version.txt"
 $currentDate = Get-Date
 
 [string]$explicitVersion = ""
-[double]$baseVersion = 3.9
+[double]$baseVersion = 3.7
 [string]$lastDateStr = ""
-[int]$buildNumber = 5
+[int]$buildNumber = 0
 
 if (Test-Path -LiteralPath $versionFile) {
     $lines = Get-Content -LiteralPath $versionFile
@@ -54,7 +53,7 @@ if (Test-Path -LiteralPath $versionFile) {
 }
 
 if ($baseVersion -lt 2.0 -or $baseVersion -ge 10.0) {
-    $baseVersion = 3.9
+    $baseVersion = 3.7
 }
 
 $modifiedFilesCount = 0

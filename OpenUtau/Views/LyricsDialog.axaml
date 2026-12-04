@@ -1,10 +1,12 @@
 <!--
- * วัน/เดือน/ปี: 11/11/2569 (2026)
- * ชื่อไฟล์โค้ด: LyricsDialog.axaml
- * เวอร์ชั่น: 1.3
- * เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Contributors ]
- * ตำแหน่งไฟล์: OpenUtau.App/Views/LyricsDialog.axaml
- * รายละเอียดการแก้ไข: เพิ่มระบบค้นหาและแทนที่คำ Notepad Style (เปลี่ยนคำ A เป็น B ทันที และมีผลกับเนื้อเพลงทุกแทร็ก) ปรับโทนสีตามรูปที่ 3
+ * 1. Date         : 30/11/2569 (30/11/2026 A.D.)
+ * 2. File Name    : LyricsDialog.axaml
+ * 3. Version      : 1.5
+ * 4. Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Contributors ]
+ * 5. File Location: OpenUtau/Views/LyricsDialog.axaml
+ * 6. Changes      :
+ *    - v1.3 (11/11/2026): Added Notepad-style Find & Replace All and updated dark theme styling.
+ *    - v1.5 (30/11/2026): Standardized 6-field DELTA SYNTH header and file location path (UTF-8 Without BOM).
 -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
