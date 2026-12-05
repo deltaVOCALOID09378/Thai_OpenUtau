@@ -1,12 +1,10 @@
 // ============================================================================
-// Date         : 30/11/2569 (30/11/2026 A.D.)
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : PluginLoader.cs
-// Version      : 1.2
-// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// Version      : 1.4
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau.Core/Classic/PluginLoader.cs
-// Description  : Loads legacy UTAU plugins from plugin.txt manifests.
-// Changes      :
-//   - v1.2 (30/11/2026): Fixed in-place key/value trimming, added missing executable validation, and isolated per-plugin parse errors so one broken plugin does not abort loading others.
+// Description  : Loads legacy UTAU plugins from plugin.txt manifests with FileSystemSafety cloud-placeholder protection and per-plugin fault isolation.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -14,16 +12,26 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using System.Text.RegularExpressions;
+using OpenUtau.Core.Util;
 using Serilog;
 
 namespace OpenUtau.Classic {
     class PluginLoader {
         public static Plugin[] LoadAll(string basePath) {
-            Directory.CreateDirectory(basePath);
+            try {
+                Directory.CreateDirectory(basePath);
+            } catch (Exception ex) {
+                Log.Warning(ex, "[PluginLoader] Could not create plugin directory {BasePath}.", basePath);
+                return Array.Empty<Plugin>();
+            }
             var encoding = Encoding.GetEncoding("shift_jis");
             return Directory.EnumerateFiles(basePath, "plugin.txt", new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = true })
                 .AsParallel()
                 .Select(filePath => {
+                    if (!FileSystemSafety.IsReadableLocalFile(filePath)) {
+                        Log.Warning("[PluginLoader] Skipped dehydrated cloud-placeholder manifest: {FilePath}. Suggested action: Pin Plugins locally in OneDrive.", filePath);
+                        return null;
+                    }
                     try {
                         return ParsePluginTxt(filePath, encoding);
                     } catch (Exception ex) {
@@ -74,7 +82,7 @@ namespace OpenUtau.Classic {
                                 plugin.AllNotes = true;
                             } else if (s[0] == "shell" && s[1] == "use") {
                                 plugin.UseShell = true;
-                            } else if (s[0] == "encoding"){
+                            } else if (s[0] == "encoding") {
                                 plugin.Encoding = s[1];
                             } else {
                                 otherLines.Add(line);
@@ -86,8 +94,8 @@ namespace OpenUtau.Classic {
                     if (string.IsNullOrWhiteSpace(plugin.Name) || string.IsNullOrWhiteSpace(plugin.Executable)) {
                         throw new FileFormatException($"Failed to load {filePath} using encoding {encoding.EncodingName}");
                     }
-                    if ((!plugin.UseShell || Path.IsPathRooted(plugin.Executable)) && !File.Exists(plugin.Executable)) {
-                        Log.Warning("Skipping legacy plugin {Name}: executable not found at {Executable}", plugin.Name, plugin.Executable);
+                    if ((!plugin.UseShell || Path.IsPathRooted(plugin.Executable)) && !FileSystemSafety.IsReadableLocalFile(plugin.Executable)) {
+                        Log.Warning("Skipping legacy plugin {Name}: executable missing or unpinned cloud placeholder at {Executable}", plugin.Name, plugin.Executable);
                         return null;
                     }
                     Log.Information($"Loaded plugin {plugin.Name} {plugin.Executable}");

@@ -1,6 +1,15 @@
-﻿using System;
+﻿// ============================================================================
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : LibraryLoader.cs
+// Version      : 1.2
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau.Core/Util/LibraryLoader.cs
+// Description  : Native library and PE CLI header inspector guarded against dehydrated cloud placeholders.
+// ============================================================================
+using System;
 using System.IO;
 using System.Runtime.InteropServices;
+using OpenUtau.Core.Util;
 using Serilog;
 
 namespace OpenUtau {
@@ -101,7 +110,10 @@ namespace OpenUtau {
 
         // https://stackoverflow.com/a/15608028
         public static bool IsManagedAssembly(string fileName) {
-            using var fileStream = new FileStream(fileName, FileMode.Open, FileAccess.Read);
+            if (!FileSystemSafety.IsReadableLocalFile(fileName)) {
+                return false;
+            }
+            using var fileStream = new FileStream(fileName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using var binaryReader = new BinaryReader(fileStream);
             if (fileStream.Length < 64) {
                 return false;

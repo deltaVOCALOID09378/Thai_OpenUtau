@@ -1,10 +1,10 @@
 // ============================================================================
-// Date         : 28/10/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : MainWindowViewModel.cs
-// Version      : 1.6
-// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// Version      : 2.0
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau/ViewModels/MainWindowViewModel.cs
-// Description  : Window Title header telemetry with Full Name, Version, Project Location, and Save Status.
+// Description  : MainWindow ViewModel with Version 3.7.0 telemetry, non-blocking async Recent/Template file discovery, and FileSystemSafety cloud-placeholder guards.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -51,7 +51,7 @@ namespace OpenUtau.App.ViewModels {
             Name = Path.GetFileName(path);
             Directory = Path.GetDirectoryName(path) ?? string.Empty;
             try {
-                LastWriteTime = File.Exists(path) ? File.GetLastWriteTime(path) : DateTime.MinValue;
+                LastWriteTime = FileSystemSafety.IsReadableLocalFile(path) ? File.GetLastWriteTime(path) : DateTime.MinValue;
             } catch {
                 LastWriteTime = DateTime.MinValue;
             }
@@ -76,7 +76,7 @@ namespace OpenUtau.App.ViewModels {
                     projectPath = "Untitled";
                 }
 
-                // สถานะการบันทึก แสดง เพียง "Not save" กับ "Saved" เท่านั้น
+                // Save status strictly displays "Not save" or "Saved".
                 string saveStatus;
                 if (Page == 0 && string.IsNullOrEmpty(DocManager.Inst.Project?.FilePath)) {
                     saveStatus = "Saved";
@@ -121,7 +121,7 @@ namespace OpenUtau.App.ViewModels {
                 var ver = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version;
                 string verStr = (ver != null && (ver.Major > 0 || ver.Minor > 0 || ver.Build > 0))
                     ? $"{ver.Major}.{ver.Minor}.{Math.Max(0, ver.Build)}"
-                    : "3.2.0";
+                    : "3.7.0";
                 return $"Thai OpenUtau by DELTA SYNTH v{verStr}";
             }
         }
@@ -140,6 +140,8 @@ namespace OpenUtau.App.ViewModels {
         double savedTracksPanelHeightPx;
         public GridLength PianoRollSplitterRowHeight =>
             ShowPianoRoll && !PianoRollFullscreen ? new GridLength(8) : new GridLength(0);
+        public GridLength PianoRollRowHeight =>
+            ShowPianoRoll ? new GridLength(1, GridUnitType.Star) : new GridLength(0);
         public ReactiveCommand<UPart, Unit> PartDeleteCommand { get; set; }
         public ReactiveCommand<int, Unit>? AddTempoChangeCmd { get; set; }
         public ReactiveCommand<int, Unit>? DelTempoChangeCmd { get; set; }
@@ -165,13 +167,30 @@ namespace OpenUtau.App.ViewModels {
             ProgressText = string.Empty;
             ShowPianoRoll = false;
             RecentFiles.Clear();
-            RecentFiles.AddRange(Preferences.Default.RecentFiles
-                .Select(file => new RecentFileInfo(file))
-                .OrderByDescending(f => f.LastWriteTime));
             TemplateFiles.Clear();
-            Directory.CreateDirectory(PathManager.Inst.TemplatesPath);
-            TemplateFiles.AddRange(Directory.GetFiles(PathManager.Inst.TemplatesPath, "*.ustx")
-                .Select(file => new RecentFileInfo(file)));
+            var recentSnapshot = Preferences.Default.RecentFiles.ToArray();
+            _ = Task.Run(() => {
+                var recentList = recentSnapshot
+                    .Where(FileSystemSafety.IsReadableLocalFile)
+                    .Select(file => new RecentFileInfo(file))
+                    .OrderByDescending(f => f.LastWriteTime)
+                    .ToList();
+                var templateList = new List<RecentFileInfo>();
+                try {
+                    Directory.CreateDirectory(PathManager.Inst.TemplatesPath);
+                    templateList = Directory.EnumerateFiles(PathManager.Inst.TemplatesPath, "*.ustx", new EnumerationOptions { IgnoreInaccessible = true })
+                        .Where(FileSystemSafety.IsReadableLocalFile)
+                        .Select(file => new RecentFileInfo(file))
+                        .ToList();
+                } catch {
+                }
+                Dispatcher.UIThread.Post(() => {
+                    RecentFiles.Clear();
+                    RecentFiles.AddRange(recentList);
+                    TemplateFiles.Clear();
+                    TemplateFiles.AddRange(templateList);
+                });
+            });
 
             // create async commands that consult the view's save prompt
             OpenRecentCommand = ReactiveCommand.CreateFromTask<string>(async file => {
@@ -202,6 +221,7 @@ namespace OpenUtau.App.ViewModels {
                     }
                     this.RaisePropertyChanged(nameof(ShowPianoRollSplitter));
                     this.RaisePropertyChanged(nameof(PianoRollSplitterRowHeight));
+                    this.RaisePropertyChanged(nameof(PianoRollRowHeight));
                 });
             this.WhenAnyValue(vm => vm.PianoRollFullscreen)
                 .Subscribe(fullscreen => {
@@ -263,35 +283,15 @@ namespace OpenUtau.App.ViewModels {
 
         public void InitProject(MainWindow window) {
             var recPath = Preferences.Default.RecoveryPath;
-            if (!string.IsNullOrWhiteSpace(recPath) && File.Exists(recPath)) {
-                /*
-                var result = await MessageBox.Show(
-                    window,
-                    $"{ThemeManager.GetString("dialogs.recovery")}\n{recPath}",
-                    ThemeManager.GetString("dialogs.recovery.caption"),
-                    MessageBox.MessageBoxButtons.YesNo);
-                if (result == MessageBox.MessageBoxResult.Yes) {
-                    DocManager.Inst.ExecuteCmd(new LoadingNotification(typeof(MainWindow), true, "project"));
-                    try {
-                        Core.Format.Formats.RecoveryProject(new string[] { recPath });
-                        Page = 1;
-                        DocManager.Inst.ExecuteCmd(new VoiceColorRemappingNotification(-1, true));
-                        DocManager.Inst.Recovered = true;
-                        this.RaisePropertyChanged(nameof(Title));
-                    } finally {
-                        DocManager.Inst.ExecuteCmd(new LoadingNotification(typeof(MainWindow), false, "project"));
-                    }
-                    return;
-                }
-                */
+            if (!string.IsNullOrWhiteSpace(recPath) && FileSystemSafety.IsReadableLocalFile(recPath)) {
                 RecoveryPath = recPath;
                 RecoveryString = ThemeManager.GetString("dialogs.recovery") + "\n" + recPath;
                 HasRecovery = true;
                 return;
             }
-          
+
             var args = Environment.GetCommandLineArgs();
-            if (args.Length == 2 && File.Exists(args[1])) {
+            if (args.Length == 2 && FileSystemSafety.IsReadableLocalFile(args[1])) {
                 try {
                     Core.Format.Formats.LoadProject(new string[] { args[1] });
                     Page = 1;
@@ -306,7 +306,7 @@ namespace OpenUtau.App.ViewModels {
 
         public void NewProject() {
             var defaultTemplate = Path.Combine(PathManager.Inst.TemplatesPath, "default.ustx");
-            if (File.Exists(defaultTemplate)) {
+            if (FileSystemSafety.IsReadableLocalFile(defaultTemplate)) {
                 try {
                     OpenProject(new[] { defaultTemplate });
                     DocManager.Inst.Project.Saved = false;

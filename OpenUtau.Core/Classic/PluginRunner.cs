@@ -1,3 +1,11 @@
+// ============================================================================
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : PluginRunner.cs
+// Version      : 1.2
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau.Core/Classic/PluginRunner.cs
+// Description  : Legacy UTAU plugin runner with isolated temp exchange file and non-blocking CachePath guard.
+// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -6,6 +14,7 @@ using System.Security.Cryptography;
 using System.Threading.Tasks;
 using OpenUtau.Core;
 using OpenUtau.Core.Ustx;
+using OpenUtau.Core.Util;
 using Serilog;
 
 namespace OpenUtau.Classic {
@@ -65,7 +74,13 @@ namespace OpenUtau.Classic {
             }
             string? tempFile = null;
             try {
-                Directory.CreateDirectory(PathManager.CachePath);
+                try {
+                    if (!FileSystemSafety.IsCloudPlaceholder(PathManager.CachePath)) {
+                        Directory.CreateDirectory(PathManager.CachePath);
+                    }
+                } catch (Exception cacheEx) {
+                    Log.Debug(cacheEx, "[PluginRunner] CachePath creation skipped; temp exchange file uses system temp directory.");
+                }
                 // Keep the exchange file outside CachePath. CachePath can be cleared from the UI
                 // while a plugin is running, and on Windows it may also be synchronized by OneDrive.
                 tempFile = Path.GetTempFileName();

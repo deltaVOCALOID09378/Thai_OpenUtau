@@ -1,19 +1,21 @@
 // ============================================================================
-// 1. Date         : 29/11/2569 (29/11/2026 A.D.)
+// 1. Date         : 04/12/2569 (04/12/2026 A.D.)
 // 2. File Name    : Worldline.cs
-// 3. Version      : 2.5
+// 3. Version      : 2.6
 // 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by StAkira / OpenUtau Authors ]
 // 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau.Core\Render\Worldline.cs
 // 6. Changes      :
 //    - v2.1 (07/11/2026): Multi-Sample-Rate resampling support and 80ms acoustic context padding.
 //    - v2.3 (29/11/2026): Added managed fallback in InitAnalysisConfig for EntryPointNotFoundException and fixed 44100Hz sample_fs in SynthRequestWrapper.
 //    - v2.5 (29/11/2026): Added cached HasNativeV2Analysis export check via NativeLibrary.TryGetExport to avoid per-phrase EntryPointNotFoundException overhead on win-x64.
+//    - v2.6 (04/12/2026): Hardened NativeLibrary.SetDllImportResolver (BaseDirectory, runtimes/{rid}/native, Assembly.Location, RootPath), added IsAvailable + Circuit-Breaker state, and guarded native entry points.
 // ============================================================================
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using NAudio.Wave;
 using NumSharp;
 using OpenUtau.Classic;
@@ -29,46 +31,131 @@ namespace OpenUtau.Core.Render {
 
     public static class Worldline {
         public static bool HasNativeV2Analysis { get; }
+        public static bool IsAvailable => Volatile.Read(ref _circuitTripped) == 0 && _libHandle != IntPtr.Zero;
+        public static string? NativeLoadError => _nativeLoadError;
+
+        private static readonly IntPtr _libHandle;
+        private static string? _nativeLoadError;
+        private static int _circuitTripped;
+        private static int _warningLogged;
+
+        private static string GetNativeLibraryFileName() {
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
+                return "worldline.dll";
+            }
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) {
+                return "libworldline.dylib";
+            }
+            return "libworldline.so";
+        }
+
+        private static string GetRuntimeIdentifier() {
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
+                return RuntimeInformation.ProcessArchitecture switch {
+                    Architecture.Arm64 => "win-arm64",
+                    Architecture.X86 => "win-x86",
+                    _ => "win-x64",
+                };
+            }
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) {
+                return RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "osx-arm64" : "osx-x64";
+            }
+            return RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "linux-arm64" : "linux-x64";
+        }
+
+        private static IEnumerable<string> GetCandidateLibraryPaths() {
+            string fileName = GetNativeLibraryFileName();
+            string rid = GetRuntimeIdentifier();
+            var roots = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+            if (!string.IsNullOrWhiteSpace(AppContext.BaseDirectory)) {
+                roots.Add(AppContext.BaseDirectory);
+            }
+            string? asmDir = Path.GetDirectoryName(typeof(Worldline).Assembly.Location);
+            if (!string.IsNullOrWhiteSpace(asmDir)) {
+                roots.Add(asmDir);
+            }
+            try {
+                if (!string.IsNullOrWhiteSpace(PathManager.Inst?.RootPath)) {
+                    roots.Add(PathManager.Inst.RootPath);
+                }
+            } catch {
+            }
+
+            foreach (var root in roots) {
+                yield return Path.Combine(root, fileName);
+                yield return Path.Combine(root, "runtimes", rid, "native", fileName);
+                if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) {
+                    yield return Path.Combine(root, "runtimes", "osx", "native", fileName);
+                }
+            }
+        }
 
         static IntPtr TryLoadWorldlineLibrary() {
-            string baseDir = AppContext.BaseDirectory;
-            string directPath = Path.Combine(baseDir, "worldline.dll");
-            if (File.Exists(directPath) && NativeLibrary.TryLoad(directPath, out IntPtr handle)) {
-                return handle;
+            foreach (var candidate in GetCandidateLibraryPaths()) {
+                try {
+                    if (File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out IntPtr handle)) {
+                        Log.Information("Loaded native Worldline library from {Path}", candidate);
+                        return handle;
+                    }
+                } catch (Exception ex) {
+                    _nativeLoadError = ex.Message;
+                }
             }
-            string rid = Environment.Is64BitProcess ? "win-x64" : "win-x86";
-            string runtimePath = Path.Combine(baseDir, "runtimes", rid, "native", "worldline.dll");
-            if (File.Exists(runtimePath) && NativeLibrary.TryLoad(runtimePath, out handle)) {
-                return handle;
-            }
-            if (NativeLibrary.TryLoad("worldline", typeof(Worldline).Assembly, null, out handle)) {
-                return handle;
+            if (NativeLibrary.TryLoad("worldline", typeof(Worldline).Assembly, null, out IntPtr defaultHandle)) {
+                return defaultHandle;
             }
             return IntPtr.Zero;
         }
 
+        public static void TripCircuitBreaker(Exception? ex, string source) {
+            Interlocked.Exchange(ref _circuitTripped, 1);
+            if (ex != null && string.IsNullOrEmpty(_nativeLoadError)) {
+                _nativeLoadError = ex.Message;
+            }
+            if (Interlocked.Exchange(ref _warningLogged, 1) == 0) {
+                string detail = _nativeLoadError ?? "worldline native library could not be loaded.";
+                Log.Error(ex, "[Worldline Circuit-Breaker] Native library unavailable in {Source}: {Detail}. Further Worldline calls will be bypassed for this session.", source, detail);
+                try {
+                    DocManager.Inst?.ExecuteCmd(new UserMessageNotification(
+                        $"⚠️ ไม่พบหรือโหลด worldline.dll ไม่สำเร็จ ({source}): {detail}\nระบบได้หยุดเรียกซ้ำชั่วคราวเพื่อป้องกันโปรแกรมค้าง"));
+                } catch {
+                }
+            }
+        }
+
         static Worldline() {
             NativeLibrary.SetDllImportResolver(typeof(Worldline).Assembly, (libraryName, assembly, searchPath) => {
-                if (!string.Equals(libraryName, "worldline", StringComparison.OrdinalIgnoreCase)) {
+                if (!string.Equals(libraryName, "worldline", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(libraryName, "worldline.dll", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(libraryName, "libworldline", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(libraryName, "libworldline.so", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(libraryName, "libworldline.dylib", StringComparison.OrdinalIgnoreCase)) {
                     return IntPtr.Zero;
                 }
-                string baseDir = AppContext.BaseDirectory;
-                string directPath = Path.Combine(baseDir, "worldline.dll");
-                if (File.Exists(directPath) && NativeLibrary.TryLoad(directPath, out IntPtr handle)) {
-                    return handle;
+                if (_libHandle != IntPtr.Zero) {
+                    return _libHandle;
                 }
-                string rid = Environment.Is64BitProcess ? "win-x64" : "win-x86";
-                string runtimePath = Path.Combine(baseDir, "runtimes", rid, "native", "worldline.dll");
-                if (File.Exists(runtimePath) && NativeLibrary.TryLoad(runtimePath, out handle)) {
-                    return handle;
+                foreach (var candidate in GetCandidateLibraryPaths()) {
+                    try {
+                        if (File.Exists(candidate) && NativeLibrary.TryLoad(candidate, out IntPtr handle)) {
+                            return handle;
+                        }
+                    } catch {
+                    }
                 }
                 return IntPtr.Zero;
             });
 
-            IntPtr libHandle = TryLoadWorldlineLibrary();
-            HasNativeV2Analysis = libHandle != IntPtr.Zero
-                && NativeLibrary.TryGetExport(libHandle, "InitAnalysisConfig", out _)
-                && NativeLibrary.TryGetExport(libHandle, "WorldAnalysisF0In", out _);
+            _libHandle = TryLoadWorldlineLibrary();
+            if (_libHandle == IntPtr.Zero) {
+                _nativeLoadError = $"Could not locate {GetNativeLibraryFileName()} in {AppContext.BaseDirectory} or runtimes/{GetRuntimeIdentifier()}/native.";
+                HasNativeV2Analysis = false;
+            } else {
+                HasNativeV2Analysis =
+                    NativeLibrary.TryGetExport(_libHandle, "InitAnalysisConfig", out _) &&
+                    NativeLibrary.TryGetExport(_libHandle, "WorldAnalysisF0In", out _);
+            }
         }
 
         [DllImport("worldline", CallingConvention = CallingConvention.Cdecl)]
@@ -76,6 +163,10 @@ namespace OpenUtau.Core.Render {
             float[] samples, int length, int fs, double framePeriod, int method, ref IntPtr f0);
 
         public static double[] F0(float[] samples, int fs, double framePeriod, int method) {
+            if (!IsAvailable) {
+                TripCircuitBreaker(null, nameof(F0));
+                return null;
+            }
             try {
                 unsafe {
                     IntPtr buffer = IntPtr.Zero;
@@ -84,6 +175,9 @@ namespace OpenUtau.Core.Render {
                     Marshal.Copy(buffer, data, 0, size);
                     return data;
                 }
+            } catch (Exception e) when (e is DllNotFoundException || e is BadImageFormatException || e is EntryPointNotFoundException) {
+                TripCircuitBreaker(e, nameof(F0));
+                return null;
             } catch (Exception e) {
                 Log.Error(e, "Failed to calculate f0.");
                 return null;
@@ -96,6 +190,10 @@ namespace OpenUtau.Core.Render {
             int fftSize, int fs, ref IntPtr spectrogram);
 
         public static double[,] DecodeMgc(int f0Length, double[] mgc, int fftSize, int fs) {
+            if (!IsAvailable) {
+                TripCircuitBreaker(null, nameof(DecodeMgc));
+                return null;
+            }
             try {
                 int mgcSize = mgc.Length / f0Length;
                 unsafe {
@@ -108,6 +206,9 @@ namespace OpenUtau.Core.Render {
                     Buffer.BlockCopy(data, 0, output, 0, data.Length * sizeof(double));
                     return output;
                 }
+            } catch (Exception e) when (e is DllNotFoundException || e is BadImageFormatException || e is EntryPointNotFoundException) {
+                TripCircuitBreaker(e, nameof(DecodeMgc));
+                return null;
             } catch (Exception e) {
                 Log.Error(e, "Failed to decode.");
                 return null;
@@ -120,6 +221,10 @@ namespace OpenUtau.Core.Render {
             int fftSize, int fs, ref IntPtr aperiodicity);
 
         public static double[,] DecodeBap(int f0Length, double[] bap, int fftSize, int fs) {
+            if (!IsAvailable) {
+                TripCircuitBreaker(null, nameof(DecodeBap));
+                return null;
+            }
             try {
                 unsafe {
                     IntPtr buffer = IntPtr.Zero;
@@ -131,6 +236,9 @@ namespace OpenUtau.Core.Render {
                     Buffer.BlockCopy(data, 0, output, 0, data.Length * sizeof(double));
                     return output;
                 }
+            } catch (Exception e) when (e is DllNotFoundException || e is BadImageFormatException || e is EntryPointNotFoundException) {
+                TripCircuitBreaker(e, nameof(DecodeBap));
+                return null;
             } catch (Exception e) {
                 Log.Error(e, "Failed to decode.");
                 return null;
@@ -158,10 +266,13 @@ namespace OpenUtau.Core.Render {
                 f0_floor = 71.0f,
                 frame_ms = 1000.0 * hop_size / fs,
             };
-            try {
-                InitAnalysisConfig(ref config, fs, hop_size, fft_size);
-            } catch (EntryPointNotFoundException) {
-            } catch (DllNotFoundException) {
+            if (HasNativeV2Analysis && IsAvailable) {
+                try {
+                    InitAnalysisConfig(ref config, fs, hop_size, fft_size);
+                } catch (EntryPointNotFoundException) {
+                } catch (DllNotFoundException ex) {
+                    TripCircuitBreaker(ex, nameof(InitAnalysisConfig));
+                }
             }
             return config;
         }
@@ -443,10 +554,14 @@ namespace OpenUtau.Core.Render {
             }
         }
 
-        [DllImport("worldline")]
+        [DllImport("worldline", CallingConvention = CallingConvention.Cdecl)]
         static extern int Resample(IntPtr request, ref IntPtr y);
 
         public static float[] Resample(ResamplerItem item) {
+            if (!IsAvailable) {
+                TripCircuitBreaker(null, nameof(Resample));
+                return Array.Empty<float>();
+            }
             var requestWrapper = new SynthRequestWrapper(item);
             SynthRequest request = requestWrapper.request;
             try {
@@ -458,6 +573,9 @@ namespace OpenUtau.Core.Render {
                     Marshal.FreeCoTaskMem(buffer);
                     return data;
                 }
+            } catch (Exception ex) when (ex is DllNotFoundException || ex is BadImageFormatException || ex is EntryPointNotFoundException) {
+                TripCircuitBreaker(ex, nameof(Resample));
+                return Array.Empty<float>();
             } finally {
                 requestWrapper.Dispose();
             }
@@ -466,26 +584,26 @@ namespace OpenUtau.Core.Render {
         [UnmanagedFunctionPointer(CallingConvention.StdCall)]
         delegate void LogCallback(string log);
 
-        [DllImport("worldline")]
+        [DllImport("worldline", CallingConvention = CallingConvention.Cdecl)]
         static extern IntPtr PhraseSynthNew();
 
-        [DllImport("worldline")]
+        [DllImport("worldline", CallingConvention = CallingConvention.Cdecl)]
         static extern void PhraseSynthDelete(IntPtr phrase_synth);
 
-        [DllImport("worldline")]
+        [DllImport("worldline", CallingConvention = CallingConvention.Cdecl)]
         static extern void PhraseSynthAddRequest(
             IntPtr phrase_synth, IntPtr request,
             double posMs, double skipMs, double lengthMs,
             double fadeInMs, double fadeOutMs, LogCallback logCallback);
 
-        [DllImport("worldline")]
+        [DllImport("worldline", CallingConvention = CallingConvention.Cdecl)]
         static extern void PhraseSynthSetCurves(
             IntPtr phraseSynth, double[] f0,
             double[] gender, double[] tension,
             double[] breathiness, double[] voicing,
             int length, LogCallback logCallback);
 
-        [DllImport("worldline")]
+        [DllImport("worldline", CallingConvention = CallingConvention.Cdecl)]
         static extern int PhraseSynthSynth(
             IntPtr phrase_synth,
             ref IntPtr y, LogCallback logCallback);
@@ -495,12 +613,28 @@ namespace OpenUtau.Core.Render {
             private bool disposedValue;
 
             public PhraseSynth() {
-                ptr = PhraseSynthNew();
+                if (!IsAvailable) {
+                    TripCircuitBreaker(null, nameof(PhraseSynth));
+                    ptr = IntPtr.Zero;
+                    return;
+                }
+                try {
+                    ptr = PhraseSynthNew();
+                } catch (Exception ex) when (ex is DllNotFoundException || ex is BadImageFormatException || ex is EntryPointNotFoundException) {
+                    TripCircuitBreaker(ex, nameof(PhraseSynth));
+                    ptr = IntPtr.Zero;
+                }
             }
 
             protected virtual void Dispose(bool disposing) {
                 if (!disposedValue) {
-                    PhraseSynthDelete(ptr);
+                    if (ptr != IntPtr.Zero) {
+                        try {
+                            PhraseSynthDelete(ptr);
+                        } catch {
+                        }
+                        ptr = IntPtr.Zero;
+                    }
                     disposedValue = true;
                 }
             }
@@ -517,6 +651,9 @@ namespace OpenUtau.Core.Render {
             public void AddRequest(
                 ResamplerItem item, double posMs, double skipMs,
                 double lengthMs, double fadeInMs, double fadeOutMs) {
+                if (ptr == IntPtr.Zero) {
+                    return;
+                }
                 var requestWrapper = new SynthRequestWrapper(item);
                 SynthRequest request = requestWrapper.request;
                 try {
@@ -535,6 +672,9 @@ namespace OpenUtau.Core.Render {
                 double[] f0, double[] gender,
                 double[] tension, double[] breathiness,
                 double[] voicing) {
+                if (ptr == IntPtr.Zero) {
+                    return;
+                }
                 PhraseSynthSetCurves(
                     ptr, f0,
                     gender, tension, breathiness, voicing,
@@ -542,6 +682,9 @@ namespace OpenUtau.Core.Render {
             }
 
             public float[] Synth() {
+                if (ptr == IntPtr.Zero) {
+                    return Array.Empty<float>();
+                }
                 IntPtr buffer = IntPtr.Zero;
                 int size = PhraseSynthSynth(ptr, ref buffer, Log.Information);
                 var data = new float[size];

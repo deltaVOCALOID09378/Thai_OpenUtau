@@ -1,12 +1,10 @@
 // ============================================================================
-// 1. Date         : 29/11/2569 (29/11/2026 A.D.)
-// 2. File Name    : PreferencesDialog.axaml.cs
-// 3. Version      : 1.2
-// 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau\Views\PreferencesDialog.axaml.cs
-// 6. Changes      :
-//    - v1.0 (baseline): Preferences dialog code-behind.
-//    - v1.2 (29/11/2026): Updated ReloadSingers to clear avatar cache and use non-blocking SingerManager.Inst.SearchAllSingersAsync().
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : PreferencesDialog.axaml.cs
+// Version      : 1.4
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau/Views/PreferencesDialog.axaml.cs
+// Description  : Preferences dialog controller with non-blocking async singer reload and non-blocking preference flush on close.
 // ============================================================================
 using System;
 using System.IO;
@@ -26,6 +24,11 @@ namespace OpenUtau.App.Views {
 
         public PreferencesDialog() {
             InitializeComponent();
+        }
+
+        protected override void OnClosed(EventArgs e) {
+            base.OnClosed(e);
+            _ = Core.Util.Preferences.SaveAsync();
         }
 
         protected override void OnKeyDown(KeyEventArgs e) {

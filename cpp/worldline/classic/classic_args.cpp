@@ -1,5 +1,16 @@
+// ============================================================================
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : classic_args.cpp
+// Version      : 1.2
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau / Worldline Contributors ]
+// File Location: cpp/worldline/classic/classic_args.cpp
+// Description  : Consolidated UTAU classic resampler argument and pitch-bend parser with bounds and unsigned-char safety guards.
+// ============================================================================
+
 #include "classic_args.h"
 
+#include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <fstream>
 #include <iostream>
@@ -20,10 +31,10 @@ static bool ParseTone(std::string_view name, int* tone) {
   if (!absl::SimpleAtoi(name.substr(name.size() - 1, 1), &octave)) {
     return false;
   }
-  int tone_index = name[0] - 'A';
-  if (tone_index >= 7) {
+  if (name[0] < 'A' || name[0] > 'G') {
     return false;
   }
+  int tone_index = name[0] - 'A';
   *tone = name_to_tone[tone_index];
   *tone = 12 * (octave + 1) + *tone + (sharp ? 1 : 0);
   return true;
@@ -31,15 +42,16 @@ static bool ParseTone(std::string_view name, int* tone) {
 
 void ParseClassicFlag(std::string_view flags, std::string_view flag, int* value,
                       int default_value) {
-  int index = flags.find(flag);
-  if (index < 0) {
+  size_t index = flags.find(flag);
+  if (index == std::string_view::npos) {
     *value = default_value;
     return;
   }
-  int start = index + flag.size();
-  int pos = start;
+  size_t start = index + flag.size();
+  size_t pos = start;
   while (pos < flags.size() &&
-         (flags[pos] == '-' && pos == start || std::isdigit(flags[pos]))) {
+         ((flags[pos] == '-' && pos == start) ||
+          std::isdigit(static_cast<unsigned char>(flags[pos])))) {
     pos++;
   }
   if (pos == start) {
@@ -83,7 +95,9 @@ static void ParseFlags(SynthRequest& request, std::string flags) {
 }
 
 static bool ParseTempo(std::string arg, double* tempo) {
-  arg = arg.size() > 0 && !std::isdigit(arg[0]) ? arg.substr(1) : arg;
+  if (!arg.empty() && !std::isdigit(static_cast<unsigned char>(arg[0]))) {
+    arg = arg.substr(1);
+  }
   return absl::SimpleAtod(arg, tempo);
 }
 
@@ -100,27 +114,37 @@ static int CharToInt(char c) {
   if (c == '+') {
     return 62;
   }
-  // c == '-'
-  return 63;
+  if (c == '-') {
+    return 63;
+  }
+  return 0;
 }
 
 static std::vector<int> ParsePitchBend(const std::string& encoded) {
   std::vector<int> result;
-  int p = 0;
+  result.reserve(encoded.size() / 2);
+  size_t p = 0;
   while (p < encoded.size()) {
     if (encoded[p] == '#') {
       p++;
       int count = 0;
-      while (encoded[p] != '#') {
-        count = count * 10 + (encoded[p] - '0');
+      while (p < encoded.size() && encoded[p] != '#') {
+        if (std::isdigit(static_cast<unsigned char>(encoded[p]))) {
+          count = count * 10 + (encoded[p] - '0');
+        }
         p++;
       }
-      p++;
-      int pitch = result.back();
-      while (count-- > 0) {
-        result.push_back(pitch);
+      if (p < encoded.size() && encoded[p] == '#') {
+        p++;
+      }
+      if (!result.empty() && count > 0) {
+        int pitch = result.back();
+        result.insert(result.end(), static_cast<size_t>(count), pitch);
       }
     } else {
+      if (p + 1 >= encoded.size()) {
+        break;
+      }
       int pitch = (CharToInt(encoded[p++]) << 6);
       pitch += CharToInt(encoded[p++]);
       if (pitch > 2048) {
@@ -172,10 +196,15 @@ SynthRequest ParseClassicArgs(const std::vector<std::string>& args) {
     request.pitch_bend = nullptr;
   } else {
     std::vector<int> pitch_bend = ParsePitchBend(args[12]);
-    request.pitch_bend_length = pitch_bend.size();
-    int* pitch_bend_array = new int[pitch_bend.size()];
-    std::copy(pitch_bend.begin(), pitch_bend.end(), pitch_bend_array);
-    request.pitch_bend = pitch_bend_array;
+    if (pitch_bend.empty()) {
+      request.pitch_bend_length = 0;
+      request.pitch_bend = nullptr;
+    } else {
+      request.pitch_bend_length = static_cast<int>(pitch_bend.size());
+      int* pitch_bend_array = new int[pitch_bend.size()];
+      std::copy(pitch_bend.begin(), pitch_bend.end(), pitch_bend_array);
+      request.pitch_bend = pitch_bend_array;
+    }
   }
   return request;
 }

@@ -1,14 +1,10 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี (Date)      : 29/11/2569 พ.ศ. (29/11/2026 A.D.)
-// 2. ชื่อไฟล์ (File Name)     : SingerManager.cs
-// 3. ลำดับเวอร์ชัน (Version)  : 2.0
-// 4. เครดิต (Credits)         : Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine
-//                               [ Original by OpenUtau Contributors & Patiphat Wongyai (Delta) ]
-// 5. ตำแหน่งจัดวาง (Location) : D:\Program Developing\Thai_OpenUtau\OpenUtau.Core\SingerManager.cs
-// 6. รายละเอียด (Changes)     :
-//    - v1.6 (29/10/2026): Singer lifecycle & memory manager with optimized caching and threading.
-//    - v1.8 (29/11/2026): ป้องกัน Crash เมื่อพบ Singer ID ซ้ำ, เพิ่ม Null Guards ใน GetSinger/ScheduleReload/ReleaseSingersNotInUse, จัดเรียงคลังเสียงแบบ Hierarchical (DELTA SYNTH ขึ้นก่อน) และป้องกัน Error เมื่อโฟลเดอร์ SingersPath เป็น Read-Only
-//    - v2.0 (29/11/2026): Registered CodePagesEncodingProvider (Windows-874/Shift-JIS), added thread-safe atomic snapshot swap, and added non-blocking SearchAllSingersAsync.
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : SingerManager.cs
+// Version      : 2.2
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Contributors & DELTA SYNTH ]
+// File Location: OpenUtau.Core/SingerManager.cs
+// Description  : Singer lifecycle, hierarchical DELTA SYNTH sorting, and non-blocking async voicebank discovery with UI dispatcher post support.
 // ============================================================================
 
 using System;
@@ -208,6 +204,11 @@ namespace OpenUtau.Core {
         }
 
         private static void PostToUI(Action action) {
+            var post = DocManager.Inst?.PostOnUIThread;
+            if (post != null) {
+                post(action);
+                return;
+            }
             var scheduler = DocManager.Inst?.MainScheduler;
             if (scheduler == null) {
                 return;

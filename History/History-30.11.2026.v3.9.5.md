@@ -2,12 +2,13 @@
 ============================================================================
 1. วัน/เดือน/ปี (Date)      : 30/11/2569 พ.ศ. (30/11/2026 A.D.)
 2. ชื่อไฟล์ (File Name)     : History-30.11.2026.v3.9.5.md
-3. ลำดับเวอร์ชัน (Version)  : 1.0
+3. ลำดับเวอร์ชัน (Version)  : 1.2
 4. เครดิต (Credits)         : Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine
                               [ Original by DELTA SYNTH ]
 5. ตำแหน่งจัดวาง (Location) : D:\Program Developing\Thai_OpenUtau\History\History-30.11.2026.v3.9.5.md
 6. รายละเอียด (Changes)     :
    - v1.0 (30/11/2026): แก้ไขบิลด์เออเรอร์ใน Program.cs, แก้ไขต้นเหตุการเรนเดอร์ล้มเหลวและแอปแครชจาก Log (ToolsManager, ExeInstaller, ExeSetupDialog, PluginLoader, DeltaSingerProfileResolver, Onnx), แก้สคริปต์ .bat ระดับ Root, และจัดเก็บไฟล์ที่ไม่ได้ใช้งานตามโปรโตคอล /agent-workspace-archive
+   - v1.2 (30/11/2026): วางมาตรการ Anti-Regression & Scope-Lock Protocol, แก้ต้นเหตุไดอะล็อก .NET จากไฟล์ self-contained/framework-dependent ปนกัน (`Start-The-Program.bat` v2.3, `Compile_Full_Program.bat` v3.7.0, `Program.Package_And_Build_DragDrop.bat` v1.4), ซ่อม Standalone `E:\Program Files\Thai_OpenUtau_v3.9.5_Standalone`, อัปเดต `About_Project.md` + `Handoff.md` (v2.0), และบันทึก `/learn` ลงชุดสกิลกลาง DELTA SYNTH
 ============================================================================
 -->
 
@@ -46,4 +47,18 @@
   - Targeted Regression Tests (`ToolsAndPluginSafetyTest` 3, `DeltaSingerProfileResolverTest` 5, `WorldlineInteropTest` 2): **10/10 Passed (0 Failed, 0 Skipped)**
   - Sequential Class Verification (`diag_xunit2` on `.NET 8.0.34`): **268/268 Passed (0 Failed, 0 Skipped)** สำหรับคลาสที่ไม่ติดข้อจำกัดสภาพแวดล้อม (`OpenUtau.Classic.PluginRunnerTest` timeout ช่วง discovery, `OpenUtau.Plugins.ArpasingPhonemizerTest` timeout จาก OneDrive stub, และ `OpenUtau.Plugins.EnToJaTest` ติด `AccessViolationException` ใน `OnnxRuntime` เมื่อรันนอก `OpenUtau.Test\bin`)
 - **Batch Smoke Tests:** ทดสอบการรัน `Install-File.bat` บนโฟลเดอร์จำลองและตัวช่วย Log ของ `Program.Package_And_Build_DragDrop.bat` กับสตริงที่มี `&` -> **Passed (Exit code 0)**
-- **Standalone Note:** โฟลเดอร์ `E:\Program Files\Thai_OpenUtau_v3.9.5_Standalone` ยังคงเป็นไบนารีจากวันที่ `29/11/2026` (ไม่ได้แก้ไขตามกติกา; สามารถอัปเดตได้โดยรัน `Release_Cycle.bat`)
+- **Standalone Note (v1.0):** โฟลเดอร์ `E:\Program Files\Thai_OpenUtau_v3.9.5_Standalone` เดิมเป็นไบนารีวันที่ `29/11/2026` และพบปัญหาไฟล์ปนกันระหว่าง `--self-contained true` (`hostfxr.dll` + `coreclr.dll` 23/10/2026) กับ `OpenUtau.runtimeconfig.json` แบบ framework-dependent (`frameworks` โดยไม่มี `shared\`) จนเกิดไดอะล็อก `.NET` -> ได้รับการแก้ไขใน `v1.2` ด้านล่าง
+
+---
+
+## 4. รอบปรับสมดุลและป้องกันการถดถอย (v1.2 — Anti-Regression, .NET Deployment Fix & `/learn`)
+1. **Before-vs-Broken Root Cause (ไดอะล็อก `.NET` ใน `OpenUtau.exe`):**
+   - `Compile_Full_Program.bat` (`--self-contained true`) กับ `Program.Package_And_Build_DragDrop.bat` (`--self-contained false`) Publish ลง `Publish\` โดยไม่ล้างไบนารี/คอนฟิกเก่า ทำให้ `hostfxr.dll` ค้างคู่กับ `OpenUtau.runtimeconfig.json` ที่ไม่มี `includedFrameworks` และไม่มี `shared\`
+   - แก้ไข `Start-The-Program.bat` (`v2.3`) ให้ตรวจ `:CheckTarget` (ปฏิเสธโฟลเดอร์ hybrid อัตโนมัติและตรึง `DOTNET_ROLL_FORWARD=Minor` เมื่อมี `.NET 8.x`), และแก้ `Compile_Full_Program.bat` (`v3.7.0`) + `Program.Package_And_Build_DragDrop.bat` (`v1.4`) ให้ล้าง runtime artifacts เก่าใน `Publish\` ก่อน Publish เสมอ
+2. **ซ่อม Standalone จริง (`E:\Program Files\Thai_OpenUtau_v3.9.5_Standalone`):** Publish `--self-contained true` (`win-x64`) ลง `Publish\` และซิงก์เฉพาะไบนารี/คอนฟิก/สคริปต์ตัวเริ่มลง Standalone โดยรักษา `Singers/`, `Logs/`, `Cache/`, `Resamplers/` เดิมครบถ้วน
+3. **Anti-Regression & `/learn` Persistence:** อัปเดต `About_Project.md`, `handoff.md` (`v2.0` พร้อม Baseline Matrix ล็อกฟีเจอร์หลัก), และบันทึกกฎ `/learn` ลง `fix-issue`, `audit-all-files`, `Check-All-Fix-Clear-And-Pack`, `save_and_summarize`, `agent-workspace-archive` (ตรวจสอบ `UTF-8 Without BOM` ครบทุกไฟล์)
+4. **ผลตรวจสอบจริง (Verified Results):**
+   - `dotnet build "Thai OpenUtau.sln" -c Release --no-restore --disable-build-servers` -> **0 Warning(s), 0 Error(s)**
+   - `dotnet publish "OpenUtau\OpenUtau.csproj" -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true` -> **Succeeded (Exit 0)**, `OpenUtau.runtimeconfig.json` ยืนยัน `"includedFrameworks"` (`8.0.34`)
+   - Smoke Test เปิด `e:\Program Files\Thai_OpenUtau_v3.9.5_Standalone\OpenUtau.exe` -> Process รันต่อเนื่อง (`HasExited=False`, `Responding=True`) ไม่เกิดไดอะล็อก `.NET` และ `:CheckTarget` ใน `Start-The-Program.bat` ปฏิเสธโฟลเดอร์ hybrid ได้ถูกต้อง
+   - Targeted xUnit Tests (`.NET 8` via `OpenUtau.Test.deps.json`): `ToolsAndPluginSafetyTest` **3/3 Passed**, `WorldlineInteropTest` **2/2 Passed**, `DeltaSingerProfileResolverTest` (3 non-Arpasing methods) **3/3 Passed** (รวม **8/8 Passed**; หมายเหตุ 2 เมธอด `Arpasing_*` ที่โหลด G2P ONNX ค้าง >40s ในสภาพแวดล้อมทดสอบนี้จึงไม่ได้รวมผลผ่าน)

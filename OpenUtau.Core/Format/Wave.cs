@@ -52,6 +52,10 @@ namespace OpenUtau.Core.Format {
                 Serilog.Log.Warning($"Audio file does not exist: {filepath}. Returning silence fallback.");
                 return CreateSilenceStream();
             }
+            if (!OpenUtau.Core.Util.FileSystemSafety.IsReadableLocalFile(filepath)) {
+                Serilog.Log.Warning($"Audio file is an unpinned cloud placeholder: {filepath}. Returning silence fallback to prevent hang.");
+                return CreateSilenceStream();
+            }
 
             long fileLength = 0;
             try {

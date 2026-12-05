@@ -1,13 +1,14 @@
-﻿<!--
+<!--
 ============================================================================
-1. Date         : 29/11/2569 (29/11/2026 A.D.)
+1. Date         : 04/12/2569 (04/12/2026 A.D.)
 2. File Name    : SingersDialog.axaml
-3. Version      : 1.2
+3. Version      : 1.3
 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau\Views\SingersDialog.axaml
 6. Changes      :
    - v1.0 (baseline): Singers management and oto.ini editor dialog.
    - v1.2 (29/11/2026): Added singer category filter buttons with "All" default showing all engines.
+   - v1.3 (04/12/2026): Fixed Row 0 Subbanks overlap, added live category counts & engine badges in ComboBox, hid Oto editor for DiffSinger, and added dedicated DiffSinger Voicebank Dashboard (modules, vocoder status, expressions, speakers, searchable phoneme chips).
 ============================================================================
 -->
 <Window xmlns="https://github.com/avaloniaui"
@@ -16,6 +17,7 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:OpenUtau.App.ViewModels"
+        xmlns:ustx="using:OpenUtau.Core.Ustx"
         xmlns:c="clr-namespace:OpenUtau.App.Controls"
         mc:Ignorable="d" d:DesignWidth="1180" d:DesignHeight="740"
         x:Class="OpenUtau.App.Views.SingersDialog"
@@ -66,15 +68,57 @@
       <Setter Property="Background" Value="{DynamicResource AccentBrush1}"/>
       <Setter Property="Foreground" Value="{DynamicResource AccentBrush1Foreground}"/>
     </Style>
+
+    <!-- สไตล์การ์ดและชิปสำหรับคลัง DiffSinger -->
+    <Style Selector="Border.ds-card">
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}"/>
+      <Setter Property="Padding" Value="10,8"/>
+    </Style>
+    <Style Selector="Border.ds-pill">
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"/>
+      <Setter Property="Padding" Value="8,3"/>
+      <Setter Property="Margin" Value="0,0,6,6"/>
+    </Style>
+    <Style Selector="Border.ds-pill-accent">
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="Background" Value="{DynamicResource AccentBrush1}"/>
+      <Setter Property="Padding" Value="9,3"/>
+    </Style>
+    <Style Selector="Border.ds-phoneme">
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="5"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}"/>
+      <Setter Property="Padding" Value="7,3"/>
+      <Setter Property="Margin" Value="0,0,5,5"/>
+    </Style>
+    <Style Selector="Border.ds-phoneme-unvoiced">
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush1}"/>
+    </Style>
+    <Style Selector="TextBlock.ds-status-ok">
+      <Setter Property="Foreground" Value="#2ECC71"/>
+    </Style>
+    <Style Selector="TextBlock.ds-status-off">
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+      <Setter Property="Opacity" Value="0.6"/>
+    </Style>
   </Window.Styles>
 
   <Border Margin="{Binding $parent[Window].WindowDecorationMargin}">
     <DockPanel Margin="12" LastChildFill="True">
 
-            <!-- =========================== -->
-      <!-- ส่วนท้าย: แผงควบคุมและแก้ไข Oto สำเร็จรูปครบวงจร -->
       <!-- =========================== -->
-      <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" Spacing="6">
+      <!-- ส่วนท้าย: แผงควบคุมและแก้ไข Oto (ซ่อนอัตโนมัติเมื่อเลือกคลัง DiffSinger) -->
+      <!-- =========================== -->
+      <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" Spacing="6"
+                  IsVisible="{Binding ShowOtoEditor}">
 
         <!-- แถวที่ 1: แถบเครื่องมือตั้งค่า Oto (1-5) และพรีเซ็ตสำเร็จรูป (Auto, CV, VCV, Copy, Paste, Save) -->
         <Grid ColumnDefinitions="Auto,*,Auto">
@@ -244,17 +288,16 @@
           <RowDefinition Height="3*"/>
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="1*" MinWidth="300"/>
+          <ColumnDefinition Width="1*" MinWidth="420"/>
           <ColumnDefinition Width="8"/>
           <ColumnDefinition Width="Auto" MinWidth="280"/>
         </Grid.ColumnDefinitions>
 
-        <!-- ***** แถว 0: ข้อมูลนักร้อง ***** -->
-        <Grid Grid.Row="0" Grid.ColumnSpan="3" Margin="0,0,0,8"
+        <!-- ***** แถว 0 คอลัมน์ 0: ข้อมูลนักร้อง (ไม่ทับซ้อนตาราง Subbanks) ***** -->
+        <Grid Grid.Row="0" Grid.Column="0" Margin="0,0,0,8"
               ColumnDefinitions="Auto,8,*">
-          <!-- อวาตาร์ -->
           <!-- รูปภาพนักร้อง (Avatar & Full-Body Portrait) -->
-          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
             <Border Width="100" Height="100" CornerRadius="8" ClipToBounds="True"
                     BorderThickness="1" BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                     ToolTip.Tip="รูปโปรไฟล์หัวแทร็ก (Profile Icon)">
@@ -272,28 +315,53 @@
           <StackPanel Grid.Column="2" VerticalAlignment="Top" Spacing="4">
             <WrapPanel Orientation="Horizontal">
               <Button Classes="otobtn" Classes.otobtn-accent="{Binding IsCategoryAll}"
-                      Command="{Binding SelectCategoryAll}"
-                      Content="{DynamicResource singers.category.all}"/>
+                      Command="{Binding SelectCategoryAll}">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Text="{DynamicResource singers.category.all}"/>
+                  <TextBlock Text="{Binding CategoryAllCount, StringFormat='({0})'}" Opacity="0.8"/>
+                </StackPanel>
+              </Button>
               <Button Classes="otobtn" Classes.otobtn-accent="{Binding IsCategoryDeltaSynth}"
-                      Command="{Binding SelectCategoryDeltaSynth}"
-                      Content="{DynamicResource singers.category.deltasynth}"/>
+                      Command="{Binding SelectCategoryDeltaSynth}">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Text="{DynamicResource singers.category.deltasynth}"/>
+                  <TextBlock Text="{Binding CategoryDeltaSynthCount, StringFormat='({0})'}" Opacity="0.8"/>
+                </StackPanel>
+              </Button>
               <Button Classes="otobtn" Classes.otobtn-accent="{Binding IsCategoryClassic}"
-                      Command="{Binding SelectCategoryClassic}"
-                      Content="{DynamicResource singers.category.classic}"/>
+                      Command="{Binding SelectCategoryClassic}">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Text="{DynamicResource singers.category.classic}"/>
+                  <TextBlock Text="{Binding CategoryClassicCount, StringFormat='({0})'}" Opacity="0.8"/>
+                </StackPanel>
+              </Button>
               <Button Classes="otobtn" Classes.otobtn-accent="{Binding IsCategoryDiffSinger}"
-                      Command="{Binding SelectCategoryDiffSinger}"
-                      Content="{DynamicResource singers.category.diffsinger}"/>
+                      Command="{Binding SelectCategoryDiffSinger}">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Text="{DynamicResource singers.category.diffsinger}"/>
+                  <TextBlock Text="{Binding CategoryDiffSingerCount, StringFormat='({0})'}" Opacity="0.8"/>
+                </StackPanel>
+              </Button>
               <Button Classes="otobtn" Classes.otobtn-accent="{Binding IsCategoryEnunu}"
-                      Command="{Binding SelectCategoryEnunu}"
-                      Content="{DynamicResource singers.category.enunu}"/>
+                      Command="{Binding SelectCategoryEnunu}">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Text="{DynamicResource singers.category.enunu}"/>
+                  <TextBlock Text="{Binding CategoryEnunuCount, StringFormat='({0})'}" Opacity="0.8"/>
+                </StackPanel>
+              </Button>
             </WrapPanel>
+
             <ComboBox x:Name="name" HorizontalAlignment="Stretch"
                       ItemsSource="{Binding Singers}"
                       SelectedItem="{Binding Singer}"
                       SelectionChanged="OnSelectedSingerChanged">
               <ComboBox.ItemTemplate>
-                <DataTemplate>
-                  <TextBlock Text="{Binding LocalizedName}"/>
+                <DataTemplate x:DataType="ustx:USinger">
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0" Text="{Binding LocalizedName}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Grid.Column="1" Text="{Binding SingerType}" FontSize="10" Opacity="0.65"
+                               VerticalAlignment="Center" Margin="8,0,0,0"/>
+                  </Grid>
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
@@ -332,7 +400,7 @@
                     </MenuItem>
                     <MenuItem Header="{DynamicResource singers.publish}" Click="OnPublish"/>
                     <MenuItem Header="{DynamicResource singers.merge}" IsVisible="{Binding IsClassic}" Click="OnMerge"/>
-                    <MenuItem Header="{DynamicResource singers.errorreport}" Command="{Binding ErrorReport}"/>
+                    <MenuItem Header="{DynamicResource singers.errorreport}" IsVisible="{Binding IsClassic}" Command="{Binding ErrorReport}"/>
                     <MenuItem Header="{DynamicResource singers.refresh}" Command="{Binding Refresh}"/>
                   </ContextMenu>
                 </Button.ContextMenu>
@@ -340,14 +408,15 @@
 
               <c:WorkspacePanelTextBox Text="{Binding SearchAlias}" Classes="workspacePanelTextBox"
                                        Watermark="{DynamicResource singers.editoto.searchalias}"
-                                       MinWidth="160" HorizontalAlignment="Stretch" Focusable="True"
+                                       MinWidth="180" HorizontalAlignment="Stretch" Focusable="True"
                                        IsVisible="{Binding UseSearchAlias}"/>
             </StackPanel>
           </StackPanel>
         </Grid>
 
         <!-- Sub-bands DataGrid (คอลัมน์ขวาบน) -->
-        <DataGrid Grid.Row="0" Grid.Column="2" CanUserSortColumns="False"
+        <DataGrid Grid.Row="0" Grid.Column="2" Margin="0,0,0,8" MaxHeight="195"
+                  CanUserSortColumns="False"
                   BorderThickness="1"
                   BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                   ItemsSource="{Binding Subbanks}" IsReadOnly="True">
@@ -370,7 +439,8 @@
 
           <Separator Width="1" Height="24"
                      Background="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                     Margin="8,0"/>
+                     Margin="8,0"
+                     IsVisible="{Binding IsClassic}"/>
 
           <Button Margin="0" Padding="10,4"
                   Content="{DynamicResource singers.editoto.reset}"
@@ -399,10 +469,12 @@
 
         <!-- ***** Splitter 1 ***** -->
         <GridSplitter Grid.Row="2" Grid.ColumnSpan="3"
-                      Height="8" Background="Transparent"/>
+                      Height="8" Background="Transparent"
+                      IsVisible="{Binding ShowOtoEditor}"/>
 
-        <!-- ***** แถว 3: Oto Grid ***** -->
+        <!-- ***** แถว 3: Oto Grid (แสดงเมื่อไม่ใช่ DiffSinger) ***** -->
         <DataGrid Name="OtoGrid" Grid.Row="3" Grid.ColumnSpan="3"
+                  IsVisible="{Binding ShowOtoEditor}"
                   CanUserResizeColumns="True" BorderThickness="1"
                   BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                   ItemsSource="{Binding DisplayedOtos}"
@@ -442,10 +514,12 @@
 
         <!-- ***** Splitter 2 ***** -->
         <GridSplitter Grid.Row="4" Grid.ColumnSpan="3"
-                      Height="8" Background="Transparent"/>
+                      Height="8" Background="Transparent"
+                      IsVisible="{Binding ShowOtoEditor}"/>
 
-        <!-- ***** แถว 5: OtoPlot ***** -->
+        <!-- ***** แถว 5: OtoPlot (แสดงเมื่อไม่ใช่ DiffSinger) ***** -->
         <Border Grid.Row="5" Grid.ColumnSpan="3"
+                IsVisible="{Binding ShowOtoEditor}"
                 BorderThickness="1" CornerRadius="6"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                 Padding="2">
@@ -471,6 +545,156 @@
             </c:OtoPlot.ContextMenu>
           </c:OtoPlot>
         </Border>
+
+        <!-- ================================================================== -->
+        <!-- แผงแสดงผลคลัง DiffSinger AI (แทนที่ OtoGrid + OtoPlot เมื่อเลือก DiffSinger) -->
+        <!-- ================================================================== -->
+        <Grid Grid.Row="3" Grid.RowSpan="3" Grid.ColumnSpan="3"
+              IsVisible="{Binding IsDiffSinger}"
+              RowDefinitions="Auto,Auto,Auto,*" Margin="0,4,0,0">
+
+          <!-- แถบสรุปสถานะ DiffSinger Engine & Vocoder -->
+          <Border Grid.Row="0" Classes="ds-card" Margin="0,0,0,8">
+            <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+              <Border Grid.Row="0" Grid.Column="0" Classes="ds-pill-accent" Margin="0,0,10,0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding DiffSingerEngineBadge}"
+                           Foreground="{DynamicResource AccentBrush1Foreground}"
+                           FontWeight="SemiBold" FontSize="12"/>
+              </Border>
+              <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Horizontal" Spacing="14" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <TextBlock Text="Vocoder:" FontWeight="SemiBold" FontSize="12" Opacity="0.75"/>
+                  <TextBlock Text="●" FontSize="12" Classes.ds-status-ok="{Binding DiffSingerVocoderReady}" Classes.ds-status-off="{Binding !DiffSingerVocoderReady}"/>
+                  <TextBlock Text="{Binding DiffSingerVocoderSummary}" FontSize="12"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <TextBlock Text="Phonemizer:" FontWeight="SemiBold" FontSize="12" Opacity="0.75"/>
+                  <TextBlock Text="{Binding DiffSingerPhonemizerSummary}" FontSize="12"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="5">
+                  <TextBlock Text="Languages:" FontWeight="SemiBold" FontSize="12" Opacity="0.75"/>
+                  <TextBlock Text="{Binding DiffSingerLanguagesSummary}" FontWeight="SemiBold" FontSize="12"/>
+                </StackPanel>
+              </StackPanel>
+              <TextBlock Grid.Row="1" Grid.ColumnSpan="3" Margin="0,6,0,0"
+                         Text="{Binding DiffSingerAudioSpecSummary}"
+                         FontSize="11" Opacity="0.75"/>
+            </Grid>
+          </Border>
+
+          <!-- กล่องแจ้งเตือนข้อผิดพลาดของ dsconfig / phonemes (แสดงเฉพาะเมื่อมีปัญหา) -->
+          <Border Grid.Row="1" Margin="0,0,0,8" Padding="10,6" CornerRadius="6"
+                  BorderThickness="1" BorderBrush="#E67E22" Background="#22E67E22"
+                  IsVisible="{Binding HasDiffSingerErrors}">
+            <StackPanel Spacing="2">
+              <TextBlock Text="คำเตือนการตั้งค่าคลัง DiffSinger (Config / Phonemes)" FontWeight="SemiBold" FontSize="12" Foreground="#E67E22"/>
+              <TextBlock Text="{Binding DiffSingerErrorsText}" FontSize="11" TextWrapping="Wrap"/>
+            </StackPanel>
+          </Border>
+
+          <!-- การ์ดโมดูล AI + พารามิเตอร์สีเสียง/ผู้พูด -->
+          <Grid Grid.Row="2" ColumnDefinitions="1.15*,8,1*" Margin="0,0,0,8">
+            <!-- ซ้าย: โมดูลภายในคลัง DiffSinger -->
+            <Border Grid.Column="0" Classes="ds-card">
+              <StackPanel Spacing="6">
+                <TextBlock Text="โครงสร้างโมเดล DiffSinger (AI Pipeline)" FontWeight="SemiBold" FontSize="12"/>
+                <ItemsControl ItemsSource="{Binding DiffSingerModules}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DiffSingerModuleItem">
+                      <Border Classes="ds-pill" ToolTip.Tip="{Binding Detail}">
+                        <StackPanel Orientation="Horizontal" Spacing="5">
+                          <TextBlock Text="{Binding StatusIcon}" FontSize="11"
+                                     Classes.ds-status-ok="{Binding IsAvailable}"
+                                     Classes.ds-status-off="{Binding !IsAvailable}"/>
+                          <TextBlock Text="{Binding Label}" FontWeight="SemiBold" FontSize="11"/>
+                          <TextBlock Text="{Binding Detail}" FontSize="10" Opacity="0.7"/>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </Border>
+
+            <!-- ขวา: Expressions ที่รองรับ และ Speakers (Multi-Speaker) -->
+            <Border Grid.Column="2" Classes="ds-card">
+              <StackPanel Spacing="6">
+                <TextBlock Text="พารามิเตอร์ที่รองรับ &amp; เสียงผู้พูด (Expressions &amp; Speakers)" FontWeight="SemiBold" FontSize="12"/>
+                <ItemsControl ItemsSource="{Binding DiffSingerExpressions}" IsVisible="{Binding HasDiffSingerExpressions}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="system:String">
+                      <Border Classes="ds-pill">
+                        <TextBlock Text="{Binding}" FontSize="11"/>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <StackPanel Spacing="4" IsVisible="{Binding HasDiffSingerSpeakers}">
+                  <TextBlock Text="Speakers / Voice Colors:" FontSize="11" FontWeight="SemiBold" Opacity="0.75"/>
+                  <ItemsControl ItemsSource="{Binding DiffSingerSpeakers}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal"/>
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="system:String">
+                        <Border Classes="ds-pill">
+                          <TextBlock Text="{Binding}" FontSize="11" FontWeight="SemiBold"/>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <!-- คลังหน่วยเสียง (Phoneme Vocabulary) พร้อมค้นหาได้ทันที -->
+          <Border Grid.Row="3" Classes="ds-card">
+            <Grid RowDefinitions="Auto,*">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,6">
+                <TextBlock Grid.Column="0" Text="คลังหน่วยเสียงของโมเดล (Phoneme Vocabulary)"
+                           FontWeight="SemiBold" FontSize="12"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="10">
+                  <TextBlock Text="กรอบสีเน้น = Unvoiced" FontSize="11" Opacity="0.7"/>
+                  <TextBlock Text="{Binding DiffSingerPhonemeCountSummary}"
+                             FontSize="11" FontWeight="SemiBold"
+                             Foreground="{DynamicResource AccentBrush1}"/>
+                </StackPanel>
+              </Grid>
+              <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding DisplayedDiffSingerPhonemes}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <WrapPanel Orientation="Horizontal"/>
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DiffSingerPhonemeItem">
+                      <Border Classes="ds-phoneme" Classes.ds-phoneme-unvoiced="{Binding IsUnvoiced}">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                          <TextBlock Text="{Binding Phoneme}" FontSize="12" FontWeight="SemiBold"/>
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </Grid>
+          </Border>
+        </Grid>
       </Grid>
     </DockPanel>
   </Border>

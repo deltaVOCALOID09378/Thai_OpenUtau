@@ -1,15 +1,23 @@
+// ============================================================================
+// Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : ExeWavtool.cs
+// Version      : 1.2
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau.Core/Classic/ExeWavtool.cs
+// Description  : External classic wavtool driver with Moresampler moreconfig auto-hardening and safe empty/corrupt WAV output guards.
+// ============================================================================
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using NAudio.Wave;
 using OpenUtau.Core;
 using OpenUtau.Core.Render;
 using OpenUtau.Core.Util;
 using Serilog;
-using System.Text.RegularExpressions;
-using System;
 
 namespace OpenUtau.Classic {
     class ExeWavtool : IWavtool {
@@ -26,19 +34,30 @@ namespace OpenUtau.Classic {
             this.filePath = filePath;
             name = Path.GetRelativePath(basePath, filePath);
             osEncoding = OS.IsWindows() ? Encoding.GetEncoding(0) : Encoding.UTF8;
-            string ext = Path.GetExtension(filePath).ToLower();
+            string ext = Path.GetExtension(filePath).ToLowerInvariant();
             winePath = Preferences.Default.WinePath;
             useWine = !OS.IsWindows() && !string.IsNullOrEmpty(winePath) && (ext == ".exe" || ext == ".bat");
+            try {
+                if (ExeResampler.IsMoresamplerExecutable(filePath)) {
+                    var dir = Path.GetDirectoryName(filePath);
+                    if (!string.IsNullOrEmpty(dir)) {
+                        ExeResampler.FixMoreConfig(Path.Combine(dir, "moreconfig.txt"));
+                    }
+                }
+            } catch (Exception ex) {
+                Log.Error($"Failed fixing moreconfig.txt for wavtool {filePath}: {ex}");
+            }
         }
 
         public float[] Concatenate(List<ResamplerItem> resamplerItems, string tempPath, CancellationTokenSource cancellation) {
             if (cancellation.IsCancellationRequested) {
                 return null;
             }
-            //The builtin worldline resampler can't be called from bat script,
-            //so we need to call it directly from C#
-            foreach(var item in resamplerItems){
-                if(!(item.resampler is ExeResampler) && !cancellation.IsCancellationRequested && !File.Exists(item.outputFile)){
+            if (resamplerItems == null || resamplerItems.Count == 0) {
+                return Array.Empty<float>();
+            }
+            foreach (var item in resamplerItems) {
+                if (!(item.resampler is ExeResampler) && !cancellation.IsCancellationRequested && !File.Exists(item.outputFile)) {
                     lock (Renderers.GetCacheLock(item.outputFile)) {
                         item.resampler.DoResamplerReturnsFile(item, Log.Logger);
                     }
@@ -63,14 +82,13 @@ namespace OpenUtau.Classic {
                 } else {
                     ProcessRunner.Run(batPath, "", Log.Logger, workDir: PathManager.Inst.CachePath, timeoutMs: 5 * 60 * 1000);
                 }
-
             }
-            if (string.IsNullOrEmpty(tempPath) || File.Exists(tempPath)) {
+            if (!string.IsNullOrEmpty(tempPath) && File.Exists(tempPath) && new FileInfo(tempPath).Length >= 44) {
                 using (var wavStream = Core.Format.Wave.OpenFile(tempPath)) {
                     return Core.Format.Wave.GetSamples(wavStream.ToSampleProvider().ToMono(1, 0));
                 }
             }
-            return new float[0];
+            return Array.Empty<float>();
         }
 
         void PrepareHelper() {
@@ -78,7 +96,6 @@ namespace OpenUtau.Classic {
             lock (Renderers.GetCacheLock(tempHelper)) {
                 if (!File.Exists(tempHelper)) {
                     using (var stream = File.Open(tempHelper, FileMode.Create)) {
-                        //BOM also causes problems when running .bat files through wine
                         UTF8Encoding noBomEncoding = new UTF8Encoding(false);
                         using (var writer = new StreamWriter(stream, OS.IsWindows() ? osEncoding : noBomEncoding)) {
                             WriteHelper(writer);
@@ -89,7 +106,6 @@ namespace OpenUtau.Classic {
         }
 
         void WriteHelper(StreamWriter writer) {
-            // writes temp_helper.bat
             writer.WriteLine("@if exist %temp% goto A");
             writer.WriteLine("@\"%resamp%\" %1 %temp% %2 %vel% %flag% %5 %6 %7 %8 %params%");
             writer.WriteLine(":A");
@@ -121,7 +137,6 @@ namespace OpenUtau.Classic {
         void WriteItem(StreamWriter writer, ResamplerItem item, int index, int total) {
             writer.WriteLine($"@set resamp={ConvertIfNeeded(item.resampler.FilePath)}");
             writer.WriteLine($"@set params={item.volume} {item.modulation} !{item.tempo:G999} {Base64.Base64EncodeInt12(item.pitches)}");
-            // fixed the commandline vulnerabilities that also exists in og utau
             writer.WriteLine($"@set flag=\"{EscapeFlags(item.GetFlagsString())}\"");
             writer.WriteLine($"@set env={GetEnvelope(item)}");
             writer.WriteLine($"@set stp={item.skipOver}");
@@ -132,7 +147,7 @@ namespace OpenUtau.Classic {
             string dur = $"{item.phone.duration:G999}@{item.phone.adjustedTempo:G999}{(item.durCorrection >= 0 ? "+" : "")}{item.durCorrection}";
             string relInputTemp = Path.GetRelativePath(PathManager.Inst.CachePath, item.inputTemp);
             writer.WriteLine($"@echo {MakeProgressBar(index + 1, total)}");
-            if(item.phone.direct){
+            if (item.phone.direct) {
                 writer.WriteLine($"@\"%tool%\" \"%output%\" \"%oto%\\{ConvertIfNeeded(relInputTemp)}\" {item.offset} {item.phone.durationMs:F1} %env%");
             } else {
                 writer.WriteLine($"@call %helper% \"%oto%\\{ConvertIfNeeded(relInputTemp)}\" {toneName} {dur} {item.preutter} {item.offset} {item.durRequired} {item.consonant} {item.cutoff} {index}");
@@ -146,10 +161,8 @@ namespace OpenUtau.Classic {
         }
 
         private static string EscapeFlags(string flag) {
-            // Remove special characters
             flag = Regex.Replace(flag, @"[&/\\|<>\""'!:#\n\t].", "");
 
-            // Remove specific file extensions (case-insensitive)
             string[] extensions = {
                 ".exe", ".py", ".app", ".bat", ".cmd", ".sh", ".vbs", ".js", ".wsf", ".msi", ".com", ".pif",
                 ".scr", ".hta", ".cpl", ".jar", ".ps1", ".psm1", ".msh", ".msh1", ".msh2", ".mshxml", ".msh1xml", ".msh2xml"
@@ -159,11 +172,9 @@ namespace OpenUtau.Classic {
                     flag = flag.Substring(0, flag.Length - ext.Length);
                 }
             }
-            // Remove "https://" case-insensitively
             if (flag.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) {
                 flag = flag.Substring(8);
-            }
-            else if (flag.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) {
+            } else if (flag.StartsWith("http://", StringComparison.OrdinalIgnoreCase)) {
                 flag = flag.Substring(7);
             }
             return flag;
@@ -198,15 +209,15 @@ namespace OpenUtau.Classic {
         string ConvertIfNeeded(string path) {
             if (!OS.IsWindows()) return ConvertToWindowsPath(path);
             else return path;
-        } 
+        }
 
-        string ConvertToWindowsPath (string linuxPath) {
+        string ConvertToWindowsPath(string linuxPath) {
             List<char> path = new List<char>(linuxPath.ToCharArray());
             bool absolutePath = false;
             if (path[0] == '/') absolutePath = true;
             for (int i = path.Count - 1; i > 0; i--) {
-                if (path[i] == ' ' && path[i-1] == '\\') {
-                    path.RemoveAt(i-1);
+                if (path[i] == ' ' && path[i - 1] == '\\') {
+                    path.RemoveAt(i - 1);
                     i--;
                 }
             }

@@ -2,8 +2,8 @@
 
 > **Status:** Active / Enterprise Sustainable R&D  
 > **Standard:** DELTA SYNTH Engineering Protocol (Preserve → Strengthen → Optimize → Verify)  
-> **Version:** v3.9.5 (Enterprise Zero-Defect Master Edition)  
-> **Last Updated:** 11 พฤศจิกายน พ.ศ. 2569 / 11 November 2026 (B.E. 2569 / A.D. 2026)  
+> **Version:** v3.7.0 (Enterprise Zero-Defect Unified Release)  
+> **Last Updated:** 2 ธันวาคม พ.ศ. 2569 / 2 December 2026 (B.E. 2569 / A.D. 2026)  
 > **Author & Architect Credit:** Made And Checked By DELTA SYNTH & All Code Agentic AI Engine `[ Original by stakira, DELTA SYNTH & OpenUtau Contributors ]`  
 > **File Location:** `d:\Program Developing\Thai_OpenUtau\About_Project.md`
 
@@ -173,11 +173,13 @@ graph TD
 
 ---
 
-## 11. Correct Improvement Methodology (วิธีการปรับปรุงโปรเจกต์ที่ถูกต้อง)
-* **Surgical Edits:** แก้ไขเฉพาะตำแหน่งที่เป็น Root Cause โดยไม่ปรับเปลี่ยน Public API หรือโค้ดส่วนอื่นที่ไม่เกี่ยวข้อง
+## 11. Correct Improvement Methodology & Anti-Regression Protocol (วิธีการปรับปรุงโปรเจกต์และป้องกันฟีเจอร์สูญหาย)
+* **Strict Scope Discipline (งดโค้ดนอกขอบเขตคำสั่ง):** แก้ไขเฉพาะตำแหน่งที่เป็น Root Cause ของปัญหาที่สั่งเท่านั้น ห้ามลบ รื้อถอน หรือแก้ไขฟีเจอร์และ UI ที่ทำงานได้สมบูรณ์อยู่แล้ว (เช่น ScreenCapture `h264_mf`, LyricsDialog Notepad behavior, TrackHeader `SettingsChip`, PianoRoll Top-Bar/Detach/Capture Toolbar, Luminance Contrast Text, และ `All` Singer Category)
+* **Before-vs-Broken Verification Plan (เทียบสถานะก่อนแก้กับตอนเกิดปัญหา):** ก่อนลงมือแก้ไขทุกครั้ง ต้องตรวจสอบจากไฟล์จริง/Git History/เอกสารหลักว่า **โหมดก่อนทำที่ทำงานได้ (Before)** เป็นอย่างไร ต่างจาก **อาการตอนเกิดปัญหา (Broken)** ตรงไหน และวางแผนคืนกลไกเดิมให้ครบ 100% ก่อนปรับสมดุล
+* **Deployment & Runtime Integrity (.NET 8 Consistency):** ห้ามผสมไฟล์รันไทม์ `--self-contained true` (`hostfxr.dll` / `coreclr.dll` / `includedFrameworks`) กับ `--self-contained false` (`frameworks` โดยไม่มี `shared\`) ในโฟลเดอร์เดียวกันเด็ดขาด สคริปต์ `Compile_Full_Program.bat` และ `Program.Package_And_Build_DragDrop.bat` ต้องล้างไบนารี/คอนฟิกเก่าใน `Publish\` ก่อน Publish เสมอ และ `Start-The-Program.bat` ต้องตรวจสอบความสอดคล้องของ `hostfxr.dll` กับ `OpenUtau.runtimeconfig.json` รวมถึงตรึง `DOTNET_ROLL_FORWARD=Minor` เมื่อรันแบบ framework-dependent บนเครื่องที่มี `.NET 8.x` เพื่อหลีกเลี่ยงบั๊กบน `.NET 11.0`
 * **Memory & Allocation Efficiency:** ลดการสร้างออบเจกต์ชั่วคราวใน Hot Loop ของการเรนเดอร์เสียง ใช้บัฟเฟอร์แบบนำกลับมาใช้ซ้ำ (Array Reuse)
 * **Comprehensive Defensive Guards:** มี Fallback ป้องกัน Null, File Not Found, Invalid Format, และ Cancellation Request เสมอ
-* **Mandatory Diagnostic Inspection:** ตรวจสอบไฟล์ Log จากไดเรกทอรี `OpenUtau/Logs` ทุกครั้งที่มีการแก้ไข
+* **Mandatory Diagnostic Inspection & UTF-8 Hygiene:** ตรวจสอบไฟล์ Log จาก `OpenUtau/Logs` และรัน Build Gate (`0 Errors, 0 Warnings`) หลังการแก้ไขทุกครั้ง พร้อมบันทึกไฟล์ทั้งหมดเป็น **UTF-8 Without BOM**
 
 ---
 
@@ -196,6 +198,7 @@ graph TD
 | **2026-11-08** | `3.9.5` | DELTA SYNTH & AI | พัฒนา `DeltaSingerProfileResolver` (ตรวจจับโปรไฟล์คลังเสียงอัตโนมัติ) และปรับสมดุล `ThaiArpasingPhonemizer` / `ArpasingPhonemizer` |
 | **2026-11-10** | `3.9.5` | DELTA SYNTH & AI | ยกระดับระบบตรวจสอบเวอร์ชันในเครื่องก่อนแจ้งเตือนหรือดาวน์โหลดทุกจุด (`UpdaterViewModel`, `UpdaterDialog`, `PackageManager`, `Install-File.bat`, `OpenUtau.nsi`, `PrepareDirectML.ps1`), แก้ปัญหา Version Drift (`114.4.18` -> `3.9.5`), เร่งความเร็วสแกนปลั๊กอินใน `DocManager` และจัดระเบียบ Workspace ตามมาตรฐาน `agent-workspace-archive` |
 | **2026-11-11** | `3.9.5` | DELTA SYNTH & AI | สถาปัตยกรรมรูปภาพนักร้องใหม่แยกขาด Full-Body (`E:\A Full Body Picture`) และ Profile (`E:\A Profile for Singer Picture`) ป้องกันภาพสลับกัน 100% พร้อม Sanity Guard ใน `DeltaSingerProfileResolver` (`v1.2`), อัปเดต 101 คลังเสียงบนดิสก์จริง, เพิ่มพรีวิวภาพคู่ Dual Preview ใน `SingersDialog` และเมนูซิงก์ภาพใน MainWindow, ปรับปรุงเอนจินบันทึกหน้าจอสู่ Windows MediaFoundation `h264_mf` ลื่นไหล 60 FPS, แก้ไข Log `No active undoGroup to rollback` ใน `LyricsViewModel`, ผ่าน Release Cycle Pipeline ครบ 7 ขั้นตอน และแพ็กเกจ Standalone .NET 8 Bundled พร้อม SFX Installer สมบูรณ์แบบ |
+| **2026-11-30** | `3.9.5` | DELTA SYNTH & AI | วางแผนป้องกันการถดถอยของฟีเจอร์และการเขียนโค้ดนอกคำสั่ง (Scope-Lock & Anti-Regression Protocol), แก้ต้นเหตุไดอะล็อก `.NET` จากการปะปนไฟล์ self-contained/framework-dependent ใน `Start-The-Program.bat` (`v2.3`), `Compile_Full_Program.bat` (`v3.7.0`), และ `Program.Package_And_Build_DragDrop.bat` (`v1.4`), ซ่อมโฟลเดอร์ Standalone `v3.9.5` และบันทึกบทเรียน `/learn` ลงชุดสกิลกลาง DELTA SYNTH |
 
 ---
 

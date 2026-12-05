@@ -1,0 +1,2889 @@
+; ============================================================================
+; 1. Date          : 04/12/2026 (B.E. 2569 / A.D. 2026)
+; 2. File Name     : AutoPitchwriter.hsp
+; 3. Version       : 1.0
+; 4. Credits       : Made And Checked By DELTA SYNTH & All Code Agentic AI Engine
+;                    [ Original by Canon (カノン) - Auto Pitch Writer Ver.1.7.0 ]
+; 5. Location      : Plugins/AutoPitchwriter/AutoPitchwriter.hsp
+; 6. Description   : Decompiled original HSP3 source code recovered from
+;                    AutoPitchwriter.exe (DPMX -> start.ax -> HSP3 bytecode).
+; ============================================================================
+
+
+	title "AutoPitchwriter Ver.1.7.0"
+	goto *L000
+*L001
+	return p_0 129 >= p_0 159 <= & p_0 224 >= p_0 252 <= & |
+*L002
+	v_0 = p_2
+	repeat *L003 p_2
+	if mbsbtypebyte /*MARK:0x28*/ peek /*MARK:0x28*/ p_1, p_2 cnt - 1 - /*MARK:0x29*/ /*MARK:0x29*/ 0 =
+	v_0 = cnt
+	break *L003
+	loop
+*L003
+	if v_0 2 \
+	return 2
+	else
+	return mbsbtypebyte /*MARK:0x28*/ peek /*MARK:0x28*/ p_1, p_2 /*MARK:0x29*/ /*MARK:0x29*/
+*L004
+	if p_5 0 <
+	v_1 = 0
+	else
+	v_1 = p_5
+	if mbsbtype /*MARK:0x28*/ p_3, v_1 /*MARK:0x29*/ 1 >
+	v_1 -
+	return strmid /*MARK:0x28*/ p_3, 0, v_1 /*MARK:0x29*/ p_4 + strmid /*MARK:0x28*/ p_3, v_1, strlen /*MARK:0x28*/ p_3 /*MARK:0x29*/ v_1 - /*MARK:0x29*/ +
+*L005
+	return strmid /*MARK:0x28*/ p_6, 0, p_7 /*MARK:0x29*/ strmid /*MARK:0x28*/ p_6, p_7 p_8 +, strlen /*MARK:0x28*/ p_6 /*MARK:0x29*/ v_2 v_3 + - /*MARK:0x29*/ +
+*L000
+	v_4 = dirinfo /*MARK:0x28*/ 4 /*MARK:0x29*/
+	strrep v_4, "\"", ""
+	sortstr v_5
+	if v_4 "" !=
+	noteload v_4
+	else
+	dialog "ノート選択されてなくね？"
+	stop
+	if instr /*MARK:0x28*/ v_5, 0, "[#SETTING]" /*MARK:0x29*/ -1 =
+	dialog "なんかへん"
+	stop
+	if instr /*MARK:0x28*/ v_5, 0, "Length=" /*MARK:0x29*/ -1 =
+	dialog "ノート選択されてなくね？"
+	stop
+	noteload v_4
+	if instr /*MARK:0x28*/ v_5, 0, "[#VERSION]" /*MARK:0x29*/ 0 !=
+	v_5 = "[#VERSION]\nUST Version 1.20\n" v_5 +
+	if instr /*MARK:0x28*/ v_5, 0, "[#NEXT]" /*MARK:0x29*/ 0 !=
+	v_5 = v_5 "[#NEXT]" +
+	split v_5, "\n[#SETTING]\n", v_6, v_7
+	split v_7, "\n[#", v_7, v_8
+	v_9 = stat 1 -
+	split v_7, "\n", v_10
+	repeat *L006 stat
+	if instr /*MARK:0x28*/ v_10 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "Tempo=" /*MARK:0x29*/ 0 =
+	split v_10 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_11, v_12
+	loop
+*L006
+	v_13 = v_12
+	sdim v_14, 64, v_9
+	sdim v_15, 64, v_9
+	sdim v_16, 64, v_9
+	sdim v_17, 64, v_9
+	sdim v_18, 64, v_9
+	sdim v_19, 64, v_9
+	sdim v_20, 64, v_9
+	sdim v_21, 64, v_9
+	sdim v_22, 64, v_9
+	sdim v_23, 64, v_9
+	sdim v_24, 64, v_9
+	sdim v_25, 64, v_9
+	sdim v_26, 64, v_9
+	dim v_27, v_9
+	sdim v_28, (, v_9
+	sdim v_29, (, v_9
+	sdim v_30, (, v_9
+	sdim v_31, (, v_9
+	sdim v_32, (, v_9
+	repeat *L007 v_9
+	split v_8 /*MARK:0x28*/ cnt /*MARK:0x29*/, "\n", v_33
+	v_14 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "[#" v_33 /*MARK:0x28*/ 0 /*MARK:0x29*/ +
+	v_34 = cnt
+	repeat *L008 stat
+	if instr /*MARK:0x28*/ v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "Lyric=" /*MARK:0x29*/ 0 =
+	split v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_11, v_16 /*MARK:0x28*/ v_34 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "Length=" /*MARK:0x29*/ 0 =
+	split v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_11, v_15 /*MARK:0x28*/ v_34 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "NoteNum=" /*MARK:0x29*/ 0 =
+	split v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_11, v_17 /*MARK:0x28*/ v_34 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "PreUtterance=" /*MARK:0x29*/ 0 =
+	split v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_11, v_18 /*MARK:0x28*/ v_34 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "VoiceOverlap=" /*MARK:0x29*/ 0 =
+	split v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_11, v_19 /*MARK:0x28*/ v_34 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "Intensity=" /*MARK:0x29*/ 0 =
+	split v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_11, v_20 /*MARK:0x28*/ v_34 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "Moduration=" /*MARK:0x29*/ 0 =
+	split v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_11, v_22 /*MARK:0x28*/ v_34 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "Modulation=" /*MARK:0x29*/ 0 =
+	split v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_11, v_21 /*MARK:0x28*/ v_34 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "StartPoint=" /*MARK:0x29*/ 0 =
+	split v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_11, v_29 /*MARK:0x28*/ v_34 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "Envelope=" /*MARK:0x29*/ 0 =
+	split v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_11, v_30 /*MARK:0x28*/ v_34 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "Tempo=" /*MARK:0x29*/ 0 =
+	split v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_11, v_31 /*MARK:0x28*/ v_34 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "Velocity=" /*MARK:0x29*/ 0 =
+	split v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_11, v_26 /*MARK:0x28*/ v_34 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "Label=" /*MARK:0x29*/ 0 =
+	split v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_11, v_32 /*MARK:0x28*/ v_34 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "Flags=" /*MARK:0x29*/ 0 =
+	split v_33 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_11, v_25 /*MARK:0x28*/ v_34 /*MARK:0x29*/
+	loop
+*L008
+	loop
+*L007
+	gosub *L009
+	dim v_35, v_9
+	dim v_36, v_9
+	dim v_37, v_9
+	repeat *L010 v_9
+	if v_16 /*MARK:0x28*/ cnt /*MARK:0x29*/ "R" = v_16 /*MARK:0x28*/ cnt /*MARK:0x29*/ "r" = |
+	v_35 /*MARK:0x28*/ cnt /*MARK:0x29*/ = 1
+	v_36 /*MARK:0x28*/ cnt /*MARK:0x29*/ = int /*MARK:0x28*/ v_17 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/
+	v_37 /*MARK:0x28*/ cnt /*MARK:0x29*/ = int /*MARK:0x28*/ v_15 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/
+	loop
+*L010
+	dim v_38, v_9
+	v_38 /*MARK:0x28*/ 0 /*MARK:0x29*/ = v_39
+	repeat *L011 v_9
+	if v_14 /*MARK:0x28*/ cnt /*MARK:0x29*/ "[#PREV]" =
+	continue *L011
+	if cnt 0 =
+	continue *L011
+	if v_14 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ "[#PREV]" !=
+	v_38 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_38 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_37 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ +
+	loop
+*L011
+	repeat *L012 v_9
+	if v_38 /*MARK:0x28*/ cnt /*MARK:0x29*/ 60 \
+	loop
+*L012
+	sdim v_40, (, v_9
+	repeat *L013 v_9
+	v_40 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_12
+	if v_31 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" !=
+	v_40 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_31 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_12 = v_31 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	loop
+*L013
+*L014
+	v_41 = 0
+	syscolor 15
+	boxf
+	width 370, 285
+	syscolor 8
+	font "MS UI Gothic", 12, 0
+	v_42 = 30
+	v_43 = 60
+	v_44 = 0
+	v_45 = -25
+	v_46 = 50
+	v_39 = 0
+	v_47 = 120
+	v_48 = 1.0
+	v_49 = 68
+	v_50 = 60
+	v_51 = 0
+	v_52 = 0
+	v_53 = 0
+	v_54 = 0
+	gosub *L015
+*L016
+	clrobj
+	v_55 = v_55 1 +
+	pos v_42, v_43 30 -
+	mes ""
+	pos v_42 20 -, v_43 36 -
+	objsize 180
+	chkbox " ★特定の母音を1音節化する", v_44
+	pos v_42 257 +, v_43 35 -
+	objsize 64, 24
+	button gosub "単独で", *L017
+	pos v_42 170 +, v_43 34 -
+	input v_47, 50, 20
+	pos v_42, v_43
+	mes "■拍の位置を数値分後ろにずらす（4分音符=480）"
+	pos v_42 270 +, v_43 4 -
+	input v_39, 50, 20
+	pos v_42, v_43 25 +
+	mes "■基本ポルタメント"
+	pos v_42 140 +, v_43 25 +
+	mes "開始"
+	pos v_42 170 +, v_43 21 +
+	input v_45, 50, 20
+	pos v_42 240 +, v_43 25 +
+	mes "長さ"
+	pos v_42 270 +, v_43 21 +
+	input v_46, 50, 20
+	pos v_42, v_43 50 +
+	mes "■ビブラート周期"
+	pos v_42 225 +, v_43 50 +
+	mes "倍"
+	pos v_42 170 +, v_43 46 +
+	input v_48, 50, 20
+	pos v_42 20 -, v_43 69 +
+	objsize 150
+	chkbox " ■ビブラートをさらに追加", v_56
+	pos v_42 20 -, v_43 69 + 23 +
+	objsize 150
+	chkbox " ■音域区切り   (C4=60)", v_51
+	pos v_42 140 +, v_43 75 + 23 +
+	mes "高音"
+	pos v_42 170 +, v_43 71 + 23 +
+	input v_49, 50, 20
+	pos v_42 240 +, v_43 75 + 23 +
+	mes "低音"
+	pos v_42 270 +, v_43 71 + 23 +
+	input v_50, 50, 20
+	oncmd gosub *L018, 273
+	pos v_42, v_43 119 + 23 +
+	objsize 70
+	combox v_57, 70, "自動\n手動\nC\nC#/Db\nD\nD#/Eb\nE\nF\nF#/Gb\nG\nG#/Ab\nA\nA#/Bb\nB\n"
+	v_58 = objinfo /*MARK:0x28*/ stat , 2 /*MARK:0x29*/
+	gosub *L019
+	if v_59 0 =
+	pos v_42 120 +, v_43 94 + 23 +
+	objsize 35
+	chkbox "C", v_60
+	pos v_42 155 +, v_43 94 + 23 +
+	objsize 35
+	chkbox "C#", v_61
+	pos v_42 190 +, v_43 94 + 23 +
+	objsize 35
+	chkbox "D", v_62
+	pos v_42 225 +, v_43 94 + 23 +
+	objsize 35
+	chkbox "D#", v_63
+	pos v_42 260 +, v_43 94 + 23 +
+	objsize 35
+	chkbox "E", v_64
+	pos v_42 295 +, v_43 94 + 23 +
+	objsize 35
+	chkbox "F", v_65
+	pos v_42 120 +, v_43 119 + 23 +
+	objsize 35
+	chkbox "F#", v_66
+	pos v_42 155 +, v_43 119 + 23 +
+	objsize 35
+	chkbox "G", v_67
+	pos v_42 190 +, v_43 119 + 23 +
+	objsize 35
+	chkbox "G#", v_68
+	pos v_42 225 +, v_43 119 + 23 +
+	objsize 35
+	chkbox "A", v_69
+	pos v_42 260 +, v_43 119 + 23 +
+	objsize 35
+	chkbox "A#", v_70
+	pos v_42 295 +, v_43 119 + 23 +
+	objsize 35
+	chkbox "B", v_71
+	pos v_42 20 -, v_43 94 + 23 +
+	objsize 125
+	chkbox " ■スケールに合わせる", v_72
+	objsize 64, 24
+	pos v_42 20 -, v_43 160 + 23 +
+	chkbox "CVVC", v_54
+	pos v_42 50 +, v_43 160 + 23 +
+	chkbox "debug", v_53
+	pos v_42 50 +, v_43 179 + 23 +
+	chkbox "debug2", v_73
+	pos v_42 220 +, v_43 160 + 23 +
+	objsize 100
+	button gosub "いくぜ", *L020
+	pos v_42 120 +, v_43 160 + 23 +
+	objsize 70
+	button "デフォルト値", *L021
+	pos 0, 0
+	objsize 50
+	button gosub "English", *L022
+*L023
+	newmod
+	goto *L023
+*L022
+	v_41 = 1
+	syscolor 15
+	boxf
+	width 470, 285
+	syscolor 8
+	font "MS UI Gothic", 12, 0
+	v_42 = 30
+	v_43 = 60
+	v_44 = 0
+	v_45 = -25
+	v_46 = 50
+	v_39 = 0
+	v_47 = 120
+	v_48 = 1.0
+	v_49 = 68
+	v_50 = 60
+	v_51 = 0
+	v_52 = 0
+	v_53 = 0
+	v_54 = 0
+	gosub *L015
+*L024
+	clrobj
+	v_55 = v_55 1 +
+	pos v_42, v_43 30 -
+	mes ""
+	pos v_42 20 -, v_43 36 -
+	objsize 280
+	chkbox " ★Change certain vowel notes to one syllable.", v_44
+	pos v_42 357 +, v_43 35 -
+	objsize 64, 24
+	button gosub "Do alone", *L017
+	pos v_42 270 +, v_43 34 -
+	input v_47, 50, 20
+	pos v_42, v_43
+	mes "■Slide a bar position as much as entered number.（Quarter note=480）"
+	pos v_42 370 +, v_43 4 -
+	input v_39, 50, 20
+	pos v_42, v_43 25 +
+	mes "■Base portamento"
+	pos v_42 140 +, v_43 25 +
+	mes "Start"
+	pos v_42 170 +, v_43 21 +
+	input v_45, 50, 20
+	pos v_42 235 +, v_43 25 +
+	mes "Length"
+	pos v_42 270 +, v_43 21 +
+	input v_46, 50, 20
+	pos v_42, v_43 50 +
+	mes "■Vibrato cycle"
+	pos v_42 225 +, v_43 50 +
+	mes "times"
+	pos v_42 170 +, v_43 46 +
+	input v_48, 50, 20
+	pos v_42 20 -, v_43 69 +
+	objsize 150
+	chkbox " ■Write more vibratos", v_56
+	pos v_42 20 -, v_43 69 + 23 +
+	objsize 250
+	chkbox " ■Pitch extent threshold   (C4=60)", v_51
+	pos v_42 240 +, v_43 75 + 23 +
+	mes "High"
+	pos v_42 270 +, v_43 71 + 23 +
+	input v_49, 50, 20
+	pos v_42 340 +, v_43 75 + 23 +
+	mes "Low"
+	pos v_42 370 +, v_43 71 + 23 +
+	input v_50, 50, 20
+	oncmd gosub *L018, 273
+	pos v_42, v_43 119 + 23 +
+	objsize 70
+	combox v_57, 70, "Auto\nManual\nC\nC#/Db\nD\nD#/Eb\nE\nF\nF#/Gb\nG\nG#/Ab\nA\nA#/Bb\nB\n"
+	v_58 = objinfo /*MARK:0x28*/ stat , 2 /*MARK:0x29*/
+	gosub *L019
+	v_74 = 60
+	if v_59 0 =
+	pos v_42 120 + v_74 +, v_43 94 + 23 +
+	objsize 35
+	chkbox "C", v_60
+	pos v_42 155 + v_74 +, v_43 94 + 23 +
+	objsize 35
+	chkbox "C#", v_61
+	pos v_42 190 + v_74 +, v_43 94 + 23 +
+	objsize 35
+	chkbox "D", v_62
+	pos v_42 225 + v_74 +, v_43 94 + 23 +
+	objsize 35
+	chkbox "D#", v_63
+	pos v_42 260 + v_74 +, v_43 94 + 23 +
+	objsize 35
+	chkbox "E", v_64
+	pos v_42 295 + v_74 +, v_43 94 + 23 +
+	objsize 35
+	chkbox "F", v_65
+	pos v_42 120 + v_74 +, v_43 119 + 23 +
+	objsize 35
+	chkbox "F#", v_66
+	pos v_42 155 + v_74 +, v_43 119 + 23 +
+	objsize 35
+	chkbox "G", v_67
+	pos v_42 190 + v_74 +, v_43 119 + 23 +
+	objsize 35
+	chkbox "G#", v_68
+	pos v_42 225 + v_74 +, v_43 119 + 23 +
+	objsize 35
+	chkbox "A", v_69
+	pos v_42 260 + v_74 +, v_43 119 + 23 +
+	objsize 35
+	chkbox "A#", v_70
+	pos v_42 295 + v_74 +, v_43 119 + 23 +
+	objsize 35
+	chkbox "B", v_71
+	pos v_42 20 -, v_43 94 + 23 +
+	objsize 295
+	chkbox " ■Arrange the pitches to the specific scale.", v_72
+	objsize 64, 24
+	pos v_42 20 -, v_43 160 + 23 +
+	chkbox "CVVC", v_54
+	pos v_42 50 +, v_43 160 + 23 +
+	chkbox "Debug1", v_53
+	pos v_42 50 +, v_43 179 + 23 +
+	chkbox "Debug2", v_73
+	pos v_42 220 +, v_43 160 + 23 +
+	objsize 100
+	button gosub "Run", *L020
+	pos v_42 120 +, v_43 160 + 23 +
+	objsize 70
+	button "Default", *L021
+	pos 0, 0
+	objsize 50
+	button gosub "日本語", *L014
+*L025
+	newmod
+	goto *L025
+	return
+*L019
+	if v_55 0 >=
+	if v_57 2 =
+	v_60 = 1
+	v_61 = 0
+	v_62 = 1
+	v_63 = 0
+	v_64 = 1
+	v_65 = 1
+	v_66 = 0
+	v_67 = 1
+	v_68 = 0
+	v_69 = 1
+	v_70 = 0
+	v_71 = 1
+	v_52 = 0
+	v_72 = 1
+	v_59 = 0
+	else
+	if v_57 3 =
+	v_61 = 1
+	v_62 = 0
+	v_63 = 1
+	v_64 = 0
+	v_65 = 1
+	v_66 = 1
+	v_67 = 0
+	v_68 = 1
+	v_69 = 0
+	v_70 = 1
+	v_71 = 0
+	v_60 = 1
+	v_52 = 0
+	v_72 = 1
+	v_59 = 0
+	else
+	if v_57 4 =
+	v_62 = 1
+	v_63 = 0
+	v_64 = 1
+	v_65 = 0
+	v_66 = 1
+	v_67 = 1
+	v_68 = 0
+	v_69 = 1
+	v_70 = 0
+	v_71 = 1
+	v_60 = 0
+	v_61 = 1
+	v_52 = 0
+	v_72 = 1
+	v_59 = 0
+	else
+	if v_57 5 =
+	v_63 = 1
+	v_64 = 0
+	v_65 = 1
+	v_66 = 0
+	v_67 = 1
+	v_68 = 1
+	v_69 = 0
+	v_70 = 1
+	v_71 = 0
+	v_60 = 1
+	v_61 = 0
+	v_62 = 1
+	v_52 = 0
+	v_72 = 1
+	v_59 = 0
+	else
+	if v_57 6 =
+	v_64 = 1
+	v_65 = 0
+	v_66 = 1
+	v_67 = 0
+	v_68 = 1
+	v_69 = 1
+	v_70 = 0
+	v_71 = 1
+	v_60 = 0
+	v_61 = 1
+	v_62 = 0
+	v_63 = 1
+	v_52 = 0
+	v_72 = 1
+	v_59 = 0
+	else
+	if v_57 7 =
+	v_65 = 1
+	v_66 = 0
+	v_67 = 1
+	v_68 = 0
+	v_69 = 1
+	v_70 = 1
+	v_71 = 0
+	v_60 = 1
+	v_61 = 0
+	v_62 = 1
+	v_63 = 0
+	v_64 = 1
+	v_52 = 0
+	v_72 = 1
+	v_59 = 0
+	else
+	if v_57 8 =
+	v_66 = 1
+	v_67 = 0
+	v_68 = 1
+	v_69 = 0
+	v_70 = 1
+	v_71 = 1
+	v_60 = 0
+	v_61 = 1
+	v_62 = 0
+	v_63 = 1
+	v_64 = 0
+	v_65 = 1
+	v_52 = 0
+	v_72 = 1
+	v_59 = 0
+	else
+	if v_57 9 =
+	v_67 = 1
+	v_68 = 0
+	v_69 = 1
+	v_70 = 0
+	v_71 = 1
+	v_60 = 1
+	v_61 = 0
+	v_62 = 1
+	v_63 = 0
+	v_64 = 1
+	v_65 = 0
+	v_66 = 1
+	v_52 = 0
+	v_72 = 1
+	v_59 = 0
+	else
+	if v_57 10 =
+	v_68 = 1
+	v_69 = 0
+	v_70 = 1
+	v_71 = 0
+	v_60 = 1
+	v_61 = 1
+	v_62 = 0
+	v_63 = 1
+	v_64 = 0
+	v_65 = 1
+	v_66 = 0
+	v_67 = 1
+	v_52 = 0
+	v_72 = 1
+	v_59 = 0
+	else
+	if v_57 11 =
+	v_69 = 1
+	v_70 = 0
+	v_71 = 1
+	v_60 = 0
+	v_61 = 1
+	v_62 = 1
+	v_63 = 0
+	v_64 = 1
+	v_65 = 0
+	v_66 = 1
+	v_67 = 0
+	v_68 = 1
+	v_52 = 0
+	v_72 = 1
+	v_59 = 0
+	else
+	if v_57 12 =
+	v_70 = 1
+	v_71 = 0
+	v_60 = 1
+	v_61 = 0
+	v_62 = 1
+	v_63 = 1
+	v_64 = 0
+	v_65 = 1
+	v_66 = 0
+	v_67 = 1
+	v_68 = 0
+	v_69 = 1
+	v_52 = 0
+	v_72 = 1
+	v_59 = 0
+	else
+	if v_57 13 =
+	v_71 = 1
+	v_60 = 0
+	v_61 = 1
+	v_62 = 0
+	v_63 = 1
+	v_64 = 1
+	v_65 = 0
+	v_66 = 1
+	v_67 = 0
+	v_68 = 1
+	v_69 = 0
+	v_70 = 1
+	v_52 = 0
+	v_72 = 1
+	v_59 = 0
+	else
+	if v_57 0 =
+	v_60 = 0
+	v_61 = 0
+	v_62 = 0
+	v_63 = 0
+	v_64 = 0
+	v_65 = 0
+	v_66 = 0
+	v_67 = 0
+	v_68 = 0
+	v_69 = 0
+	v_70 = 0
+	v_71 = 0
+	v_52 = 0
+	v_59 = 1
+	else
+	if v_57 1 =
+	v_60 = 0
+	v_61 = 0
+	v_62 = 0
+	v_63 = 0
+	v_64 = 0
+	v_65 = 0
+	v_66 = 0
+	v_67 = 0
+	v_68 = 0
+	v_69 = 0
+	v_70 = 0
+	v_71 = 0
+	v_52 = 0
+	v_72 = 1
+	v_59 = 0
+	return
+*L018
+	if lparam v_58 = lparam v_75 = |
+	v_76 = wparam 16 << -1 &
+	if v_76 1 =
+	delcom v_58, 327
+	if v_41 0 =
+	goto *L016
+	if v_41 1 =
+	goto *L024
+	return
+*L020
+	gosub *L026
+	gosub *L027
+	dim v_77, v_9
+	dim v_78, v_9
+	repeat *L028 v_79
+	v_80 = cnt
+	if v_81 1 >
+	v_81 - 1
+	continue *L028
+	if v_82 /*MARK:0x28*/ cnt /*MARK:0x29*/ "[#PREV]" =
+	continue *L028
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	continue *L028
+	v_77 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	repeat *L029 v_79
+	v_81 = cnt
+	if v_80 cnt + v_79 <
+	if v_85 /*MARK:0x28*/ v_80 /*MARK:0x29*/ v_85 /*MARK:0x28*/ v_80 cnt + /*MARK:0x29*/ = v_83 /*MARK:0x28*/ v_80 cnt + /*MARK:0x29*/ 0 = &
+	if cnt 0 !=
+	v_77 /*MARK:0x28*/ v_80 /*MARK:0x29*/ = 0 v_77 /*MARK:0x28*/ v_80 /*MARK:0x29*/ + v_84 /*MARK:0x28*/ v_80 cnt + /*MARK:0x29*/ +
+	v_78 /*MARK:0x28*/ v_80 /*MARK:0x29*/ = 1
+	if cnt 0 !=
+	v_78 /*MARK:0x28*/ v_80 cnt + /*MARK:0x29*/ = 2
+	else
+	if cnt 1 =
+	v_78 /*MARK:0x28*/ v_80 /*MARK:0x29*/ = 1
+	else
+	v_78 /*MARK:0x28*/ v_80 cnt + 1 - /*MARK:0x29*/ = 3
+	break *L029
+	loop
+*L029
+	loop
+*L028
+	dim v_86, v_9
+	dim v_87, v_9
+	v_88 = 0
+	repeat *L030 v_79
+	v_88 + 1
+	if v_82 /*MARK:0x28*/ cnt /*MARK:0x29*/ "[#PREV]" =
+	v_88 = 0
+	continue *L030
+	if v_82 /*MARK:0x28*/ cnt /*MARK:0x29*/ "[#NEXT]" =
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 =
+	v_87 /*MARK:0x28*/ cnt v_88 - /*MARK:0x29*/ = 1
+	v_88 = 0
+	continue *L030
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = v_89 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = |
+	if cnt v_88 - 0 >=
+	if v_83 /*MARK:0x28*/ cnt v_88 - /*MARK:0x29*/ 0 =
+	v_87 /*MARK:0x28*/ cnt v_88 - /*MARK:0x29*/ = 1
+	v_88 = 0
+	continue *L030
+	if v_78 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 !=
+	continue *L030
+	if cnt v_88 - 0 >=
+	if v_83 /*MARK:0x28*/ cnt v_88 - /*MARK:0x29*/ 1 =
+	v_86 /*MARK:0x28*/ cnt /*MARK:0x29*/ = 0
+	v_88 = 0
+	continue *L030
+	if v_85 /*MARK:0x28*/ cnt v_88 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 0 >
+	if v_86 /*MARK:0x28*/ cnt v_88 - /*MARK:0x29*/ 0 <=
+	v_86 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_86 /*MARK:0x28*/ cnt v_88 - /*MARK:0x29*/ 1 -
+	else
+	v_86 /*MARK:0x28*/ cnt /*MARK:0x29*/ = -1
+	v_87 /*MARK:0x28*/ cnt v_88 - /*MARK:0x29*/ = 1
+	if v_85 /*MARK:0x28*/ cnt v_88 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 0 <
+	if v_86 /*MARK:0x28*/ cnt v_88 - /*MARK:0x29*/ 0 >=
+	v_86 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_86 /*MARK:0x28*/ cnt v_88 - /*MARK:0x29*/ 1 +
+	else
+	v_86 /*MARK:0x28*/ cnt /*MARK:0x29*/ = 1
+	v_87 /*MARK:0x28*/ cnt v_88 - /*MARK:0x29*/ = 1
+	if cnt v_79 1 - =
+	v_87 /*MARK:0x28*/ cnt /*MARK:0x29*/ = 1
+	v_88 = 0
+	loop
+*L030
+	sdim v_90, (, v_79
+	sdim v_91, (, v_79
+	sdim v_92, (, v_79
+	sdim v_93, (, v_79
+	sdim v_24, (, v_79
+	sdim v_94, (, v_79
+	dim v_95, v_79
+	v_96 = 3
+	gosub *L031
+	if v_97 1 = v_44 1 = |
+	gosub *L032
+	if v_97 1 =
+	goto *L033
+	gosub *L034
+	gosub *L035
+	gosub *L036
+	gosub *L037
+	gosub *L038
+	gosub *L039
+	gosub *L040
+	gosub *L041
+	gosub *L042
+	gosub *L043
+	gosub *L044
+	gosub *L045
+	gosub *L046
+	if v_72 1 =
+	gosub *L047
+	if v_53 1 = v_73 1 = |
+	gosub *L048
+	gosub *L049
+	gosub *L033
+	return
+*L035
+	repeat *L050 v_79
+	if v_82 /*MARK:0x28*/ cnt /*MARK:0x29*/ "[#PREV]" =
+	continue *L050
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	continue *L050
+	v_90 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "" v_45 +
+	v_91 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "" v_46 +
+	v_92 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "0"
+	v_93 /*MARK:0x28*/ cnt /*MARK:0x29*/ = " "
+	loop
+*L050
+	return
+*L037
+	repeat *L051 v_79
+	v_98 = cnt
+	if v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "" !=
+	v_12 = v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "R" /*MARK:0x29*/ -1 != | instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "息" /*MARK:0x29*/ -1 != | v_89 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = |
+	v_100 = v_100 v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ +
+	if v_82 /*MARK:0x28*/ cnt /*MARK:0x29*/ "[#NEXT]" =
+	continue *L051
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	v_101 = 0
+	v_102 = 0
+	continue *L051
+	if v_89 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	continue *L051
+	if v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ "3D" = v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ "4Dx" = | instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "3U" /*MARK:0x29*/ 0 = |
+	goto *L052
+	if cnt 1 >
+	if v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 =
+	v_101 = v_101 v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ +
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 200 <
+	goto *L052
+	v_103 = v_103 1 +
+	if cnt 0 >
+	if v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 =
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 450 >= v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = |
+	v_105 = 4
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "hU"
+	else
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1920 \ 0 =
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "hU8b"
+	else
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 >=
+	if cnt v_79 1 - <
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ >
+	else
+	v_105 = 5
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "hU8"
+	if cnt 0 >
+	if v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 =
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 360 =
+	v_105 = 41
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "hU360_41"
+	if cnt 0 >
+	if v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 = v_107 4 - v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ > & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 360 <= & v_100 240 <= & v_103 1 != &
+	v_105 = 27
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "fall_240_27"
+	if cnt 0 >
+	if v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 = v_107 4 - v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ > & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 360 > v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | & v_100 240 <= & v_103 1 != &
+	v_105 = 28
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "fall_480_28"
+	if cnt 0 > cnt v_79 1 - < &
+	if v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 = v_107 4 + v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ < & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 360 <= & v_100 240 <= & v_103 1 != & v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ < v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ = | &
+	v_105 = 30
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "fall_240_30"
+	if cnt 0 >
+	if v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 = v_107 4 + v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ < & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 360 > v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | & v_100 240 <= & v_103 1 != &
+	v_105 = 29
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "fall_480_29"
+	if cnt 0 >
+	if v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 720 >= &
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1920 \ 240 !=
+	v_105 = 10
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "単LT_10"
+	else
+	v_105 = 7
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "単LT_7"
+	if cnt 0 >
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - v_96 > v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = &
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = |
+	v_105 = 3
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "Uw"
+	else
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 200 >=
+	if cnt v_79 1 - <
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ = v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 > |
+	v_105 = 6
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "Uw8"
+	else
+	v_105 = 44
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "U8_44"
+	if cnt 0 >
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 0 < v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = &
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1440 >=
+	v_105 = 1
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "LU"
+	if cnt 0 >
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - v_96 > v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = & v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 200 >= &
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = |
+	v_105 = 7
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "R"
+	else
+	v_105 = 8
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "R8"
+	if cnt 0 >
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 0 > v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 960 >= & v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = &
+	v_105 = 2
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "LD"
+	if cnt 0 >
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 >= v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 = & v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = &
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 0 <
+	v_105 = 1
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "LTU"
+	else
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 0 = v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1920 \ 0 = &
+	else
+	if cnt 1 >
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1920 \ 240 = v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 240 = & v_84 /*MARK:0x28*/ cnt 2 - /*MARK:0x29*/ 240 = &
+	v_105 = 7
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "LTR_7"
+	else
+	v_105 = 14
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "LTR"
+	if cnt 0 > cnt v_79 1 - < &
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 0 < v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 = | & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | & v_83 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 1 = & v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = &
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - v_96 <=
+	v_105 = 1
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "44rU"
+	else
+	v_105 = 3
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "44rUw"
+	if cnt 0 >
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 \ 0 = v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 < & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 >= & v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = &
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - 0 > v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - v_96 <= &
+	v_105 = 12
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "bU8"
+	else
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - v_96 >
+	if cnt v_79 1 - <
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ = v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 > |
+	v_105 = 6
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "bUw8"
+	else
+	v_105 = 44
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "bU8_44"
+	else
+	if cnt v_79 1 - <
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 > v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ = v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ = & |
+	v_105 = 11
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "b=8"
+	else
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 0 > v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 240 > v_108 0 = & v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 720 > v_108 1 = & | &
+	v_105 = 13
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "bDU8"
+	else
+	if cnt v_79 1 - <
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ =
+	v_105 = 8
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "bR8"
+	if cnt 0 >
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 \ 0 = v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 420 >= v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | & v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = &
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - 0 > v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - v_96 <= &
+	v_105 = 1
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "bU"
+	else
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - v_96 >
+	v_105 = 3
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "bUw"
+	else
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ =
+	if v_101 240 >
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 840 <=
+	v_105 = 18
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "b=480"
+	else
+	v_105 = 10
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "b=long"
+	else
+	v_105 = 11
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "b=s"
+	else
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 0 > v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 240 > v_108 0 = & v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 720 > v_108 1 = & | &
+	v_105 = 9
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "bDU"
+	else
+	v_105 = 7
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "bR"
+	if cnt 0 >
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 + 480 \ 0 = v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | &
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 0 <
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - 3 >=
+	v_105 = 3
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "dU2,4_j3"
+	else
+	v_105 = 1
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "dU2,4"
+	if cnt v_9 2 - < instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "dU2,4" /*MARK:0x29*/ 0 = &
+	if v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	if instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt 2 + /*MARK:0x29*/, 0, "3U" /*MARK:0x29*/ -1 !=
+	v_105 = 6
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "dU2,4_j3_del"
+	else
+	if instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/, 0, "3U" /*MARK:0x29*/ -1 !=
+	v_105 = 12
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "dU2,4_del"
+	if cnt 0 >
+	if v_106 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 240 + 480 \ 0 = v_106 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 240 + 960 \ 0 != & v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = & v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 = | &
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 0 >
+	v_105 = 2
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "dD2,4"
+	if cnt 0 >
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 + 960 \ 0 = v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | &
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - 0 > v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - v_96 <= &
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 >=
+	v_105 = 17
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "dU-17"
+	else
+	v_105 = 1
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "dU-1"
+	else
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - v_96 >
+	v_105 = 3
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "dUw"
+	else
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ =
+	if cnt v_79 1 - <
+	if v_83 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 1 = v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 <= &
+	v_105 = 18
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "d=R"
+	else
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 840 <=
+	v_105 = 18
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "d=18"
+	else
+	v_105 = 10
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "d=10"
+	else
+	v_105 = 10
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "d="
+	else
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 0 > v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 240 > v_108 0 = & v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 720 > v_108 1 = & | &
+	v_105 = 9
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "dDU"
+	else
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >
+	v_105 = 14
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "dR14"
+	else
+	v_105 = 7
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "dR"
+	if cnt 0 >
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 + 960 \ 0 = v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 >= & v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ < &
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - v_96 >=
+	v_105 = 39
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "dotUw"
+	else
+	v_105 = 17
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "dotU"
+	if cnt 0 >
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 200 >= v_106 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 960 \ 0 = v_109 960 \ 0 = | & v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 = & v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = & v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 = | & v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 720 >= v_110 720 >= | & v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ < &
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 \ 0 = v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 + 960 \ 0 = v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | & |
+	v_105 = 2
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "dotD"
+	if cnt 2 - 0 > cnt v_79 1 - < &
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 = v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = & v_83 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 1 = v_89 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 1 = | & v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 \ 840 <= & v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 \ 720 >= & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | &
+	if v_102 v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 2 = v_85 /*MARK:0x28*/ cnt 2 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - 0 <= &
+	v_105 = 38
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "dlaD"
+	if cnt 2 - 0 > cnt 1 + v_79 1 - < &
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 = v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = & v_84 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 180 <= & v_83 /*MARK:0x28*/ cnt 2 + /*MARK:0x29*/ 1 = v_89 /*MARK:0x28*/ cnt 2 + /*MARK:0x29*/ 1 = | & v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 \ 840 <= v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 \ 720 >= & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | & &
+	if v_102 v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 2 = v_85 /*MARK:0x28*/ cnt 2 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - 0 <= &
+	v_105 = 38
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "dlaD_syll"
+	if cnt 0 >
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 120 >= v_106 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 960 \ 0 = v_111 960 \ 0 = | & v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = & v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 = | & v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 720 >= & v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ < &
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 \ 0 = v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 + 960 \ 0 = | v_107 v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 4 < | v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | &
+	v_105 = 2
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "b_dotD"
+	if cnt 0 >
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 120 >= v_106 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 480 + 960 \ 0 = & v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = & v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 720 >= & v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ < &
+	v_105 = 2
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "whole-d_dotD"
+	if cnt 2 - 0 >
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 = v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = & v_83 /*MARK:0x28*/ cnt 2 - /*MARK:0x29*/ 0 = v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 600 >= | & v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 = | & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 >= & v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 0 > & v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 \ 0 = &
+	if v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 600 >= v_108 0 = |
+	if instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/, 0, "U" /*MARK:0x29*/ -1 != v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 480 <= &
+	v_105 = 7
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "LRb"
+	else
+	if instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "DU" /*MARK:0x29*/ -1 =
+	v_105 = 2
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "LDb"
+	if cnt 0 >
+	if v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 = | v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 720 >= v_112 720 >= | & v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 480 != v_104 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 = | & v_106 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 240 + 1920 \ 0 = v_111 240 + 1920 \ 0 = | & v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 0 > & v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 = & v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = &
+	v_105 = 2
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "d_dotD"
+*L052
+	if v_78 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	if instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "U" /*MARK:0x29*/ -1 = instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "R" /*MARK:0x29*/ -1 = &
+	v_108 = 0
+	else
+	v_108 = 1
+	v_113 = v_77 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	if v_78 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	if instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "U" /*MARK:0x29*/ -1 =
+	v_114 = 0
+	else
+	v_114 = 1
+	if v_102 0 != v_78 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = &
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_102 - 0 >
+	v_115 = 1
+	else
+	v_115 = 0
+	if v_78 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	v_102 = v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_112 = v_77 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	if v_116 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 !=
+	v_111 = v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	if v_77 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 !=
+	v_110 = v_77 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_107 = v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_100 = 0
+	loop
+*L051
+	return
+*L038
+	repeat *L054 v_79
+	v_98 = cnt
+	if v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "" !=
+	v_12 = v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	if v_82 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "[#NEXT]" =
+	continue *L054
+	if v_83 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 =
+	v_101 = 0
+	v_102 = 0
+	continue *L054
+	if v_89 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 =
+	continue *L054
+	if cnt 1 >
+	if v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 =
+	v_101 = v_101 v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ +
+	if cnt 0 =
+	continue *L054
+	if v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ 2 = instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/, 0, "U" /*MARK:0x29*/ -1 != & v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 480 <= &
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 600 <
+	v_105 = 19
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "fix_19"
+	else
+	v_105 = 14
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "fix_14"
+	if v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ 2 = instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/, 0, "R" /*MARK:0x29*/ -1 != & v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 480 = &
+	v_105 = 20
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "fix_20"
+	if v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ 29 = instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/, 0, "D" /*MARK:0x29*/ -1 != & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 500 <= &
+	v_105 = 30
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "fix_20to30"
+	loop
+*L054
+	return
+*L039
+	repeat *L055 v_79
+	v_98 = v_79 cnt - 1 -
+	if v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "" !=
+	v_12 = v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	if v_82 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "[#NEXT]" =
+	continue *L055
+	if v_83 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 =
+	continue *L055
+	if cnt 0 =
+	continue *L055
+	if v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 9 = v_117 1 = & v_84 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 480 <= &
+	v_105 = 13
+	v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "fix_01_DU13"
+	if v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 2 =
+	v_117 = 1
+	else
+	v_117 = 0
+	loop
+*L055
+	return
+*L045
+	repeat *L056 v_79
+	v_98 = cnt
+	if v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "" !=
+	v_12 = v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	continue *L056
+	v_118 = 0.0 v_48 +
+	v_119 = 0.0 30000.0 v_12 / v_118 * +
+	v_119 = "" v_119 +
+	v_24 /*MARK:0x28*/ cnt /*MARK:0x29*/ = ""
+	if cnt v_79 1 - <
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 >= instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/, 0, "D" /*MARK:0x29*/ -1 = &
+	v_24 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "65," v_119 + ",35,20,20,0,0,0" +
+	if v_56 1 =
+	if cnt 1 - 0 > cnt v_79 1 - < &
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 = v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >= & v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 0 < & v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ - 0 > &
+	v_24 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "65," v_119 + ",35,20,20,0,0,0" +
+	loop
+*L056
+	return
+*L042
+	repeat *L057 v_79
+	v_98 = cnt
+	if v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "" !=
+	v_12 = v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	v_120 = 1
+	v_121 = 0
+	v_122 = 0
+	continue *L057
+	if v_82 /*MARK:0x28*/ cnt /*MARK:0x29*/ "[#PREV]" =
+	continue *L057
+	if v_89 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	v_120 = 1
+	v_121 = 0
+	v_122 = 0
+	continue *L057
+	if instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "D" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_91 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "," /*MARK:0x29*/ -1 = &
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 3 >=
+	split v_90 /*MARK:0x28*/ cnt /*MARK:0x29*/, ";", v_123, v_124
+	v_125 = v_91 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_123 = int /*MARK:0x28*/ v_123 /*MARK:0x29*/
+	v_123 = abs /*MARK:0x28*/ v_123 /*MARK:0x29*/
+	v_125 = int /*MARK:0x28*/ v_125 /*MARK:0x29*/
+	v_126 = v_123 v_125 -
+	v_127 = v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 2 -
+	if v_127 5 >
+	v_127 = 5
+	v_128 = v_126 v_127 * 5 /
+	v_129 = int /*MARK:0x28*/ v_91 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ v_128 +
+	v_91 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "" v_129 +
+	if cnt 0 > cnt v_79 1 - < &
+	if v_106 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 960 \ 0 = v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 420 >= v_104 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 = | & v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ > & v_89 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = &
+	v_105 = 20
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "b480D"
+	if cnt 0 > cnt v_79 1 - < &
+	if v_106 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 960 \ 0 = v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 600 >= & v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ > & v_89 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = &
+	v_105 = 2
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "b600D"
+	if cnt 0 > cnt v_79 1 - < &
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 \ 0 = v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 420 >= v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | & v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = & v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ < & v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ > & v_89 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 0 = &
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 600 <
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - v_96 <=
+	v_105 = 37
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "b_-_"
+	else
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - v_96 >
+	v_105 = 6
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "b_-_w"
+	else
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - v_96 <=
+	v_105 = 1
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "b_-_600"
+	else
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - v_96 >
+	v_105 = 3
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "b_-_w600"
+	if cnt 0 >
+	if v_94 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ "b_-_" = v_94 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ "b_-_w" = |
+	v_105 = 36
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "b_-_D"
+	else
+	if v_94 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ "b_-_600" = v_94 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ "b_-_w600" = |
+	v_105 = 2
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "b_-_D600"
+	if v_130 1 = v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1400 >= & v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 = & v_120 0 = &
+	if v_131 v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ >
+	v_105 = 2
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "fix_1440_2"
+	else
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 + 1920 \ 0 = v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 + 960 \ 0 = | v_131 v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ < &
+	v_105 = 17
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "fix_1440_17"
+	if v_132 3 = v_133 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 > &
+	v_133 /*MARK:0x28*/ cnt /*MARK:0x29*/ = 3
+	if cnt 0 >
+	if v_132 3 >= v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 >= & instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "D" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "R" /*MARK:0x29*/ -1 != | v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ 2 = | v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ 9 = | & v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1920 \ 0 = v_94 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ "fix_half_35" = | &
+	v_105 = 35
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "fix_half_35"
+	if v_131 v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 = v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | & v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 \ 0 = & v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1920 \ 0 != & instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "=" /*MARK:0x29*/ -1 != &
+	if cnt 1 + v_79 1 - <
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ >
+	v_105 = 11
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "fix_--_11"
+	if v_134 1 = v_131 v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ > &
+	v_105 = 2
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "fix_D_2"
+	if cnt v_79 1 - <
+	if v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ 18 = v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >= & v_89 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 1 = &
+	v_105 = 10
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "->fix10" +
+	if cnt v_79 2 - <
+	if v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ 18 = v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >= & v_84 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 120 <= & v_89 /*MARK:0x28*/ cnt 2 + /*MARK:0x29*/ 1 = &
+	v_105 = 10
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "->fix10_2" +
+	if cnt 0 > cnt v_79 1 - < &
+	if instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/, 0, "U" /*MARK:0x29*/ -1 != v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ > & v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1920 \ 0 = & v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 480 <= & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 >= & v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 240 >= v_104 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 2 = | & v_89 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = & v_89 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 = & v_89 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 0 = &
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 250 >
+	v_105 = 42
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "->fix42" +
+	else
+	v_105 = 43
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "->fix43" +
+	if cnt 1 > cnt v_79 1 - < &
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 = v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 280 <= & v_85 /*MARK:0x28*/ cnt 2 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ = & v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ < & v_89 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 = & v_89 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = & v_89 /*MARK:0x28*/ cnt 2 - /*MARK:0x29*/ 0 = & v_89 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 0 = &
+	v_105 = 12
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "skr-1"
+	if cnt 1 >
+	if v_94 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ "skr-1" =
+	if v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "skr-1"
+	else
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ >
+	v_105 = 2
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "skr-2"
+	if cnt 2 > cnt v_79 1 - < &
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 = v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | v_121 1 = & v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ < & v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - -4 > &
+	v_105 = 19
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "hsr-1"
+	v_121 = 0
+	if cnt 1 >
+	if v_94 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ "hsr-1" =
+	if v_104 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 =
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "hsr-1"
+	else
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ >
+	v_105 = 2
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "hsr-2"
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1440 >=
+	v_130 = 1
+	else
+	v_130 = 0
+	if v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ "fix_--_11" =
+	v_134 = 1
+	else
+	v_134 = 0
+	v_131 = v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_132 = v_133 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_120 = 0
+	if v_122 1 =
+	v_121 = 1
+	v_122 = 0
+	else
+	v_121 = 0
+	v_122 = 0
+	if cnt 1 >
+	if v_89 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 = v_89 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = & v_89 /*MARK:0x28*/ cnt 2 - /*MARK:0x29*/ 0 = & v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 240 = & v_84 /*MARK:0x28*/ cnt 2 - /*MARK:0x29*/ 240 = &
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 =
+	v_121 = 1
+	else
+	if v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	v_122 = 1
+	else
+	v_121 = 0
+	v_122 = 0
+	else
+	v_121 = 0
+	v_122 = 0
+	loop
+*L057
+	repeat *L058 v_79
+	v_98 = v_79 cnt - 1 -
+	if v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "" !=
+	v_12 = v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	if v_83 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 =
+	v_135 = 0
+	continue *L058
+	if v_98 0 >
+	if v_135 1 = instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/, 0, "=" /*MARK:0x29*/ -1 != & v_85 /*MARK:0x28*/ v_98 /*MARK:0x29*/ v_85 /*MARK:0x28*/ v_98 1 - /*MARK:0x29*/ = & v_84 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 480 <= &
+	v_105 = 40
+	v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "=fix_40"
+	if instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/, 0, "D" /*MARK:0x29*/ -1 !=
+	v_135 = 1
+	else
+	if v_136 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 0 =
+	v_135 = 0
+	loop
+*L058
+	repeat *L059 v_79
+	v_98 = cnt
+	if v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "" !=
+	v_12 = v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	if cnt 2 + v_79 1 - < cnt 0 > &
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ = v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 = & v_99 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ "Rっ" = & v_83 /*MARK:0x28*/ cnt 2 + /*MARK:0x29*/ 0 = & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_84 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ + 480 = & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_84 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ >= & v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 + 960 \ 0 = v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 \ 0 = | &
+	v_105 = 18
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "fix_xtu_18"
+	if cnt 0 >
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "- " /*MARK:0x29*/ 0 = v_99 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ "Rっ" = &
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ >
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 600 <=
+	v_105 = 8
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "fix_xtu-_8"
+	else
+	v_105 = 14
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "fix_xtu-_14"
+	else
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ < v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - v_96 <= &
+	v_105 = 12
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "fix_xtu-_12"
+	else
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ < v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - v_96 > &
+	v_105 = 6
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "fix_xtu-_6"
+	else
+	v_105 = 11
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "fix_xtu-_11"
+	loop
+*L059
+	return
+*L041
+	dim v_133, v_9
+	repeat *L060 v_79
+	v_98 = v_79 cnt - 1 -
+	if v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "" !=
+	v_12 = v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	if v_82 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "[#NEXT]" =
+	continue *L060
+	if v_83 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 =
+	v_137 = 1
+	continue *L060
+	if v_98 0 =
+	v_137 = 1
+	if v_89 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 =
+	v_137 = 1
+	continue *L060
+	if v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 6 = v_138 1 = &
+	v_105 = 32
+	v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "fix_01_32"
+	if v_84 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 960 =
+	if v_139 0 =
+	v_133 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = 1
+	else
+	v_133 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_139 1 +
+	if instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/, 0, "R" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/, 0, "D" /*MARK:0x29*/ -1 != |
+	v_138 = 1
+	else
+	v_138 = 0
+	v_139 = v_133 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	v_137 = 0
+	loop
+*L060
+	return
+*L036
+	repeat *L061 v_79
+	v_98 = v_79 cnt - 1 -
+	if v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "" !=
+	v_12 = v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	if v_82 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "[#NEXT]" =
+	continue *L061
+	if v_83 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 =
+	continue *L061
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ v_98 /*MARK:0x29*/, 0, "R" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ v_98 /*MARK:0x29*/, 0, "息" /*MARK:0x29*/ -1 != |
+	continue *L061
+	if v_84 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 200 <
+	continue *L061
+	if v_78 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 = v_87 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 = & v_86 /*MARK:0x28*/ v_98 /*MARK:0x29*/ -2 <= &
+	if v_98 0 >
+	if v_84 /*MARK:0x28*/ v_98 1 - /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ v_98 1 - /*MARK:0x29*/ 1 = |
+	v_105 = 2
+	v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "3D"
+	if v_78 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 = v_87 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 = & v_86 /*MARK:0x28*/ v_98 /*MARK:0x29*/ -3 <= & v_140 0 = &
+	v_140 = 1
+	else
+	if v_98 0 >
+	if v_140 1 = v_78 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 = & v_77 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 240 <= & v_84 /*MARK:0x28*/ v_98 1 - /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ v_98 1 - /*MARK:0x29*/ 1 = | &
+	v_105 = 2
+	v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "x4D"
+	v_140 = 0
+	else
+	v_140 = 0
+	if v_78 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 = v_87 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 = & v_86 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 2 >= & v_84 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 = | &
+	if v_85 /*MARK:0x28*/ v_98 /*MARK:0x29*/ v_85 /*MARK:0x28*/ v_98 1 - /*MARK:0x29*/ - v_96 <=
+	if v_106 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 240 + 960 \ 0 = v_84 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 720 > &
+	v_105 = 17
+	v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "3U-17"
+	else
+	v_105 = 1
+	v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "3U-1"
+	else
+	if v_106 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 240 + 960 \ 0 = v_84 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 480 > &
+	v_105 = 39
+	v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "3Uw_39"
+	else
+	v_105 = 3
+	v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "3Uw"
+	if v_78 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 = v_87 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 = & v_86 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 2 >= & v_84 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 480 < v_104 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 0 = & & v_84 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 240 >= &
+	if v_85 /*MARK:0x28*/ v_98 /*MARK:0x29*/ v_85 /*MARK:0x28*/ v_98 1 - /*MARK:0x29*/ - v_96 <
+	v_105 = 12
+	v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "3U8"
+	else
+	v_105 = 6
+	v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "3U8_Uw"
+	loop
+*L061
+	return
+*L043
+	repeat *L062 v_79
+	v_98 = cnt
+	if v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "" !=
+	v_12 = v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	continue *L062
+	if v_82 /*MARK:0x28*/ cnt /*MARK:0x29*/ "[#PREV]" =
+	continue *L062
+	if v_89 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	continue *L062
+	if cnt v_79 1 - <
+	if v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ 9 = v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 <= & instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/, 0, "D" /*MARK:0x29*/ -1 != &
+	v_105 = 13
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "fix_9->13"
+	if cnt 0 > cnt v_79 1 - < &
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ < v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 <= & v_95 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 14 = v_95 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 7 = | v_95 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 10 = | &
+	v_105 = 19
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "fix_14->19"
+	v_121 = 0
+	loop
+*L062
+	return
+*L044
+	repeat *L063 v_79
+	v_98 = cnt
+	if v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "" !=
+	v_12 = v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	continue *L063
+	if v_82 /*MARK:0x28*/ cnt /*MARK:0x29*/ "[#PREV]" =
+	continue *L063
+	if v_89 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	continue *L063
+	if instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "D" /*MARK:0x29*/ -1 != v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ 2 = | instr /*MARK:0x28*/ v_91 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "," /*MARK:0x29*/ -1 = &
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 3 >=
+	split v_90 /*MARK:0x28*/ cnt /*MARK:0x29*/, ";", v_123, v_124
+	v_125 = v_91 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_123 = int /*MARK:0x28*/ v_123 /*MARK:0x29*/
+	v_123 = abs /*MARK:0x28*/ v_123 /*MARK:0x29*/
+	v_125 = int /*MARK:0x28*/ v_125 /*MARK:0x29*/
+	v_126 = v_123 v_125 -
+	v_127 = v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ - 2 -
+	if v_127 5 >
+	v_127 = 5
+	v_128 = v_126 v_127 * 5 /
+	v_129 = int /*MARK:0x28*/ v_91 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ v_128 +
+	v_91 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "" v_129 +
+	loop
+*L063
+	return
+*L040
+	v_141 = 4
+	v_142 = 4
+	if v_51 0 =
+	goto *L064
+	repeat *L065 v_79
+	v_98 = cnt
+	if v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "" !=
+	v_12 = v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	v_143 = v_143 v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ +
+	if v_82 /*MARK:0x28*/ cnt /*MARK:0x29*/ "[#NEXT]" =
+	continue *L065
+	if v_82 /*MARK:0x28*/ cnt /*MARK:0x29*/ "[#PREV]" =
+	continue *L065
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	v_144 = 1
+	continue *L065
+	if v_89 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	continue *L065
+	v_145 = v_145 1 +
+	if cnt 0 >
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 + 1920 \ 0 = v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_49 >= & v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ < & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | & v_146 0 = & v_144 0 = &
+	v_105 = 21
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "high_Bd_U_21"
+	if cnt 0 >
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 + 1920 \ 0 = v_147 v_49 v_142 + >= & v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ > & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | & v_146 0 = & v_144 0 = &
+	v_105 = 22
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "high_Bd_D_22"
+	if v_147 v_49 v_142 + >= v_86 /*MARK:0x28*/ cnt /*MARK:0x29*/ -2 = & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | & v_146 0 = & v_144 0 = &
+	if v_148 0 =
+	v_105 = 22
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "high_3D_22"
+	else
+	if cnt v_79 1 - <
+	if instr /*MARK:0x28*/ v_94 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/, 0, "D" /*MARK:0x29*/ -1 != v_95 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 2 = | v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 500 <= &
+	v_105 = 45
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "high_3D_720_45"
+	else
+	v_105 = 33
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "high_3D_720_33"
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_49 >= v_86 /*MARK:0x28*/ cnt /*MARK:0x29*/ 2 = & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | & v_146 0 = & v_144 0 = &
+	v_105 = 21
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "high_3U_21"
+	if cnt 0 >
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_49 >= v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 >= v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | & v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ - v_141 1 - > & v_146 0 = & v_144 0 = &
+	v_105 = 21
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "high_high_21"
+	if v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ 17 = v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = | v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ 3 = | v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ 17 = | v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1920 \ 0 = & v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_50 <= & v_146 0 = & v_144 0 = &
+	v_105 = 23
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "low_Bh_23"
+	if cnt 0 > cnt v_79 1 - < &
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ = v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 = & v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 960 \ 0 = & v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_49 >= & v_146 0 = & v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_147 = & v_104 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 0 = & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 200 >= & v_89 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 0 = &
+	v_105 = 26
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "flat_26"
+	if cnt 0 >
+	if v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 = v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_50 <= & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 360 <= & v_143 720 >= v_145 1 = | &
+	v_105 = 27
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "low_240_27"
+	if cnt 0 >
+	if v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 = v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_50 <= & v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 360 > & v_143 720 >= v_145 1 = | &
+	v_105 = 28
+	v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "low_480_28"
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 < v_147 v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ != v_144 1 = | &
+	v_146 = 1
+	else
+	v_146 = 0
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 900 <
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 600 >=
+	v_148 = 1
+	else
+	v_148 = 0
+	v_147 = v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_144 = 0
+	v_143 = 0
+	loop
+*L065
+	repeat *L066 v_79
+	v_98 = v_79 cnt - 1 -
+	if v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "" !=
+	v_12 = v_31 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	if v_82 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "[#NEXT]" =
+	continue *L066
+	if v_82 /*MARK:0x28*/ v_98 /*MARK:0x29*/ "[#PREV]" =
+	continue *L066
+	if v_83 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 1 =
+	continue *L066
+	if v_149 1 = v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 21 = & v_84 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 500 <= &
+	v_105 = 24
+	v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "jump_fix_24"
+	if v_149 1 = v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 22 = & v_84 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 500 <= &
+	v_105 = 25
+	v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = v_105
+	gosub *L053
+	v_94 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "jump_fix_25"
+	if v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 2 = v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 9 = | v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 13 = | v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ 20 = |
+	v_149 = 1
+	else
+	v_149 = 0
+	loop
+*L064
+*L066
+	return
+*L053
+	v_150 = v_98
+	if v_13 v_40 /*MARK:0x28*/ v_98 /*MARK:0x29*/ !=
+	v_12 = v_40 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	gosub *L067
+	if v_151 /*MARK:0x28*/ v_105 /*MARK:0x29*/ "a" != v_151 /*MARK:0x28*/ v_105 /*MARK:0x29*/ "R" != &
+	gosub *L068
+	v_90 /*MARK:0x28*/ v_150 /*MARK:0x29*/ = v_152 /*MARK:0x28*/ v_105 /*MARK:0x29*/
+	v_91 /*MARK:0x28*/ v_150 /*MARK:0x29*/ = v_153 /*MARK:0x28*/ v_105 /*MARK:0x29*/
+	v_92 /*MARK:0x28*/ v_150 /*MARK:0x29*/ = v_154 /*MARK:0x28*/ v_105 /*MARK:0x29*/
+	v_93 /*MARK:0x28*/ v_150 /*MARK:0x29*/ = v_155 /*MARK:0x28*/ v_105 /*MARK:0x29*/
+	v_24 /*MARK:0x28*/ v_150 /*MARK:0x29*/ = v_156 /*MARK:0x28*/ v_105 /*MARK:0x29*/
+	v_154 /*MARK:0x28*/ v_105 /*MARK:0x29*/ = v_157 /*MARK:0x28*/ v_105 /*MARK:0x29*/
+	v_13 = v_40 /*MARK:0x28*/ v_150 /*MARK:0x29*/
+	return
+*L068
+	v_158 = 0.0
+	split v_157 /*MARK:0x28*/ v_105 /*MARK:0x29*/, ",", v_159
+	v_160 = stat
+	v_161 = int /*MARK:0x28*/ v_151 /*MARK:0x28*/ v_105 /*MARK:0x29*/ /*MARK:0x29*/
+	repeat *L069 v_161
+	v_158 = double /*MARK:0x28*/ v_159 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ double /*MARK:0x28*/ v_162 /*MARK:0x28*/ v_98 /*MARK:0x29*/ /*MARK:0x29*/ 10 * +
+	v_159 /*MARK:0x28*/ cnt /*MARK:0x29*/ = str /*MARK:0x28*/ v_158 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_159 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "." /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_159 /*MARK:0x28*/ cnt /*MARK:0x29*/, strlen /*MARK:0x28*/ v_159 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ 1 -, "0" /*MARK:0x29*/ -1 != &
+	v_159 /*MARK:0x28*/ cnt /*MARK:0x29*/ = strtrim /*MARK:0x28*/ v_159 /*MARK:0x28*/ cnt /*MARK:0x29*/ , 2 , 48 /*MARK:0x29*/
+	loop
+*L069
+	v_154 /*MARK:0x28*/ v_105 /*MARK:0x29*/ = ""
+	repeat *L070 v_160
+	v_154 /*MARK:0x28*/ v_105 /*MARK:0x29*/ = "" v_154 /*MARK:0x28*/ v_105 /*MARK:0x29*/ + v_159 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "," +
+	loop
+*L070
+	v_154 /*MARK:0x28*/ v_105 /*MARK:0x29*/ = strmid /*MARK:0x28*/ v_154 /*MARK:0x28*/ v_105 /*MARK:0x29*/ , 0 , strlen /*MARK:0x28*/ v_154 /*MARK:0x28*/ v_105 /*MARK:0x29*/ /*MARK:0x29*/ 1 - /*MARK:0x29*/
+	return
+*L026
+	dim v_116, v_9
+	dim v_136, v_9
+	dim v_163, v_9
+	sdim v_164, (, v_9
+	sdim v_165, (, v_9
+	sdim v_166, (, v_9
+	if v_54 1 =
+	repeat *L071 v_9
+	v_80 = cnt
+	if v_14 /*MARK:0x28*/ cnt /*MARK:0x29*/ "[#PREV]" =
+	continue *L071
+	if v_35 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	continue *L071
+	if instr /*MARK:0x28*/ v_16 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, " R" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_16 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "息" /*MARK:0x29*/ -1 != |
+	continue *L071
+	if instr /*MARK:0x28*/ v_16 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, " " /*MARK:0x29*/ -1 !=
+	split v_16 /*MARK:0x28*/ cnt /*MARK:0x29*/, " ", v_165 /*MARK:0x28*/ v_80 /*MARK:0x29*/, v_166 /*MARK:0x28*/ v_80 /*MARK:0x29*/
+	if v_165 /*MARK:0x28*/ cnt /*MARK:0x29*/ "-" =
+	v_164 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "cv"
+	else
+	if peek /*MARK:0x28*/ v_166 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0 /*MARK:0x29*/ 65 >= peek /*MARK:0x28*/ v_166 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0 /*MARK:0x29*/ 90 <= & peek /*MARK:0x28*/ v_166 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0 /*MARK:0x29*/ 97 >= peek /*MARK:0x28*/ v_166 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0 /*MARK:0x29*/ 122 <= & | peek /*MARK:0x28*/ v_166 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0 /*MARK:0x29*/ 48 >= peek /*MARK:0x28*/ v_166 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0 /*MARK:0x29*/ 57 <= & |
+	v_164 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "vc"
+	else
+	v_164 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "cv"
+	else
+	v_164 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "cv"
+	loop
+*L071
+	repeat *L072 v_9
+	v_80 = cnt
+	if v_14 /*MARK:0x28*/ cnt /*MARK:0x29*/ "[#PREV]" =
+	continue *L072
+	if v_35 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	continue *L072
+	if cnt 1 + v_9 <
+	if v_164 /*MARK:0x28*/ cnt /*MARK:0x29*/ "cv" = v_164 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ "vc" = &
+	v_116 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_37 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_37 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ +
+	v_136 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ = v_116 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	loop
+*L072
+	return
+*L073
+	v_167 = strlen /*MARK:0x28*/ v_157 /*MARK:0x28*/ v_168 /*MARK:0x29*/ /*MARK:0x29*/
+	repeat *L074 strlen /*MARK:0x28*/ v_157 /*MARK:0x28*/ v_168 /*MARK:0x29*/ /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_157 /*MARK:0x28*/ v_168 /*MARK:0x29*/, v_167 cnt - 1 -, "," /*MARK:0x29*/ -1 =
+	notesave v_157 /*MARK:0x28*/ v_168 /*MARK:0x29*/, strlen /*MARK:0x28*/ v_157 /*MARK:0x28*/ v_168 /*MARK:0x29*/ /*MARK:0x29*/ 1 -, 0
+	else
+	break *L074
+	loop
+*L074
+	return
+*L033
+	v_11 = ""
+	repeat *L075 v_9
+	if v_14 /*MARK:0x28*/ cnt /*MARK:0x29*/ "[#PREV]" =
+	v_11 + "[#PREV]" "\n" +
+	continue *L075
+	if v_14 /*MARK:0x28*/ cnt /*MARK:0x29*/ "[#NEXT]" =
+	v_11 + "[#NEXT]" "\n" +
+	continue *L075
+	v_11 + "[#DELETE]\n[#INSERT]\n"
+	v_11 + "Lyric=" v_16 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	v_11 + "Length=" v_15 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	v_11 + "NoteNum=" v_17 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	v_11 + "PreUtterance=" v_18 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	if v_19 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" !=
+	v_11 + "VoiceOverlap=" v_19 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	if v_20 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" !=
+	v_11 + "Intensity=" v_20 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	if v_22 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" !=
+	v_11 + "Moduration=" v_22 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	if v_21 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" !=
+	v_11 + "Modulation=" v_21 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	if v_29 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" !=
+	v_11 + "StartPoint=" v_29 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	if v_30 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" !=
+	v_11 + "Envelope=" v_30 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	if v_31 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" !=
+	v_11 + "Tempo=" v_31 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	if v_26 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" !=
+	v_11 + "Velocity=" v_26 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	if v_32 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" !=
+	v_11 + "Label=" v_32 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	if v_25 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" !=
+	v_11 + "Flags=" v_25 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	if v_169 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" != v_169 /*MARK:0x28*/ cnt /*MARK:0x29*/ " " != &
+	v_11 + "PBS=" v_169 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	if v_170 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" != v_170 /*MARK:0x28*/ cnt /*MARK:0x29*/ " " != &
+	v_11 + "PBW=" v_170 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	if v_171 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" != v_171 /*MARK:0x28*/ cnt /*MARK:0x29*/ " " != &
+	v_11 + "PBY=" v_171 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	if v_172 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" != v_172 /*MARK:0x28*/ cnt /*MARK:0x29*/ " " != &
+	v_11 + "PBM=" v_172 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	if v_173 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" != v_173 /*MARK:0x28*/ cnt /*MARK:0x29*/ " " != &
+	v_11 + "VBR=" v_173 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "\n" +
+	loop
+*L075
+	gosub *L076
+	sortstr v_174
+	notesave "AutoPitchwriter"
+	sortstr v_11
+	notesave v_4
+	if v_53 1 = v_73 1 = |
+*L077
+	newmod
+	goto *L077
+	stop
+	return
+*L046
+	repeat *L078 v_79
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 10 \ 0 =
+	v_175 + 1
+	else
+	v_176 + 1
+	loop
+*L078
+	v_177 = v_175 v_176 +
+	v_178 = v_176 100 * v_177 /
+	if v_178 40 >
+	dialog "このust、なんかずれてない？\nThis ust seems to be slipped out of beat a bit maybe?"
+	return
+*L017
+	v_97 = 1
+	gosub *L020
+	return
+*L032
+	repeat *L079 v_79
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	continue *L079
+	v_98 = cnt
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 =
+	if cnt 1 + v_79 1 - <=
+	if v_84 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 240 =
+	v_98 = v_98 1 -
+	gosub *L080
+	if cnt 1 + v_79 1 - <=
+	if v_179 1 = v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ = &
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 \ 0 =
+	v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_47 +
+	v_180 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "" v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ +
+	v_84 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ = v_84 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ v_47 -
+	v_180 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ = "" v_84 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ +
+	else
+	if cnt 2 + v_79 1 - <= cnt 0 > &
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 - 1 = v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ != | v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 2 + /*MARK:0x29*/ != v_83 /*MARK:0x28*/ cnt 2 + /*MARK:0x29*/ 1 = | &
+	v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_47 +
+	v_180 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "" v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ +
+	v_84 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ = v_84 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ v_47 -
+	v_180 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ = "" v_84 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ +
+	loop
+*L079
+	return
+*L080
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ v_98 2 + /*MARK:0x29*/, 0, "ぇ" /*MARK:0x29*/ -1 = instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ v_98 2 + /*MARK:0x29*/, 0, "ぁ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ v_98 2 + /*MARK:0x29*/, 0, "ぃ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ v_98 2 + /*MARK:0x29*/, 0, "ぅ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ v_98 2 + /*MARK:0x29*/, 0, "ぉ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ v_98 2 + /*MARK:0x29*/, 0, "い" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ v_98 2 + /*MARK:0x29*/, 0, "う" /*MARK:0x29*/ -1 != | instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ v_98 2 + /*MARK:0x29*/, 0, "え" /*MARK:0x29*/ -1 != | instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ v_98 2 + /*MARK:0x29*/, 0, "お" /*MARK:0x29*/ -1 != | instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ v_98 2 + /*MARK:0x29*/, 0, "ん" /*MARK:0x29*/ -1 != | &
+	v_179 = 1
+	else
+	v_179 = 0
+	return
+*L034
+	dim v_104, v_79
+	repeat *L081 v_79
+	if cnt 0 >
+	if v_85 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ != v_83 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 = |
+	if cnt 1 + v_79 1 - <
+	if v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_85 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ = v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_84 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ + 480 = & v_84 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 160 <= &
+	v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ = 1
+	if cnt v_79 1 - <
+	v_104 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ = 2
+	loop
+*L081
+	repeat *L082 v_79
+	v_98 = cnt
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 480 \ 0 =
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ 240 >
+	if cnt v_79 2 - <=
+	if v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_84 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ + 480 =
+	v_98 = v_98 1 -
+	gosub *L080
+	if v_179 1 =
+	v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ = 1
+	if cnt v_79 1 - <
+	v_104 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ = 2
+	loop
+*L082
+	return
+*L047
+	dim v_181, 12
+	dim v_182, 12
+	if v_57 0 =
+	repeat *L083 v_79
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	continue *L083
+	if v_89 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	continue *L083
+	v_183 = v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ 12 \
+	v_181 /*MARK:0x28*/ v_183 /*MARK:0x29*/ = 1
+	loop
+*L083
+	repeat *L084 12
+	v_98 = cnt
+	if cnt 11 >=
+	v_98 = cnt 12 -
+	if v_181 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_181 /*MARK:0x28*/ v_98 1 + /*MARK:0x29*/ = v_181 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = &
+	v_182 /*MARK:0x28*/ v_98 1 + /*MARK:0x29*/ = 1
+	v_184 = cnt 1 +
+	loop
+*L084
+	else
+	if v_60 1 =
+	v_181 /*MARK:0x28*/ 0 /*MARK:0x29*/ = 1
+	if v_61 1 =
+	v_181 /*MARK:0x28*/ 1 /*MARK:0x29*/ = 1
+	if v_62 1 =
+	v_181 /*MARK:0x28*/ 2 /*MARK:0x29*/ = 1
+	if v_63 1 =
+	v_181 /*MARK:0x28*/ 3 /*MARK:0x29*/ = 1
+	if v_64 1 =
+	v_181 /*MARK:0x28*/ 4 /*MARK:0x29*/ = 1
+	if v_65 1 =
+	v_181 /*MARK:0x28*/ 5 /*MARK:0x29*/ = 1
+	if v_66 1 =
+	v_181 /*MARK:0x28*/ 6 /*MARK:0x29*/ = 1
+	if v_67 1 =
+	v_181 /*MARK:0x28*/ 7 /*MARK:0x29*/ = 1
+	if v_68 1 =
+	v_181 /*MARK:0x28*/ 8 /*MARK:0x29*/ = 1
+	if v_69 1 =
+	v_181 /*MARK:0x28*/ 9 /*MARK:0x29*/ = 1
+	if v_70 1 =
+	v_181 /*MARK:0x28*/ 10 /*MARK:0x29*/ = 1
+	if v_71 1 =
+	v_181 /*MARK:0x28*/ 11 /*MARK:0x29*/ = 1
+	repeat *L085 12
+	v_98 = cnt
+	if cnt 11 >=
+	v_98 = cnt 12 -
+	if v_181 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_181 /*MARK:0x28*/ v_98 1 + /*MARK:0x29*/ = v_181 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = &
+	v_182 /*MARK:0x28*/ v_98 1 + /*MARK:0x29*/ = 1
+	v_184 = cnt 1 +
+	loop
+*L085
+	repeat *L086 v_79
+	v_98 = cnt
+	if v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 =
+	continue *L086
+	if v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 =
+	continue *L086
+	if v_185 /*MARK:0x28*/ v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ "a" = v_185 /*MARK:0x28*/ v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ "" = |
+	continue *L086
+	if v_182 /*MARK:0x28*/ v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ 12 \ /*MARK:0x29*/ 1 !=
+	continue *L086
+	split v_92 /*MARK:0x28*/ cnt /*MARK:0x29*/, ",", v_186
+	v_187 = stat
+	repeat *L087 v_187 1 -
+	if cnt int /*MARK:0x28*/ v_185 /*MARK:0x28*/ v_95 /*MARK:0x28*/ v_98 /*MARK:0x29*/ /*MARK:0x29*/ /*MARK:0x29*/ 1 - <
+	continue *L087
+	v_188 = double /*MARK:0x28*/ v_186 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ 10 +
+	v_189 = "" v_188 +
+	if instr /*MARK:0x28*/ v_189, 0, "." /*MARK:0x29*/ -1 !=
+	repeat *L088 strlen /*MARK:0x28*/ v_189 /*MARK:0x29*/
+	v_189 = strtrim /*MARK:0x28*/ v_189 , 2 , 48 /*MARK:0x29*/
+	loop
+*L088
+	v_186 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_189
+	loop
+*L087
+	v_92 /*MARK:0x28*/ cnt /*MARK:0x29*/ = ""
+	repeat *L089 v_187
+	v_92 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "" v_92 /*MARK:0x28*/ v_98 /*MARK:0x29*/ + v_186 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "," +
+	loop
+*L089
+	v_92 /*MARK:0x28*/ cnt /*MARK:0x29*/ = strtrim /*MARK:0x28*/ v_92 /*MARK:0x28*/ cnt /*MARK:0x29*/ , 2 , 44 /*MARK:0x29*/
+	loop
+*L086
+	return
+*L076
+	v_174 = ""
+	v_190 = "syllable=" v_44 + "\n" + "P_S=" + v_45 + "\n" + "P_L=" + v_46 + "\n" + "set_bar=" + v_39 + " \n" + "syll=" + v_47 + "\n" + "hz=" + v_48 + "\n" +
+	v_191 = "pitch_high=" v_192 + "\n" + "pitch_low=" + v_193 + "\n" + "highlow_check=" + v_51 + "\n" +
+	v_194 = "auto_scale=" v_52 + "\n" + "debug=" + v_53 + "\n" + "cvvc_on=" + v_54 + "\n" + "hand_scale=" + v_72 + "\n" +
+	v_195 = "combo_key=" v_57 + "\n" + "scale_1=" + v_60 + "\n" + "scale_2=" + v_61 + "\n" + "scale_3=" + v_62 + "\n" + "scale_4=" + v_63 + "\n" + "scale_5=" + v_64 + "\n" + "scale_6=" + v_65 + "\n" + "scale_7=" + v_66 + "\n" + "scale_8=" + v_67 + "\n" + "scale_9=" + v_68 + "\n" + "scale_10=" + v_69 + "\n" + "scale_11=" + v_70 + "\n" + "scale_12=" + v_71 + "\n" +
+	v_196 = "scales=" v_59 + "\n" + "debug2=" + v_73 + "\n" + "morevib=" + v_56 + "\n" +
+	v_174 = v_190 v_191 + v_194 + v_195 + v_196 +
+	return
+*L015
+	v_174 = ""
+	sortstr v_174
+	noteload "AutoPitchwriter"
+	split v_174, "\n", v_197
+	v_198 = stat
+	repeat *L090 v_198
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "syllable=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_44
+	v_44 = int /*MARK:0x28*/ v_44 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "P_S=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_45
+	v_45 = int /*MARK:0x28*/ v_45 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "P_L=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_46
+	v_46 = int /*MARK:0x28*/ v_46 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "set_bar=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_39
+	v_39 = int /*MARK:0x28*/ v_39 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "syll=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_47
+	v_47 = int /*MARK:0x28*/ v_47 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "hz=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_48
+	v_48 = double /*MARK:0x28*/ v_48 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "pitch_high=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_49
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "pitch_low=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_50
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "highlow_check=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_51
+	v_51 = int /*MARK:0x28*/ v_51 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "auto_scale=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_52
+	v_52 = int /*MARK:0x28*/ v_52 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "debug=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_53
+	v_53 = int /*MARK:0x28*/ v_53 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "debug2=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_73
+	v_73 = int /*MARK:0x28*/ v_73 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "cvvc_on=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_54
+	v_54 = int /*MARK:0x28*/ v_54 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "hand_scale=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_72
+	v_72 = int /*MARK:0x28*/ v_72 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "morevib=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_56
+	v_56 = int /*MARK:0x28*/ v_56 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "combo_key=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_57
+	v_57 = int /*MARK:0x28*/ v_57 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "scale_1=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_60
+	v_60 = int /*MARK:0x28*/ v_60 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "scale_2=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_61
+	v_61 = int /*MARK:0x28*/ v_61 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "scale_3=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_62
+	v_62 = int /*MARK:0x28*/ v_62 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "scale_4=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_63
+	v_63 = int /*MARK:0x28*/ v_63 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "scale_5=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_64
+	v_64 = int /*MARK:0x28*/ v_64 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "scale_6=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_65
+	v_65 = int /*MARK:0x28*/ v_65 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "scale_7=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_66
+	v_66 = int /*MARK:0x28*/ v_66 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "scale_8=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_67
+	v_67 = int /*MARK:0x28*/ v_67 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "scale_9=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_68
+	v_68 = int /*MARK:0x28*/ v_68 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "scale_10=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_69
+	v_69 = int /*MARK:0x28*/ v_69 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "scale_11=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_70
+	v_70 = int /*MARK:0x28*/ v_70 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "scale_12=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_71
+	v_71 = int /*MARK:0x28*/ v_71 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "scales=" /*MARK:0x29*/ 0 =
+	split v_197 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_59
+	v_59 = int /*MARK:0x28*/ v_59 /*MARK:0x29*/
+	loop
+*L090
+	return
+*L021
+	v_44 = 0
+	v_45 = -25
+	v_46 = 50
+	v_39 = 0
+	v_47 = 120
+	v_48 = 1.0
+	v_49 = "C5"
+	v_50 = "C4"
+	v_51 = 0
+	v_52 = 0
+	v_53 = 0
+	v_73 = 0
+	v_54 = 0
+	v_72 = 0
+	v_57 = 0
+	v_60 = 0
+	v_61 = 0
+	v_62 = 0
+	v_63 = 0
+	v_64 = 0
+	v_65 = 0
+	v_66 = 0
+	v_67 = 0
+	v_68 = 0
+	v_69 = 0
+	v_70 = 0
+	v_71 = 0
+	v_59 = 1
+	v_56 = 0
+	goto *L016
+	return
+*L031
+	v_192 = v_49
+	v_193 = v_50
+	if int /*MARK:0x28*/ v_49 /*MARK:0x29*/ 20 >
+	v_49 = int /*MARK:0x28*/ v_49 /*MARK:0x29*/
+	else
+	if instr /*MARK:0x28*/ v_49, 1, "1" /*MARK:0x29*/ -1 !=
+	v_199 = 24
+	if instr /*MARK:0x28*/ v_49, 1, "2" /*MARK:0x29*/ -1 !=
+	v_199 = 36
+	if instr /*MARK:0x28*/ v_49, 1, "3" /*MARK:0x29*/ -1 !=
+	v_199 = 48
+	if instr /*MARK:0x28*/ v_49, 1, "4" /*MARK:0x29*/ -1 !=
+	v_199 = 60
+	if instr /*MARK:0x28*/ v_49, 1, "5" /*MARK:0x29*/ -1 !=
+	v_199 = 72
+	if instr /*MARK:0x28*/ v_49, 1, "6" /*MARK:0x29*/ -1 !=
+	v_199 = 84
+	if instr /*MARK:0x28*/ v_49, 1, "7" /*MARK:0x29*/ -1 !=
+	v_199 = 96
+	if instr /*MARK:0x28*/ v_49, 1, "b" /*MARK:0x29*/ -1 !=
+	v_199 = v_199 1 -
+	if instr /*MARK:0x28*/ v_49, 1, "♭" /*MARK:0x29*/ -1 !=
+	v_199 = v_199 1 -
+	if instr /*MARK:0x28*/ v_49, 1, "#" /*MARK:0x29*/ -1 !=
+	v_199 = v_199 1 +
+	if instr /*MARK:0x28*/ v_49, 1, "＃" /*MARK:0x29*/ -1 !=
+	v_199 = v_199 1 +
+	if instr /*MARK:0x28*/ v_49, 1, "♯" /*MARK:0x29*/ -1 !=
+	v_199 = v_199 1 +
+	if instr /*MARK:0x28*/ v_49, 0, "C" /*MARK:0x29*/ -1 !=
+	v_199 = v_199 0 +
+	if instr /*MARK:0x28*/ v_49, 0, "D" /*MARK:0x29*/ -1 !=
+	v_199 = v_199 2 +
+	if instr /*MARK:0x28*/ v_49, 0, "E" /*MARK:0x29*/ -1 !=
+	v_199 = v_199 4 +
+	if instr /*MARK:0x28*/ v_49, 0, "F" /*MARK:0x29*/ -1 !=
+	v_199 = v_199 5 +
+	if instr /*MARK:0x28*/ v_49, 0, "G" /*MARK:0x29*/ -1 !=
+	v_199 = v_199 7 +
+	if instr /*MARK:0x28*/ v_49, 0, "A" /*MARK:0x29*/ -1 !=
+	v_199 = v_199 9 +
+	if instr /*MARK:0x28*/ v_49, 0, "B" /*MARK:0x29*/ -1 !=
+	v_199 = v_199 11 +
+	v_49 = v_199
+	if int /*MARK:0x28*/ v_50 /*MARK:0x29*/ 20 >
+	v_50 = int /*MARK:0x28*/ v_50 /*MARK:0x29*/
+	else
+	if instr /*MARK:0x28*/ v_50, 1, "1" /*MARK:0x29*/ -1 !=
+	v_200 = 24
+	if instr /*MARK:0x28*/ v_50, 1, "2" /*MARK:0x29*/ -1 !=
+	v_200 = 36
+	if instr /*MARK:0x28*/ v_50, 1, "3" /*MARK:0x29*/ -1 !=
+	v_200 = 48
+	if instr /*MARK:0x28*/ v_50, 1, "4" /*MARK:0x29*/ -1 !=
+	v_200 = 60
+	if instr /*MARK:0x28*/ v_50, 1, "5" /*MARK:0x29*/ -1 !=
+	v_200 = 72
+	if instr /*MARK:0x28*/ v_50, 1, "6" /*MARK:0x29*/ -1 !=
+	v_200 = 84
+	if instr /*MARK:0x28*/ v_50, 1, "7" /*MARK:0x29*/ -1 !=
+	v_200 = 96
+	if instr /*MARK:0x28*/ v_50, 1, "b" /*MARK:0x29*/ -1 !=
+	v_200 = v_200 1 -
+	if instr /*MARK:0x28*/ v_50, 1, "♭" /*MARK:0x29*/ -1 !=
+	v_200 = v_200 1 -
+	if instr /*MARK:0x28*/ v_50, 1, "#" /*MARK:0x29*/ -1 !=
+	v_200 = v_200 1 +
+	if instr /*MARK:0x28*/ v_50, 1, "＃" /*MARK:0x29*/ -1 !=
+	v_200 = v_200 1 +
+	if instr /*MARK:0x28*/ v_50, 1, "♯" /*MARK:0x29*/ -1 !=
+	v_200 = v_200 1 +
+	if instr /*MARK:0x28*/ v_50, 0, "C" /*MARK:0x29*/ -1 !=
+	v_200 = v_200 0 +
+	if instr /*MARK:0x28*/ v_50, 0, "D" /*MARK:0x29*/ -1 !=
+	v_200 = v_200 2 +
+	if instr /*MARK:0x28*/ v_50, 0, "E" /*MARK:0x29*/ -1 !=
+	v_200 = v_200 4 +
+	if instr /*MARK:0x28*/ v_50, 0, "F" /*MARK:0x29*/ -1 !=
+	v_200 = v_200 5 +
+	if instr /*MARK:0x28*/ v_50, 0, "G" /*MARK:0x29*/ -1 !=
+	v_200 = v_200 7 +
+	if instr /*MARK:0x28*/ v_50, 0, "A" /*MARK:0x29*/ -1 !=
+	v_200 = v_200 9 +
+	if instr /*MARK:0x28*/ v_50, 0, "B" /*MARK:0x29*/ -1 !=
+	v_200 = v_200 11 +
+	v_50 = v_200
+	return
+*L027
+	v_79 = 0
+	repeat *L091 v_9
+	if v_136 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 >
+	continue *L091
+	v_79 = v_79 1 +
+	loop
+*L091
+	v_79 = v_79 1 -
+	sdim v_82, (, v_79
+	sdim v_99, (, v_79
+	sdim v_180, (, v_79
+	dim v_85, v_79
+	dim v_84, v_79
+	dim v_201, v_79
+	dim v_202, v_79
+	dim v_203, v_79
+	if v_204 1 = v_204 0 = |
+	v_205 = 0
+	repeat *L092 v_9
+	if v_136 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 >
+	continue *L092
+	if cnt 1 + v_9 1 - <
+	if v_116 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 > v_136 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ 0 > &
+	v_99 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = v_16 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_84 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = v_37 /*MARK:0x28*/ cnt /*MARK:0x29*/ v_37 /*MARK:0x28*/ cnt 1 + /*MARK:0x29*/ +
+	v_85 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = v_36 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_82 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = v_14 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_180 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = v_15 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_162 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = v_206 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_202 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = cnt
+	v_203 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = cnt 1 +
+	if v_116 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 =
+	v_99 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = v_16 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_84 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = v_37 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_85 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = v_36 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_82 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = v_14 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_180 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = v_15 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_162 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = v_206 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_202 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = cnt
+	v_203 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = -1
+	v_205 = v_205 1 +
+	loop
+*L092
+	v_207 = "あ,か,さ,た,な,は,ま,や,ら,わ,が,ざ,だ,ば,ぱ,きゃ,ぎゃ,しゃ,じゃ,ちゃ,つぁ,にゃ,ひゃ,びゃ,ぴゃ,ふぁ,みゃ,りゃ,ヴぁ,ヴァ"
+	split v_207, ",", v_208
+	v_209 = stat
+	v_210 = "い,き,し,ち,に,ひ,み,り,ぎ,じ,び,ぴ,つぃ,ふぃ,ヴぃ,ヴィ,うぃ,てぃ,でぃ,ずぃ"
+	split v_210, ",", v_211
+	v_212 = stat
+	v_213 = "う,く,す,つ,ぬ,ふ,む,ゆ,る,うぅ,ぅう,ぐ,ず,ぶ,ヴ,ヴュ,ヴゅ,ふゅ,きゅ,ぎゅ,しゅ,じゅ,ちゅ,にゅ,ひゅ,ぴゅ,びゅ,みゅ,りゅ"
+	split v_213, ",", v_214
+	v_215 = stat
+	v_216 = "え,け,せ,て,ね,へ,め,い,ぇ,れ,うぇ,げ,ぜ,で,べ,ぺ,きぇ,ぎぇ,しぇ,じぇ,にぇ,ひぇ,びぇ,ぴぇ,みぇ,りぇ,うぇ,ヴぇ,ヴェ"
+	split v_216, ",", v_217
+	v_218 = stat
+	v_219 = "お,こ,そ,と,の,ほ,も,よ,ろ,を,うぉ,ご,ぞ,ど,ぼ,ぽ,きょ,ぎょ,しょ,じょ,つぉ,ひょ,びょ,ぴょ,ヴぉ,ヴォ,ふぉ,みょ,りょ"
+	split v_219, ",", v_220
+	v_221 = stat
+	sdim v_222, (, v_79
+	repeat *L093 v_79
+	v_98 = cnt
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぁ" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ァ" /*MARK:0x29*/ -1 != | instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ゃ" /*MARK:0x29*/ -1 != | instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 2, "ャ" /*MARK:0x29*/ -1 != |
+	v_222 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "a"
+	continue *L093
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぃ" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ィ" /*MARK:0x29*/ -1 != |
+	v_222 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "i"
+	continue *L093
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぅ" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ゥ" /*MARK:0x29*/ -1 != | instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ゅ" /*MARK:0x29*/ -1 != | instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 2, "ュ" /*MARK:0x29*/ -1 != |
+	v_222 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "u"
+	continue *L093
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぇ" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ェ" /*MARK:0x29*/ -1 != |
+	v_222 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "e"
+	continue *L093
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぉ" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ォ" /*MARK:0x29*/ -1 != | instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ょ" /*MARK:0x29*/ -1 != | instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 2, "ょ" /*MARK:0x29*/ -1 != |
+	v_222 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "o"
+	continue *L093
+	repeat *L094 v_209
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ v_98 /*MARK:0x29*/, 0, v_208 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ -1 !=
+	v_222 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "a"
+	break *L094
+	loop
+*L094
+	repeat *L095 v_212
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ v_98 /*MARK:0x29*/, 0, v_211 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ -1 !=
+	v_222 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "i"
+	break *L095
+	loop
+*L095
+	repeat *L096 v_215
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ v_98 /*MARK:0x29*/, 0, v_214 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ -1 !=
+	v_222 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "u"
+	break *L096
+	loop
+*L096
+	repeat *L097 v_218
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ v_98 /*MARK:0x29*/, 0, v_217 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ -1 !=
+	v_222 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "e"
+	break *L097
+	loop
+*L097
+	repeat *L098 v_221
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ v_98 /*MARK:0x29*/, 0, v_220 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ -1 !=
+	v_222 /*MARK:0x28*/ v_98 /*MARK:0x29*/ = "o"
+	break *L098
+	loop
+*L098
+	loop
+*L093
+	repeat *L099 v_79
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "あ" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぃ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぅ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぇ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぉ" /*MARK:0x29*/ -1 = &
+	v_222 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "あ"
+	continue *L099
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "い" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぁ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぅ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぇ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぉ" /*MARK:0x29*/ -1 = &
+	v_222 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "い"
+	continue *L099
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "う" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぁ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぃ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぇ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぉ" /*MARK:0x29*/ -1 = &
+	v_222 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "う"
+	continue *L099
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "え" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぁ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぃ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぅ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぉ" /*MARK:0x29*/ -1 = &
+	v_222 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "え"
+	continue *L099
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "お" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぁ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぃ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぅ" /*MARK:0x29*/ -1 = & instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "ぇ" /*MARK:0x29*/ -1 = &
+	v_222 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "お"
+	continue *L099
+	loop
+*L099
+	dim v_223, v_79
+	repeat *L100 v_79
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "R" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "息" /*MARK:0x29*/ -1 != | instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "吸" /*MARK:0x29*/ -1 != |
+	continue *L100
+	if cnt 0 >
+	if v_222 /*MARK:0x28*/ cnt /*MARK:0x29*/ "あ" = v_222 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ "a" = &
+	v_223 /*MARK:0x28*/ cnt /*MARK:0x29*/ = 1
+	continue *L100
+	if cnt 0 >
+	if v_222 /*MARK:0x28*/ cnt /*MARK:0x29*/ "い" = v_222 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ "i" = &
+	v_223 /*MARK:0x28*/ cnt /*MARK:0x29*/ = 1
+	continue *L100
+	if cnt 0 >
+	if v_222 /*MARK:0x28*/ cnt /*MARK:0x29*/ "う" = v_222 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ "u" = &
+	v_223 /*MARK:0x28*/ cnt /*MARK:0x29*/ = 1
+	continue *L100
+	if cnt 0 >
+	if v_222 /*MARK:0x28*/ cnt /*MARK:0x29*/ "え" = v_222 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ "e" = &
+	v_223 /*MARK:0x28*/ cnt /*MARK:0x29*/ = 1
+	continue *L100
+	if cnt 0 >
+	if v_222 /*MARK:0x28*/ cnt /*MARK:0x29*/ "お" = v_222 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ "o" = &
+	v_223 /*MARK:0x28*/ cnt /*MARK:0x29*/ = 1
+	continue *L100
+	loop
+*L100
+	dim v_83, v_79
+	dim v_89, v_79
+	repeat *L101 v_79
+	if v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/ "R" = v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/ "r" = |
+	v_83 /*MARK:0x28*/ cnt /*MARK:0x29*/ = 1
+	if instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "R" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "息" /*MARK:0x29*/ -1 != | instr /*MARK:0x28*/ v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "吸" /*MARK:0x29*/ -1 != |
+	v_89 /*MARK:0x28*/ cnt /*MARK:0x29*/ = 1
+	loop
+*L101
+	dim v_106, v_79
+	v_106 /*MARK:0x28*/ 0 /*MARK:0x29*/ = v_39
+	repeat *L102 v_79
+	if v_82 /*MARK:0x28*/ cnt /*MARK:0x29*/ "[#PREV]" =
+	continue *L102
+	if cnt 0 =
+	continue *L102
+	if v_82 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ "[#PREV]" !=
+	v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_106 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ v_84 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ +
+	loop
+*L102
+	repeat *L103 v_79
+	if v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ 60 \
+	loop
+*L103
+	return
+*L049
+	sdim v_169, (, v_9
+	sdim v_170, (, v_9
+	sdim v_171, (, v_9
+	sdim v_172, (, v_9
+	sdim v_173, (, v_9
+	v_205 = 0
+	repeat *L104 v_79
+	v_169 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = v_90 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_170 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = v_91 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_171 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = v_92 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_172 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = v_93 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	v_173 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = v_24 /*MARK:0x28*/ cnt /*MARK:0x29*/
+	if v_203 /*MARK:0x28*/ cnt /*MARK:0x29*/ 0 >
+	v_205 = v_205 1 +
+	else
+	v_15 /*MARK:0x28*/ v_205 /*MARK:0x29*/ = "" v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ +
+	v_205 = v_205 1 +
+	loop
+*L104
+	repeat *L105 v_9
+	if instr /*MARK:0x28*/ v_16 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, " R" /*MARK:0x29*/ -1 != instr /*MARK:0x28*/ v_16 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "息" /*MARK:0x29*/ -1 != |
+	v_169 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "" v_45 +
+	v_170 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "" v_46 +
+	v_171 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "0"
+	v_172 /*MARK:0x28*/ cnt /*MARK:0x29*/ = " "
+	loop
+*L105
+	return
+*L048
+	screen 1, 1905, 1015, (, 0, 0
+	font "meiryo UI", 12, 0
+	repeat *L106 v_79
+	if cnt 0 >
+	if v_35 /*MARK:0x28*/ cnt /*MARK:0x29*/ 1 = v_35 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ 1 = &
+	continue *L106
+	v_224 = v_224 1 +
+	if v_224 0 =
+	pos 0, 0
+	else
+	if v_224 67 =
+	pos 150, 0
+	else
+	if v_224 134 =
+	pos 300, 0
+	else
+	if v_224 201 =
+	pos 450, 0
+	else
+	if v_224 268 =
+	pos 600, 0
+	else
+	if v_224 335 =
+	pos 750, 0
+	else
+	if v_224 402 =
+	pos 900, 0
+	else
+	if v_224 469 =
+	pos 1050, 0
+	else
+	if v_224 536 =
+	pos 1200, 0
+	else
+	if v_224 603 =
+	pos 1350, 0
+	else
+	if v_224 670 =
+	pos 1500, 0
+	else
+	if v_224 737 =
+	pos 1650, 0
+	else
+	if v_224 804 =
+	pos 1800, 0
+	else
+	if v_224 871 =
+	pos 1950, 0
+	else
+	if v_224 938 =
+	pos 2100, 0
+	else
+	if v_224 1005 =
+	pos 2250, 0
+	else
+	if v_224 1072 =
+	pos 2400, 0
+	else
+	if v_224 1139 =
+	pos 2550, 0
+	else
+	if v_224 1206 =
+	pos 2700, 0
+	if v_73 0 = v_53 1 = &
+	mes v_99 /*MARK:0x28*/ cnt /*MARK:0x29*/ "	Sy:" + v_104 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "	NN:" + v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "	2/:" + v_133 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "	pb:" + v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "	NF:" + v_78 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "	NL:" + v_77 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "	UDN:" + v_86 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "	UDS:" + v_87 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "	cvvc:" + v_164 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "	cv:" + "	NN:" + v_85 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "	TL:" + v_106 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "	LO:" + v_84 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "	RL:" + v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ + "	PBS:" + v_90 /*MARK:0x28*/ cnt /*MARK:0x29*/ +
+	else
+	if v_73 1 = v_53 0 = &
+	mes v_16 /*MARK:0x28*/ cnt /*MARK:0x29*/ " / " + v_95 /*MARK:0x28*/ cnt /*MARK:0x29*/ + ": " + v_94 /*MARK:0x28*/ cnt /*MARK:0x29*/ +
+	else
+	if v_73 1 = v_53 1 = &
+	mes v_16 /*MARK:0x28*/ cnt /*MARK:0x29*/ " / " + v_37 /*MARK:0x28*/ cnt /*MARK:0x29*/ + " / " + v_38 /*MARK:0x28*/ cnt /*MARK:0x29*/ + " / " + v_40 /*MARK:0x28*/ cnt /*MARK:0x29*/ +
+	loop
+*L106
+	return
+*L009
+	v_225 = v_225 1 +
+	sortstr v_226
+	noteload "pitch.ust"
+	split v_226, "\n", v_227
+	if instr /*MARK:0x28*/ v_226, 0, "[#VERSION]" /*MARK:0x29*/ 0 !=
+	v_226 = "[#VERSION]\nUST Version 1.20\n" v_226 +
+	split v_226, "\n[#SETTING]\n", v_228, v_229
+	split v_229, "\n[#", v_229, v_230
+	v_231 = stat
+	split v_229, "\n", v_232
+	repeat *L107 stat
+	if instr /*MARK:0x28*/ v_232 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "Tempo=" /*MARK:0x29*/ 0 =
+	split v_232 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_233
+	loop
+*L107
+	sdim v_234, (, v_231
+	sdim v_235, (, v_231
+	sdim v_236, (, v_231
+	sdim v_237, (, v_231
+	sdim v_238, (, v_231
+	sdim v_239, (, v_231
+	sdim v_240, (, v_231
+	repeat *L108 v_231
+	v_241 = cnt
+	split v_230 /*MARK:0x28*/ cnt /*MARK:0x29*/, "\n", v_242
+	repeat *L109 stat
+	if instr /*MARK:0x28*/ v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "Lyric=" /*MARK:0x29*/ 0 =
+	split v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_234 /*MARK:0x28*/ v_241 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "PBS=" /*MARK:0x29*/ 0 =
+	split v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_235 /*MARK:0x28*/ v_241 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "PBW=" /*MARK:0x29*/ 0 =
+	split v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_236 /*MARK:0x28*/ v_241 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "PBY=" /*MARK:0x29*/ 0 =
+	split v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_237 /*MARK:0x28*/ v_241 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "PBM=" /*MARK:0x29*/ 0 =
+	split v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_238 /*MARK:0x28*/ v_241 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "VBR=" /*MARK:0x29*/ 0 =
+	split v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_239 /*MARK:0x28*/ v_241 /*MARK:0x29*/
+	loop
+*L109
+	loop
+*L108
+	repeat *L110 v_231
+	v_98 = cnt
+	if v_235 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" !=
+	split v_235 /*MARK:0x28*/ cnt /*MARK:0x29*/, ";", v_243, v_244
+	v_243 = "" int /*MARK:0x28*/ v_243 /*MARK:0x29*/ v_233 * v_12 / +
+	v_235 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "" str /*MARK:0x28*/ v_243 /*MARK:0x29*/ + ";" + v_244 +
+	if v_236 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" !=
+	split v_236 /*MARK:0x28*/ cnt /*MARK:0x29*/, ",", v_245
+	repeat *L111 stat
+	v_246 = "" v_246 + int /*MARK:0x28*/ v_245 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ v_233 * v_12 / +
+	if cnt stat 1 - !=
+	v_246 = "" v_246 + "," +
+	loop
+*L111
+	v_236 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_246
+	v_246 = 0
+	loop
+*L110
+	sdim v_247, (, v_231
+	sdim v_152, (, v_231
+	sdim v_153, (, v_231
+	sdim v_157, (, v_231
+	sdim v_155, (, v_231
+	sdim v_156, (, v_231
+	sdim v_151, (, v_231
+	sdim v_185, (, v_231
+	sdim v_154, (, v_231
+	repeat *L112 v_231
+	v_98 = cnt
+	if cnt 0 =
+	continue *L112
+	if v_234 /*MARK:0x28*/ cnt /*MARK:0x29*/ "END" =
+	break *L112
+	repeat *L113 v_231
+	v_168 = cnt
+	if int /*MARK:0x28*/ v_234 /*MARK:0x28*/ v_98 /*MARK:0x29*/ /*MARK:0x29*/ cnt =
+	v_247 /*MARK:0x28*/ cnt /*MARK:0x29*/ = cnt
+	v_152 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_235 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	v_153 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_236 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	v_157 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_237 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	v_154 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_237 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	v_155 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_238 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	v_156 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_239 /*MARK:0x28*/ v_98 /*MARK:0x29*/
+	v_151 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_234 /*MARK:0x28*/ v_98 1 - /*MARK:0x29*/
+	v_185 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_234 /*MARK:0x28*/ v_98 1 + /*MARK:0x29*/
+	gosub *L073
+	loop
+*L113
+	loop
+*L112
+	dim v_206, v_9
+	repeat *L114 v_9
+	if cnt 0 >
+	v_206 /*MARK:0x28*/ cnt /*MARK:0x29*/ = int /*MARK:0x28*/ v_17 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ /*MARK:0x29*/ int /*MARK:0x28*/ v_17 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ -
+	loop
+*L114
+	repeat *L115 v_231
+	if strmid /*MARK:0x28*/ v_151 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, 2 /*MARK:0x29*/ "b," = strmid /*MARK:0x28*/ v_151 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, 2 /*MARK:0x29*/ "B," = |
+	v_151 /*MARK:0x28*/ cnt /*MARK:0x29*/ = strmid /*MARK:0x28*/ v_151 /*MARK:0x28*/ cnt /*MARK:0x29*/ , 2 , strlen /*MARK:0x28*/ v_151 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ 2 - /*MARK:0x29*/
+	loop
+*L115
+	repeat *L116 v_231
+	if strmid /*MARK:0x28*/ v_185 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, 2 /*MARK:0x29*/ "c," = strmid /*MARK:0x28*/ v_185 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, 2 /*MARK:0x29*/ "C," = |
+	v_185 /*MARK:0x28*/ cnt /*MARK:0x29*/ = strmid /*MARK:0x28*/ v_185 /*MARK:0x28*/ cnt /*MARK:0x29*/ , 2 , strlen /*MARK:0x28*/ v_185 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ 2 - /*MARK:0x29*/
+	loop
+*L116
+	return
+*L067
+	sdim v_234, (, v_231
+	sdim v_235, (, v_231
+	sdim v_236, (, v_231
+	sdim v_237, (, v_231
+	sdim v_238, (, v_231
+	sdim v_239, (, v_231
+	sdim v_240, (, v_231
+	repeat *L117 v_231
+	v_241 = cnt
+	split v_230 /*MARK:0x28*/ cnt /*MARK:0x29*/, "\n", v_242
+	repeat *L118 stat
+	if instr /*MARK:0x28*/ v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "Lyric=" /*MARK:0x29*/ 0 =
+	split v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_234 /*MARK:0x28*/ v_241 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "PBS=" /*MARK:0x29*/ 0 =
+	split v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_235 /*MARK:0x28*/ v_241 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "PBW=" /*MARK:0x29*/ 0 =
+	split v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_236 /*MARK:0x28*/ v_241 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "PBY=" /*MARK:0x29*/ 0 =
+	split v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_237 /*MARK:0x28*/ v_241 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "PBM=" /*MARK:0x29*/ 0 =
+	split v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_238 /*MARK:0x28*/ v_241 /*MARK:0x29*/
+	if instr /*MARK:0x28*/ v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, "VBR=" /*MARK:0x29*/ 0 =
+	split v_242 /*MARK:0x28*/ cnt /*MARK:0x29*/, "=", v_124, v_239 /*MARK:0x28*/ v_241 /*MARK:0x29*/
+	loop
+*L118
+	loop
+*L117
+	repeat *L119 v_231
+	v_248 = cnt
+	if v_235 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" !=
+	split v_235 /*MARK:0x28*/ cnt /*MARK:0x29*/, ";", v_243, v_244
+	v_243 = "" int /*MARK:0x28*/ v_243 /*MARK:0x29*/ v_233 * v_12 / +
+	v_235 /*MARK:0x28*/ cnt /*MARK:0x29*/ = "" str /*MARK:0x28*/ v_243 /*MARK:0x29*/ + ";" + v_244 +
+	if v_236 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" !=
+	split v_236 /*MARK:0x28*/ cnt /*MARK:0x29*/, ",", v_245
+	repeat *L120 stat
+	v_246 = "" v_246 + int /*MARK:0x28*/ v_245 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ v_233 * v_12 / +
+	if cnt stat 1 - !=
+	v_246 = "" v_246 + "," +
+	loop
+*L120
+	v_236 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_246
+	v_246 = 0
+	if v_239 /*MARK:0x28*/ cnt /*MARK:0x29*/ "" !=
+	split v_239 /*MARK:0x28*/ cnt /*MARK:0x29*/, ",", v_249
+	v_249 /*MARK:0x28*/ 1 /*MARK:0x29*/ = v_249 /*MARK:0x28*/ 1 /*MARK:0x29*/ v_233 * v_12 /
+	v_239 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_249 /*MARK:0x28*/ 0 /*MARK:0x29*/ "," + v_249 /*MARK:0x28*/ 1 /*MARK:0x29*/ + "," + v_249 /*MARK:0x28*/ 2 /*MARK:0x29*/ + "," + v_249 /*MARK:0x28*/ 3 /*MARK:0x29*/ + "," + v_249 /*MARK:0x28*/ 4 /*MARK:0x29*/ + "," + v_249 /*MARK:0x28*/ 5 /*MARK:0x29*/ + "," + v_249 /*MARK:0x28*/ 6 /*MARK:0x29*/ + "," + v_249 /*MARK:0x28*/ 7 /*MARK:0x29*/ + "," + v_249 /*MARK:0x28*/ 8 /*MARK:0x29*/ +
+	loop
+*L119
+	repeat *L121 v_231
+	v_248 = cnt
+	if cnt 0 =
+	continue *L121
+	if v_234 /*MARK:0x28*/ cnt /*MARK:0x29*/ "END" =
+	break *L121
+	repeat *L122 v_231
+	v_168 = cnt
+	if int /*MARK:0x28*/ v_234 /*MARK:0x28*/ v_248 /*MARK:0x29*/ /*MARK:0x29*/ cnt =
+	v_247 /*MARK:0x28*/ cnt /*MARK:0x29*/ = cnt
+	v_152 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_235 /*MARK:0x28*/ v_248 /*MARK:0x29*/
+	v_153 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_236 /*MARK:0x28*/ v_248 /*MARK:0x29*/
+	v_157 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_237 /*MARK:0x28*/ v_248 /*MARK:0x29*/
+	v_154 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_237 /*MARK:0x28*/ v_248 /*MARK:0x29*/
+	v_155 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_238 /*MARK:0x28*/ v_248 /*MARK:0x29*/
+	v_156 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_239 /*MARK:0x28*/ v_248 /*MARK:0x29*/
+	v_151 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_234 /*MARK:0x28*/ v_248 1 - /*MARK:0x29*/
+	v_185 /*MARK:0x28*/ cnt /*MARK:0x29*/ = v_234 /*MARK:0x28*/ v_248 1 + /*MARK:0x29*/
+	gosub *L073
+	loop
+*L122
+	loop
+*L121
+	dim v_206, v_9
+	repeat *L123 v_9
+	if cnt 0 >
+	v_206 /*MARK:0x28*/ cnt /*MARK:0x29*/ = int /*MARK:0x28*/ v_17 /*MARK:0x28*/ cnt 1 - /*MARK:0x29*/ /*MARK:0x29*/ int /*MARK:0x28*/ v_17 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ -
+	loop
+*L123
+	repeat *L124 v_231
+	if strmid /*MARK:0x28*/ v_151 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, 2 /*MARK:0x29*/ "b," = strmid /*MARK:0x28*/ v_151 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, 2 /*MARK:0x29*/ "B," = |
+	v_151 /*MARK:0x28*/ cnt /*MARK:0x29*/ = strmid /*MARK:0x28*/ v_151 /*MARK:0x28*/ cnt /*MARK:0x29*/ , 2 , strlen /*MARK:0x28*/ v_151 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ 2 - /*MARK:0x29*/
+	loop
+*L124
+	repeat *L125 v_231
+	if strmid /*MARK:0x28*/ v_185 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, 2 /*MARK:0x29*/ "c," = strmid /*MARK:0x28*/ v_185 /*MARK:0x28*/ cnt /*MARK:0x29*/, 0, 2 /*MARK:0x29*/ "C," = |
+	v_185 /*MARK:0x28*/ cnt /*MARK:0x29*/ = strmid /*MARK:0x28*/ v_185 /*MARK:0x28*/ cnt /*MARK:0x29*/ , 2 , strlen /*MARK:0x28*/ v_185 /*MARK:0x28*/ cnt /*MARK:0x29*/ /*MARK:0x29*/ 2 - /*MARK:0x29*/
+	loop
+*L125
+	return
+*L126
+	newmod
+	goto *L126

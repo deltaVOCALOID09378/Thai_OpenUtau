@@ -1,10 +1,10 @@
 // ============================================================================
-// Date         : 30/11/2569 (30/11/2026 A.D.)
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : ToolsAndPluginSafetyTest.cs
-// Version      : 1.0
-// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by DELTA SYNTH ]
+// Version      : 1.2
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by DELTA SYNTH ]
 // File Location: OpenUtau.Test/Classic/ToolsAndPluginSafetyTest.cs
-// Description  : Regression tests for ToolsManager helper-script exclusion, PluginLoader resilience, and ExeInstaller safety guards.
+// Description  : Regression tests for FileSystemSafety cloud-placeholder detection, atomic file writes, ToolsManager script exclusion, PluginLoader resilience, and ExeInstaller guards.
 // ============================================================================
 
 using System;
@@ -13,12 +13,42 @@ using System.Text;
 using Classic;
 using OpenUtau.Classic;
 using OpenUtau.Core;
+using OpenUtau.Core.Util;
 using Xunit;
 
 namespace OpenUtau.Test.Classic {
     public class ToolsAndPluginSafetyTest {
         public ToolsAndPluginSafetyTest() {
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        }
+
+        [Fact]
+        public void FileSystemSafety_DetectsCloudPlaceholdersAndValidatesLocalFiles() {
+            var hydratedAttr = FileAttributes.Archive;
+            var oneDriveDehydratedAttr = (FileAttributes)0x00401620; // RecallOnDataAccess | Offline | ReparsePoint | SparseFile | Archive
+            var recallOnOpenAttr = (FileAttributes)FileSystemSafety.FileAttributeRecallOnOpen;
+
+            Assert.False(FileSystemSafety.IsCloudPlaceholder(hydratedAttr));
+            Assert.True(FileSystemSafety.IsCloudPlaceholder(oneDriveDehydratedAttr));
+            Assert.True(FileSystemSafety.IsCloudPlaceholder(recallOnOpenAttr));
+            Assert.False(FileSystemSafety.IsReadableLocalFile(null));
+            Assert.False(FileSystemSafety.IsReadableLocalFile(string.Empty));
+
+            string tempDir = Path.Combine(Path.GetTempPath(), "OpenUtauFsSafety_" + Guid.NewGuid().ToString("N"));
+            string tempFile = Path.Combine(tempDir, "prefs.json");
+            try {
+                FileSystemSafety.AtomicWriteAllText(tempFile, "{\"ThemeName\":\"Dark\"}");
+                Assert.True(FileSystemSafety.IsReadableLocalFile(tempFile));
+                Assert.False(FileSystemSafety.IsReadableLocalFile(tempDir));
+                Assert.Equal("{\"ThemeName\":\"Dark\"}", File.ReadAllText(tempFile, Encoding.UTF8));
+
+                FileSystemSafety.AtomicWriteAllText(tempFile, "{\"ThemeName\":\"Light\"}");
+                Assert.Equal("{\"ThemeName\":\"Light\"}", File.ReadAllText(tempFile, Encoding.UTF8));
+            } finally {
+                if (Directory.Exists(tempDir)) {
+                    Directory.Delete(tempDir, recursive: true);
+                }
+            }
         }
 
         [Fact]

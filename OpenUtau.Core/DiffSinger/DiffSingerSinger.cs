@@ -1,10 +1,12 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 10 พฤศจิกายน พ.ศ. 2569 / 10 November 2026
+// 1. วัน/เดือน/ปี: 04 ธันวาคม พ.ศ. 2569 / 04 December 2026
 // 2. ชื่อไฟล์โค้ด: DiffSingerSinger.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 1.3
-// 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// 5. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Core/DiffSinger/DiffSingerSinger.cs
-// 6. รายละเอียดการแก้ไขงาน: เพิ่มการค้นหาและตรวจสอบเวอร์ชัน Vocoder ที่ติดตั้งในเครื่อง (เช่น pc_nsf_hifigan_44.1k_hop512_128bin_2025.02) อัตโนมัติก่อนแจ้งเตือนให้ดาวน์โหลด
+// 3. ลำดับเวอร์ชันของไฟล์: 1.4
+// 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// 5. ตำแหน่งที่จัดวางไฟล์: D:\Program Developing\Thai_OpenUtau\OpenUtau.Core\DiffSinger\DiffSingerSinger.cs
+// 6. รายละเอียดการแก้ไขงาน:
+//    - v1.3 (10/11/2026): เพิ่มการค้นหาและตรวจสอบเวอร์ชัน Vocoder ที่ติดตั้งในเครื่องอัตโนมัติก่อนแจ้งเตือนให้ดาวน์โหลด
+//    - v1.4 (04/12/2026): เปลี่ยน DiffSingerSinger เป็น public class และเปิด property/เมธอดเมตาเดตาแบบอ่านอย่างเดียว (Vocoder status, โมดูลย่อย, ภาษาที่รองรับ, Unvoiced phonemes) สำหรับแสดงผลในหน้าต่างคลังนักร้อง
 // ============================================================================
 
 using System;
@@ -21,7 +23,7 @@ using Serilog;
 using Microsoft.ML.OnnxRuntime;
 
 namespace OpenUtau.Core.DiffSinger {
-    class DiffSingerSinger : USinger {
+    public class DiffSingerSinger : USinger {
         public override string Id => voicebank.Id;
         public override string Name => voicebank.Name;
         public override Dictionary<string, string> LocalizedNames => voicebank.LocalizedNames;
@@ -57,6 +59,7 @@ namespace OpenUtau.Core.DiffSinger {
         Dictionary<string, int> phonemeTokens;
         public Dictionary<string, int> languageIds = new Dictionary<string, int>();
         internal HashSet<string> unvoicedPhonemes = new HashSet<string>(StringComparer.Ordinal);
+        public IReadOnlyCollection<string> UnvoicedPhonemes => unvoicedPhonemes;
         public DsConfig dsConfig;
         public ulong acousticHash;
         public InferenceSession acousticSession = null;
@@ -64,15 +67,19 @@ namespace OpenUtau.Core.DiffSinger {
         public DsPitch pitchPredictor = null;
         public DiffSingerSpeakerEmbedManager speakerEmbedManager = null;
         public DsVariance variancePredictor = null;
-        public bool HasPitchPredictor => File.Exists(Path.Join(Location, "dspitch", "dsconfig.yaml"));
-        public bool HasVariancePredictor => File.Exists(Path.Join(Location,"dsvariance", "dsconfig.yaml"));
+        public bool HasAcousticModel => !string.IsNullOrEmpty(Location) && !string.IsNullOrWhiteSpace(dsConfig?.acoustic) && File.Exists(Path.Combine(Location, dsConfig.acoustic));
+        public bool HasBuiltInVocoder => !string.IsNullOrEmpty(Location) && File.Exists(Path.Join(Location, "dsvocoder", "vocoder.yaml"));
+        public bool HasDurationModel => !string.IsNullOrEmpty(Location) && !string.IsNullOrWhiteSpace(dsConfig?.dur) && File.Exists(Path.Combine(Location, dsConfig.dur));
+        public bool HasLinguisticModel => !string.IsNullOrEmpty(Location) && !string.IsNullOrWhiteSpace(dsConfig?.linguistic) && File.Exists(Path.Combine(Location, dsConfig.linguistic));
+        public bool HasPitchPredictor => !string.IsNullOrEmpty(Location) && File.Exists(Path.Join(Location, "dspitch", "dsconfig.yaml"));
+        public bool HasVariancePredictor => !string.IsNullOrEmpty(Location) && File.Exists(Path.Join(Location, "dsvariance", "dsconfig.yaml"));
 
         private byte[] LoadAvatarDataLazy() {
             if (avatarLoaded) {
                 return avatarData;
             }
             avatarLoaded = true;
-            if (Avatar != null && File.Exists(Avatar)) {
+            if (Avatar != null && FileSystemSafety.IsReadableLocalFile(Avatar)) {
                 try {
                     avatarData = File.ReadAllBytes(Avatar);
                 } catch (Exception e) {
@@ -81,7 +88,7 @@ namespace OpenUtau.Core.DiffSinger {
                 }
             } else {
                 avatarData = null;
-                Log.Debug("Avatar not found for {Name}", Name);
+                Log.Debug("Avatar not found or is an unpinned cloud file for {Name}", Name);
             }
             return avatarData;
         }
@@ -183,7 +190,7 @@ namespace OpenUtau.Core.DiffSinger {
         }
 
         public override byte[] LoadPortrait() {
-            return string.IsNullOrEmpty(Portrait) || !File.Exists(Portrait)
+            return string.IsNullOrEmpty(Portrait) || !FileSystemSafety.IsReadableLocalFile(Portrait)
                 ? null
                 : File.ReadAllBytes(Portrait);
         }
@@ -235,6 +242,43 @@ namespace OpenUtau.Core.DiffSinger {
                 acousticSession = Onnx.getInferenceSession(acousticBytes, OnnxRunnerChoice.Default);
             }
             return acousticSession;
+        }
+
+        public bool IsVocoderAvailable(out string displayName) {
+            if (HasBuiltInVocoder) {
+                displayName = "Built-in (dsvocoder)";
+                return true;
+            }
+            string requested = dsConfig?.vocoder ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(requested)) {
+                string exactPath = Path.Combine(PathManager.Inst.DependencyPath, requested);
+                if (File.Exists(Path.Combine(exactPath, "vocoder.yaml"))) {
+                    displayName = requested;
+                    return true;
+                }
+            }
+            if (dsConfig != null) {
+                string? resolved = ResolveInstalledCompatibleVocoderPath(dsConfig);
+                if (!string.IsNullOrEmpty(resolved)) {
+                    string resolvedName = Path.GetFileName(resolved);
+                    displayName = string.IsNullOrWhiteSpace(requested)
+                        ? resolvedName
+                        : $"{resolvedName} (Fallback)";
+                    return true;
+                }
+            }
+            displayName = string.IsNullOrWhiteSpace(requested) ? "Not Configured" : $"{requested} (Missing)";
+            return false;
+        }
+
+        public IReadOnlyList<string> GetSupportedLanguages() {
+            if (detectedLanguages == null) {
+                detectedLanguages = DetectSupportedLanguages();
+            }
+            return detectedLanguages
+                .Where(l => !l.Equals("DIFFSINGER", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(l => l, StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
 
         public DsVocoder getVocoder() {

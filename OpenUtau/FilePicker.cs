@@ -10,6 +10,7 @@
 //                Manages file types, recent directory caching, and cross-platform file selection.
 // ============================================================================
 
+using System;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -103,11 +104,24 @@ namespace OpenUtau.App {
             return path;
         }
 
+        private static async Task<IStorageFolder?> TryGetStartLocationAsync(Window window, string? startLocation) {
+            if (string.IsNullOrWhiteSpace(startLocation) || window.StorageProvider == null) {
+                return null;
+            }
+            try {
+                var exists = await Task.Run(() => Directory.Exists(startLocation)).ConfigureAwait(true);
+                if (!exists) {
+                    return null;
+                }
+                return await window.StorageProvider.TryGetFolderFromPathAsync(startLocation);
+            } catch (Exception) {
+                return null;
+            }
+        }
+
         public async static Task<string?> OpenFile(
             Window window, string titleKey, string? startLocation, params FilePickerFileType[] types) {
-            var location = startLocation == null
-                ? null
-                : await window.StorageProvider.TryGetFolderFromPathAsync(startLocation);
+            var location = await TryGetStartLocationAsync(window, startLocation);
             var files = await window.StorageProvider.OpenFilePickerAsync(
                 new FilePickerOpenOptions() {
                     Title = ThemeManager.GetString(titleKey),
@@ -136,9 +150,7 @@ namespace OpenUtau.App {
 
         public async static Task<string[]?> OpenFiles(
             Window window, string titleKey, string? startLocation, params FilePickerFileType[] types) {
-            var location = startLocation == null
-                ? null
-                : await window.StorageProvider.TryGetFolderFromPathAsync(startLocation);
+            var location = await TryGetStartLocationAsync(window, startLocation);
             var files = await window.StorageProvider.OpenFilePickerAsync(
                 new FilePickerOpenOptions() {
                     Title = ThemeManager.GetString(titleKey),
@@ -162,9 +174,7 @@ namespace OpenUtau.App {
         }
 
         public async static Task<string?> OpenFolder(Window window, string titleKey, string? startLocation) {
-            var location = startLocation == null
-                ? null
-                : await window.StorageProvider.TryGetFolderFromPathAsync(startLocation);
+            var location = await TryGetStartLocationAsync(window, startLocation);
             var dirs = await window.StorageProvider.OpenFolderPickerAsync(
                 new FolderPickerOpenOptions {
                     Title = ThemeManager.GetString(titleKey),
@@ -196,9 +206,7 @@ namespace OpenUtau.App {
 
         public async static Task<string?> SaveFile
             (Window window, string titleKey, string? startLocation, string? filename, params FilePickerFileType[] types) {
-            var location = startLocation == null
-                ? null
-                : await window.StorageProvider.TryGetFolderFromPathAsync(startLocation);
+            var location = await TryGetStartLocationAsync(window, startLocation);
 
             var file = await window.StorageProvider.SaveFilePickerAsync(
                  new FilePickerSaveOptions {

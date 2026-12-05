@@ -18,6 +18,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using OpenUtau.Core.Ustx;
+using OpenUtau.Core.Util;
 using Serilog;
 using WanaKanaNet;
 
@@ -69,7 +70,7 @@ namespace OpenUtau.Classic {
                 return avatarData;
             }
             avatarLoaded = true;
-            if (Avatar != null && File.Exists(Avatar)) {
+            if (Avatar != null && FileSystemSafety.IsReadableLocalFile(Avatar)) {
                 try {
                     avatarData = File.ReadAllBytes(Avatar);
                 } catch (Exception e) {
@@ -78,7 +79,7 @@ namespace OpenUtau.Classic {
                 }
             } else {
                 avatarData = null;
-                Log.Debug("Avatar can't be found for {Name}", Name);
+                Log.Debug("Avatar can't be found or is an unpinned cloud file for {Name}", Name);
             }
             return avatarData;
         }
@@ -373,7 +374,7 @@ namespace OpenUtau.Classic {
         }
 
         public override byte[] LoadPortrait() {
-            return string.IsNullOrEmpty(Portrait) || !File.Exists(Portrait)
+            return string.IsNullOrEmpty(Portrait) || !FileSystemSafety.IsReadableLocalFile(Portrait)
                 ? null
                 : File.ReadAllBytes(Portrait);
         }

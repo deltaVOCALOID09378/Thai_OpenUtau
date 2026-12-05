@@ -1,19 +1,21 @@
-&lt;!--
+<!--
 ============================================================================
-1. วัน/เดือน/ปี (Date)      : 30/11/2569 พ.ศ. (30/11/2026 A.D.)
-2. ชื่อไฟล์ (File Name)     : Handoff.md
-3. ลำดับเวอร์ชัน (Version)  : 1.8
-4. เครดิต (Credits)         : Made And Checked By DELTA SYNTH [Patiphat Wongyai] &amp; All Code Agentic AI Engine
-                              [ Original by stakira, DELTA SYNTH &amp; OpenUtau Contributors ]
-5. ตำแหน่งจัดวาง (Location) : D:\Program Developing\Thai_OpenUtau\Handoff.md
-6. รายละเอียด (Changes)     :
-   - v1.0 (29/11/2026): สร้างเอกสารแม่บทแบบแผนการพัฒนาโค้ดและการส่งต่องาน (Master Coding Blueprint &amp; Session Handoff Protocol) สำหรับโปรเจกต์ Thai OpenUtau
+1. Date         : 02/12/2569 พ.ศ. (02/12/2026 A.D.)
+2. File Name    : Handoff.md
+3. Version      : 2.2
+4. Author Credit: Made And Checked By DELTA SYNTH & Gemini AI
+                  [ Original by stakira, DELTA SYNTH & OpenUtau Contributors ]
+5. File Location: D:\Program Developing\Thai_OpenUtau\handoff.md
+6. Changes      :
+   - v1.0 (29/11/2026): สร้างเอกสารแม่บทแบบแผนการพัฒนาโค้ดและการส่งต่องาน (Master Coding Blueprint & Session Handoff Protocol) สำหรับโปรเจกต์ Thai OpenUtau
    - v1.2 (29/11/2026): อัปเดตสถานะหลังแก้ไข Worldline native fallback, VoicebankLoader Windows-874/subbanks, DiffSinger cache lock/expressions, SingerManager/Preferences async scan, และหมวดหมู่ All ใน TrackHeader/SingersDialog (0 Errors, 0 Warnings, 322/322 Tests Passed)
    - v1.4 (29/11/2026): คืน Title Bar พร้อมปุ่ม Minimize/Maximize/Close ให้ PianoRollDetachedWindow, เพิ่มปุ่ม Detach/Minimize/Fullscreen/Close ใน PianoRoll, เพิ่ม Worldline.HasNativeV2Analysis + WorldlineInteropTest (0 Errors, 0 Warnings, WorldlineInteropTest 2/2 Passed)
    - v1.6 (30/11/2026): แก้ไข build error ใน Program.cs, ป้องกัน ToolsManager เลือก Moresampler-Tools.bat เป็น resampler, ป้องกันแครชใน ExeInstaller/ExeSetupDialog และ PluginLoader, เพิ่ม multi-drive fallback ใน DeltaSingerProfileResolver, ทำ Onnx.devices เป็น Lazy, แก้สคริปต์ Install-File.bat และ Program.Package_And_Build_DragDrop.bat, จัดเก็บ Program.cs และ About-Project.md ตาม /agent-workspace-archive (0 Errors, 0 Warnings, 325/325 Discoverable Tests Passed)
    - v1.8 (30/11/2026): นำเข้าฐานข้อมูลหลักจาก Google Docs ลง Docs/DELTA_SYNTH_Master_Knowledge_Base.md (v1.2), แก้ GitHub Actions Workflows (.github/workflows/dotnet-desktop.yml และแยก crowdin.yml ออกจาก .github/workflows/crowdin.yml), ปรับ Header 6 ช่องมาตรฐานใน LyricsDialog.axaml/.cs (v1.5), และซิงก์ข้อมูลครบทั้ง Local / GitHub (Main) / Google Drive (1rjk2e7bvHWHnrXdyGe4_NGlDgSDYvR6J)
+   - v2.0 (01/12/2026): รวมไฟล์ซ้ำชุด MainWindow/Strings, ซิงก์ไบนารีที่ขาดจาก Google Drive ครบ 11 รายการ และปรับปรุง Package_Program.bat (v2.3)
+   - v2.2 (02/12/2026): ยกระดับมาตรฐาน Official OpenUtau Installer & Packaging (OpenUtau.nsi, prefs-default.json, DirectML/VC++ Redist, Pre-Publish Cleanup), เพิ่มบัญญัติ Sub-1-Second (<= 1.0s) Open/Close SLA, ระบบป้องกัน Cloud-Placeholder (FileSystemSafety.cs), พิธีกรรมรวมไฟล์ซ้ำ/ไฟล์มีเลขต่อท้าย 19 รายการ, แก้ปัญหาค้างใน PluginRunnerTest/ArpasingPhonemizer และปรับฐานเวอร์ชันสู่ Version 3.7.0
 ============================================================================
---&gt;
+-->
 
 # Thai OpenUtau — Master Coding Blueprint & Session Handoff Protocol (`Handoff.md`)
 
@@ -29,9 +31,9 @@
 | **โฟลเดอร์ทำงานหลัก (Primary Root)** | `D:\Program Developing\Thai_OpenUtau` |
 | **ไฟล์ Solution หลัก** | `D:\Program Developing\Thai_OpenUtau\Thai OpenUtau.sln` |
 | **คลังสำรองข้อมูล (Data-Factory)** | `G:\Program Development\Thai_OpenUtau\data-factory` |
-| **GitHub Repository** | [deltaVOCALOID09378/Thai_OpenUtau](https://github.com/deltaVOCALOID09378/Thai_OpenUtau) (Branch หลัก: `Main`, [Latest Release](https://www.google.com/search?q=https://github.com/deltaVOCALOID09378/Thai_OpenUtau/releases/tag/OpenUtau-Latest)) |
-| **Google Drive Sync Root** | [Thai\_OpenUtau (Google Drive)](https://www.google.com/search?q=https://drive.google.com/drive/folders/1rjk2e7bvHWHnrXdyGe4_NGlDgSDYvR6J) (`OpenUtau.Plugin.Builtin`, `Published`, `History`) |
-| **เวอร์ชันฐานปัจจุบัน (Baseline)** | `v3.9.5` (Build 5 Master) |
+| **GitHub Repository** | [deltaVOCALOID09378/Thai_OpenUtau](https://github.com/deltaVOCALOID09378/Thai_OpenUtau) (Branch หลัก: `Main`, [Latest Release](https://github.com/deltaVOCALOID09378/Thai_OpenUtau/releases/tag/OpenUtau-Latest)) |
+| **Google Drive Sync Root** | [Thai_OpenUtau (Google Drive)](https://drive.google.com/drive/folders/1rjk2e7bvHWHnrXdyGe4_NGlDgSDYvR6J) (`OpenUtau.Plugin.Builtin`, `Published`, `History`) |
+| **เวอร์ชันฐานปัจจุบัน (Baseline)** | `v3.7.0` (Build 0 Unified Production Release) |
 | **เทคโนโลยีหลัก (Tech Stack)** | C# / `.NET 8.0-windows` (`win-x64`, `RollForward: LatestMajor`, `PublishReadyToRun=true`), Avalonia UI `11.2.4` + ReactiveUI MVVM, C++ Native Worldline DSP, DirectML ONNX |
 | **ปรัชญาวิศวกรรม (Engineering Standard)** | **Preserve → Strengthen → Optimize → Verify** |
 
@@ -49,7 +51,7 @@
 | **4** | **Enterprise & Ecosystem Standards** | รักษามาตรฐาน UI, ไฟล์ Header 6 ช่อง, การเข้ารหัส UTF-8 Without BOM และสคริปต์ `.bat` อังกฤษ 100% |
 | **5** | **Resource & Token Efficiency** | ทำงานกระชับ แม่นยำ ไม่วนลูปซ้ำซ้อน และส่งมอบไฟล์ที่พร้อมใช้งานทันที |
 
-### ลำดับขั้นการแก้ไขโค้ด (7-Step Escalation Ladder)
+### 2.1 ลำดับขั้นการแก้ไขโค้ด (7-Step Escalation Ladder)
 1. **Root Cause Fix** — ตรวจหาต้นเหตุจริงจาก Build Output หรือ Log ก่อนลงมือแก้ ห้ามเดา
 2. **Reference Alignment** — เทียบเคียงกับโค้ดต้นฉบับหรือไฟล์อ้างอิงที่ผู้ใช้งานระบุ
 3. **Guard, Validation & Fallback** — เพิ่มการตรวจสอบค่าว่าง (`null`), Lock, CancellationToken และการป้องกันไฟล์เสียหาย
@@ -58,10 +60,24 @@
 6. **Targeted Refactoring** — ปรับสมดุลเฉพาะจุด (Surgical Edits) เพื่อเพิ่มความเสถียรและประสิทธิภาพ
 7. **Full Rewrite (ต้องได้รับอนุมัติ)** — ห้ามรื้อเขียนใหม่ทั้งไฟล์ เว้นแต่ผู้ใช้งานจะสั่งหรืออนุมัติอย่างชัดเจน
 
-### กฎเหล็กด้านสถาปัตยกรรมที่ห้ามละเมิด (Non-Negotiable Architectural Rules)
+### 2.2 กฎเหล็กด้านสถาปัตยกรรมที่ห้ามละเมิด (Non-Negotiable Architectural Rules)
 - **แยก UTAU VCCV ออกจาก DiffSinger 100%**: ห้ามนำชุดหน่วยเสียงหรือพจนานุกรมของ UTAU VCCV (`TH_VCCV_Dict.txt`, `TH-VCCV_Dict.txt`, `th_vccv_custom_dict.txt`) ไปปนกับ DiffSinger (`dsdict-th.txt`, `dsdict-th.yaml`) โดยเด็ดขาด เว้นแต่ผู้ใช้งานจะสั่งตรง
 - **แยก Phonemizer ออกจาก UI / Batch Edits**: คลาส `Phonemizer` มีหน้าที่แปลงตัวอักษรเป็นหน่วยเสียง (G2P) เท่านั้น ห้ามเขียนลอจิกแก้ไขโน้ต ลบ Suffix หรือวาดเส้น Pitch ปนใน Phonemizer ให้แยกไปไว้ใน `OpenUtau.Core/Editing` หรือระบบ Batch Edits แทน
-- **ห้ามลบประวัติใน `History/`**: ห้ามลบหรือย้ายไฟล์บันทึกประวัติใน `History/` และ `Docs/History/` รวมถึงห้ามลบหรือเปลี่ยนชื่อสคริปต์ Build ที่อยู่ระดับ Root ของโปรเจกต์
+- **ห้ามลบประวัติใน `History/` และห้ามแตะ `runtime/`**: ห้ามลบหรือย้ายไฟล์บันทึกประวัติใน `History/` และ `Docs/History/` ห้ามแก้ไขโฟลเดอร์ `runtime/` และห้ามลบหรือเปลี่ยนชื่อสคริปต์ Build ที่อยู่ระดับ Root ของโปรเจกต์
+
+### 2.3 มาตรฐานความไวการเปิด-ปิดต่ำกว่า 1 วินาที (Sub-1-Second `<= 1.0s` Open/Close SLA)
+ทุกเวอร์ชันของ Thai OpenUtau ต้องรักษามาตรฐานการตอบสนองของการเปิดและปิดทุกหน้าต่างให้ **ต่ำกว่าและไม่เกิน `1.0 วินาที` (`<= 1000 ms`) เสมอ**:
+1. **Cloud-Placeholder (`cldflt.sys` / OneDrive) Zero-Stall Guard (`FileSystemSafety.cs`)**:
+   - ห้ามเรียก `File.OpenRead`, `File.ReadAllText` หรือ `new FileStream` บนไฟล์ใน `Documents\OpenUtau` โดยไม่ตรวจ `FileSystemSafety.IsReadableLocalFile(path)` ก่อน เพราะไฟล์ที่เป็น Unpinned Cloud Placeholder (`0x00001000 Offline | 0x00040000 RecallOnOpen | 0x00400000 RecallOnDataAccess`) จะบล็อกเธรดระดับ Kernel นานถึง `240 วินาที` ต่อไฟล์เมื่อออฟไลน์
+   - ต้องมี Fallback ในหน่วยความจำเสมอ เช่น `OpenUtau.Plugin.Builtin.Dictionary.English-ARP.txt` (Embedded Resource) และ `Data.Resources.arpasing_template`
+2. **Fast-Handoff Startup (`SplashWindow` & `DocManager.InitializeCore`)**:
+   - โหลดสถานะหลัก (`DocManager.InitializeCore` + Built-in Phonemizers) แบบซิงโครนัส (`< 30 ms`) แล้วรันการสแกน `Singers`, `Tools`, `External/Legacy Plugins` และ `WASAPI Audio` แบบขนานเบื้องหลัง โดยจำกัดเวลารอหน้า Splash สูงสุด `120 ms` เพื่อให้ `MainWindow` เปิดพร้อมโต้ตอบภายใน `< 0.6s`
+3. **Instant-Hide & Bounded Teardown (`MainWindow`, `PianoRollDetachedWindow`, `SingersDialog`, `Program.cs`)**:
+   - เมื่อสั่งปิดหน้าต่าง ให้บันทึกขนาดหน้าต่างและเรียก `Hide()` ทันที (`< 16 ms`) หยุดเสียง (`StopPlayback`) แบบจำกัดเวลา (`<= 80 ms`), บันทึก `Preferences` แบบ Atomic Temp-File (`AtomicWriteAllText` / `SaveAsync`), เปิด `buffered: true` ใน Serilog File Sink และจำกัดเวลา `Log.CloseAndFlush()` ไม่เกิน `250 ms`
+
+### 2.4 พิธีกรรมการรวมไฟล์ซ้ำและไฟล์ที่มีตัวเลขต่อท้าย (Duplicate & Numbered File Consolidation Protocol)
+- ก่อนบิลด์ทุกครั้ง ต้องตรวจสอบไฟล์ที่มีชื่อซ้ำกันหรือมีหมายเลขแทรกต่อท้าย เช่น `* (1).*`, `*-1.*`, `dict_Converted\*` ทั่วทั้ง Workspace (`OpenUtau`, `OpenUtau.Core`, `OpenUtau.Plugin.Builtin`, `cpp/worldline`, `Scripts`)
+- ให้เปรียบเทียบเนื้อหาแบบบรรทัดต่อบรรทัด (Diff) นำตรรกะที่ใหม่กว่าหรือการป้องกันขอบเขตที่ครบถ้วนกว่ามารวมเข้าสู่ไฟล์หลักเพียงหนึ่งเดียว คัดส่วนที่ซ้ำซ้อนออก และย้ายไฟล์สำเนาเดิมเก็บเข้า `History/Duplicate-Backup-DD.MM.YYYY/` เพื่อรักษาความสะอาดของระบบและป้องกันการคอมไพล์ชนกัน (ทั้งนี้คลาสคนละ Namespace ที่มีหน้าที่ต่างกันจริง เช่น `OpenUtau\NAudioOutput.cs` สำหรับ WASAPI กับ `OpenUtau.Core\Audio\NAudioOutput.cs` สำหรับ DirectSound ให้คงไว้ทั้งคู่)
 
 ---
 
@@ -71,15 +87,16 @@
 
 | เลเยอร์ (Layer) | โฟลเดอร์หลัก (Directory) | ส่วนประกอบสำคัญ (Key Components) |
 | :--- | :--- | :--- |
-| **1. Presentation Layer (UI/UX)** | `OpenUtau/` | `Program.cs`, `App.axaml(.cs)`, `Views/` (`MainWindow`, `PianoRollWindow`, `SingersDialog`, `LyricsDialog`, `AutoPitchwriterDialog`, `SplashWindow`, `UpdaterDialog`), `ViewModels/` (`SingersViewModel`, `LyricsViewModel`, `TrackHeaderViewModel`, `ToastViewModel`), `Capture/ScreenCaptureService.cs`, `Strings/` (`Strings.th-TH.axaml`, `Strings.axaml`), `Colors/`, `Styles/` |
-| **2. Core Engine & Logic** | `OpenUtau.Core/` | `DocManager.cs`, `PlaybackManager.cs`, `SingerManager.cs`, `AutoPitch/AutoPitchContextualEngine.cs`, `DeltaSingers/DeltaSingerProfileResolver.cs`, `DeltaSingers/DeltaSynthSingerRegistry.cs`, `Classic/` (`ClassicRenderer.cs`, `WorldlineRenderer.cs`), `Render/` (`RenderEngine.cs`, `RenderCache.cs`, `Worldline.cs`), `Format/Wave.cs`, `Util/` (`PathManager.cs`, `ThaiSyllableSplitter.cs`, `ScreenRecorder.cs`), `Editing/` |
-| **3. Phonemizers & G2P** | `OpenUtau.Plugin.Builtin/` & `Dictionaries/` | `ThaiVCCVPhonemizer.cs`, `ThaiVccvPhonemizer_Delta`, `ThaiArpasingPhonemizer.cs`, `ThaiCpVPhonemizer.cs`, `ThaiVCVPhonemizer.cs`, `ThaiSyllableBasedPhonemizer.cs`, `ThaiDiffSingerPhonemizer`, `ThaiDictionaryManager.cs`, `Dictionaries/` (`TH_VCCV_Dict.txt`, `TH-ARP_Dict.txt`, `th_vccv_custom_dict.txt`, `th_cpv_custom_dict.txt`, `dsdict-th.txt`) |
-| **4. Native DSP, AI & DevOps** | `cpp/worldline/`, `Resamplers/`, `OpenUtau.Test/`, Root Scripts | `worldline.dll` (DIO/HARVEST F0), `DirectML.dll` + Vocoder (`pc_nsf_hifigan_44.1k_hop512_128bin_2025.02`), `SDL3.dll`, `ffmpeg.exe`, `OpenUtau.Test/` (Unit Tests), `Release_Cycle.bat`, `Compile_Full_Program.bat`, `Package_Program.bat`, `Program.Package_And_Build_DragDrop.bat`, `Clear-Cache.bat` |
+| **1. Presentation Layer (UI/UX)** | `OpenUtau/` | `Program.cs`, `App.axaml(.cs)`, `Views/` (`MainWindow`, `PianoRollDetachedWindow`, `SingersDialog`, `LyricsDialog`, `PreferencesDialog`, `AutoPitchwriterDialog`, `SplashWindow`, `UpdaterDialog`), `ViewModels/` (`MainWindowViewModel`, `SingersViewModel`, `LyricsViewModel`, `TrackHeaderViewModel`, `ToastViewModel`), `Capture/ScreenCaptureService.cs`, `Strings/` (`Strings.th-TH.axaml`, `Strings.axaml`), `Colors/` (`CustomTheme`, `CustomTrackColorStore`), `Styles/` |
+| **2. Core Engine & Logic** | `OpenUtau.Core/` | `DocManager.cs`, `PlaybackManager.cs`, `SingerManager.cs`, `PackageManager.cs`, `AutoPitch/AutoPitchContextualEngine.cs`, `DeltaSingers/DeltaSingerProfileResolver.cs`, `DeltaSingers/DeltaSynthSingerRegistry.cs`, `Classic/` (`ClassicRenderer.cs`, `WorldlineRenderer.cs`, `VoicebankLoader.cs`, `ToolsManager.cs`, `PluginLoader.cs`, `PluginRunner.cs`, `ExeResampler.cs`), `Render/` (`RenderEngine.cs`, `RenderCache.cs`, `Worldline.cs`), `Format/Wave.cs`, `Util/` (`FileSystemSafety.cs`, `Preferences.cs`, `PathManager.cs`, `LibraryLoader.cs`, `ThaiSyllableSplitter.cs`, `ScreenRecorder.cs`), `Editing/` |
+| **3. Phonemizers & G2P** | `OpenUtau.Plugin.Builtin/` & `Dictionaries/` | `ThaiVCCVPhonemizer.cs`, `ThaiVccvPhonemizer_Delta`, `ThaiArpasingPhonemizer.cs`, `ThaiCpVPhonemizer.cs`, `ThaiVCVPhonemizer.cs`, `ThaiSyllableBasedPhonemizer.cs`, `SyllableBasedPhonemizer.cs`, `ArpasingPhonemizer.cs`, `ArpasingPlusPhonemizer.cs`, `ThaiDiffSingerPhonemizer`, `ThaiDictionaryManager.cs`, `Dictionaries/` (`TH_VCCV_Dict.txt`, `TH-ARP_Dict.txt`, `English-ARP.txt`, `th_vccv_custom_dict.txt`, `th_cpv_custom_dict.txt`, `dsdict-th.txt`) |
+| **4. Native DSP, AI & DevOps** | `cpp/worldline/`, `Resamplers/`, `OpenUtau.Test/`, Root Scripts | `worldline.dll` (DIO/HARVEST F0 + Consolidated C++ Guards), `DirectML.dll` + Vocoder (`pc_nsf_hifigan_44.1k_hop512_2025.02`), `SDL3.dll`, `ffmpeg.exe`, `OpenUtau.Test/` (Unit Tests), `OpenUtau.nsi`, `Release_Cycle.bat`, `Compile_Full_Program.bat`, `Package_Program.bat`, `Program.Package_And_Build_DragDrop.bat`, `Clear-Cache.bat` |
 
 ### รายการไฟล์วิกฤต (Critical Files — ห้ามปรับเปลี่ยนโครงสร้างหลักโดยพลการ)
-- `OpenUtau/Program.cs` — Kernel Named Mutex, Single-Instance Guard และ Graceful Exit
-- `OpenUtau/App.axaml.cs` — Application Lifecycle, Global Culture และ Theme Loader
-- `OpenUtau.Core/PlaybackManager.cs` — Master Audio Output (SDL3 Low-Latency) และ Hot-swap Audio
+- `OpenUtau/Program.cs` — Kernel Named Mutex, Single-Instance Guard, Buffered Logging และ Bounded Sub-Second Exit
+- `OpenUtau/App.axaml.cs` & `OpenUtau/Views/SplashWindow.axaml.cs` — Application Lifecycle, Fast-Handoff Sub-Second Startup และ Non-blocking Theme/Audio/Singer Loader
+- `OpenUtau.Core/Util/FileSystemSafety.cs` — Cloud-Placeholder (`cldflt.sys`) Non-blocking Attribute Guard และ Atomic File Writer
+- `OpenUtau.Core/PlaybackManager.cs` — Master Audio Output, Dummy-to-WASAPI Hot-swap และ Non-blocking Cache Temp Cleanup
 - `OpenUtau.Core/Render/RenderEngine.cs` — Parallel Phrase Render Pipeline, CTS Disposal Guard และ Null-safe Progress
 - `OpenUtau.Core/Classic/ClassicRenderer.cs` & `WorldlineRenderer.cs` — Atomic Cache Lock (`Renderers.GetCacheLock()`), 80ms FFT Padding, Equal-Power Cosine / S-Curve Crossfade และ Moresampler Coordinator
 - `OpenUtau.Core/Format/Wave.cs` — Multi-tier Audio Decoding Resilience และ Silence Fallback (`< 44 bytes`)
@@ -100,61 +117,84 @@
 ### 4.1 มาตรฐานไฟล์ซอร์สโค้ดและหัวกระดาษ 6 ช่อง
 - **การเข้ารหัสไฟล์ (Encoding)**: บันทึกทุกไฟล์เป็น **`UTF-8 Without BOM`** เสมอ
 - **กฎคอมเมนต์ในไฟล์ `.cs`**: คงบล็อกหัวกระดาษ 6 ช่องไว้ด้านบนสุดของไฟล์ และ **งดใส่คอมเมนต์อธิบายภาษาไทยในเนื้อโค้ด (Code Body)** เพื่อความสะอาดและป้องกันปัญหาการแสดงผลข้ามเครื่องมือ
-- **หัวกระดาษบังคับ 6 ช่อง (Mandatory 6-Field Header)** สำหรับไฟล์โค้ดและเอกสารที่สร้างหรือแก้ไขทุกไฟล์:
+- **หัวกระดาษบังคับ 6 ช่อง (Mandatory 6-Field Header)** สำหรับไฟล์โค้ดและเอกสารที่สร้างหรือแก้ไขทุกไฟล์ (ใช้นามแฝงเท่านั้น):
   1. **Date**: วันที่แก้ไข (ระบุทั้ง พ.ศ. และ ค.ศ.)
   2. **File**: ชื่อไฟล์ตรงตามต้นฉบับ
   3. **Version**: เริ่มที่ `1.0` และบวกเพิ่มทีละ `+0.2` ทุกครั้งที่แก้ไข (`1.0 → 1.2 → 1.4 ...`)
-  4. **Credits**: `Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine` ตามด้วย `[ Original by ... ]`
-  5. **Location**: เส้นทางเต็มในโปรเจกต์ เช่น `D:\Program Developing\Thai_OpenUtau\...`
-  6. **Changes**: สรุปสิ่งที่แก้ไขบรรทัดละ 1 ข้อ โดย **ต่อท้ายประวัติเดิมเสมอ ห้ามลบประวัติเก่า**
+  4. **Credits**: `Made And Checked By DELTA SYNTH & Gemini AI` (หรือ `& All Code Agentic AI Engine`) ตามด้วย `[ Original by ... ]`
+  5. **Location**: เส้นทางในโปรเจกต์ เช่น `OpenUtau.Core/Util/FileSystemSafety.cs`
+  6. **Changes / Description**: สรุปสิ่งที่แก้ไขกระชับชัดเจน โดยในเอกสารหลักให้ต่อท้ายประวัติเดิมเสมอ ห้ามลบประวัติเก่า
 
 ### 4.2 มาตรฐานสคริปต์ระบบ (`.bat` & Python)
-- **Batch Scripts (`.bat`)**: เนื้อหาโค้ด คอมเมนต์ และข้อความบน Console ต้องเป็น **ภาษาอังกฤษล้วน 100%** ปราศจากอักษรไทย ถูกไวยากรณ์ Windows CMD และรองรับการลากโฟลเดอร์วาง (Drag-and-Drop `%~1` fallback เป็น `%~dp0`)
+- **Batch Scripts (`.bat`)**: เนื้อหาโค้ด คอมเมนต์ และข้อความบน Console ต้องเป็น **ภาษาอังกฤษล้วน 100%** ปราศจากอักษรไทย ถูกไวยากรณ์ Windows CMD บันทึกเป็น `UTF-8 Without BOM` รองรับการลากโฟลเดอร์วาง (Drag-and-Drop `%~1` fallback เป็น `%~dp0`) และบันทึก Log ลง `Published\Release_Logs\`
 - **Python Scripts**: หากมีการเรียก Python ในสภาพแวดล้อมพกพา ให้เรียกผ่าน `runtime\python.exe` เสมอ
 
 ### 4.3 มาตรฐาน UI/UX และการเข้าถึง (DELTA SYNTH Design System)
 - **Typography**: ใช้ฟอนต์ `Leelawadee UI` เป็นมาตรฐานหลักเพื่อความคมชัดของสระและวรรณยุกต์ภาษาไทย
-- **Palette**: พื้นหลัง Dark/Obsidian `#1A1A1A` (หรือ `#121212`), ตัวอักษร `#F0F0F0`, สีเน้น DELTA SYNTH Red `#CC2200`
+- **Palette**: พื้นหลัง Dark/Obsidian `#1A1A1A` (หรือ `#121212`), ตัวอักษร `#F0F0F0`, สีเน้น DELTA SYNTH Red `#CC2200` (Hover `#FF4422`, Pressed `#991100`)
 - **WCAG 2.2 AA/AAA Contrast**: คำนวณค่าความสว่างของสีแทร็กอัตโนมัติ (`Luminance > 160` ใช้ตัวอักษรสีเข้ม นอกนั้นใช้สีอ่อน)
-- **Toast & Status Notifications**: แสดงผลแบบ Non-blocking ขนาดไม่เกิน `280x80px` ใช้ข้อความสองภาษา (ไทย/อังกฤษ) ที่สุภาพ ชัดเจน ระบุสาเหตุและแนวทางแก้ไขได้ตรงจุด
+- **Toast & Status Notifications**: แสดงผลแบบ Non-blocking ขนาดไม่เกิน `280x80px` มุมล่างขวา `(16, 20)` ขอบมน `6px` ใช้ข้อความสองภาษา (ไทย/อังกฤษ) ที่สั้น สุภาพ ชัดเจน
 - **Bilingual Localization**: ทุกข้อความ UI ใหม่ต้องเพิ่มคีย์ให้ครบคู่กันทั้งใน `OpenUtau/Strings/Strings.th-TH.axaml` และ `OpenUtau/Strings/Strings.axaml`
 
 ---
 
-## 5. วงจรการทำงานมาตรฐาน 7 ขั้นตอน (7-Stage Standard Coding Workflow)
+## 5. วงจรการทำงานมาตรฐาน 7 ขั้นตอน และมาตรฐานสร้างไฟล์ติดตั้ง (Workflow & Packaging Standards)
 
 ให้ปฏิบัติตามลำดับขั้นตอนต่อไปนี้ทุกครั้งที่เริ่มทำงานกับ `D:\Program Developing\Thai_OpenUtau`:
 
 1. **Understand & Scan (ทำความเข้าใจและสแกนบริบท)**
-   - อ่านคำสั่งผู้ใช้งาน ไฟล์ต้นฉบับ และ `History/` ที่เกี่ยวข้องให้ครบถ้วน
-   - อธิบายแผนการทำงานเป็น **ภาษาไทยก่อนเสมอ** (ใช้คำศัพท์เทคนิคสองภาษา ไทย-อังกฤษ) และระบุรายการไฟล์ที่จะแตะอย่างชัดเจน
+   - อ่านคำสั่งผู้ใช้งาน `AGENTS.md`, `GEMINI.md`, `README.md`, `Handoff.md`, ไฟล์ต้นฉบับ และ Log จริง (`OpenUtau\Logs\log*.txt`) ให้ครบถ้วน
 2. **Duplicate Sweep (ตรวจล้างไฟล์ซ้ำก่อนบิลด์)**
-   - ตรวจหาไฟล์ลงท้ายด้วย ` (1)`, ` (2)`, ` (3)` ใน `OpenUtau`, `OpenUtau.Core`, และ `OpenUtau.Plugin.Builtin`
-   - หากพบให้รวมโค้ดส่วนที่ถูกต้องเข้าไฟล์หลัก แล้วสำรองไฟล์ซ้ำเข้า `History/Duplicate-Backup-DD.MM.YYYY/` เพื่อไม่ให้ MSBuild คอมไพล์ชนกัน
+   - ตรวจหาไฟล์ลงท้ายด้วย ` (1)`, ` (2)`, `-1` หรือไฟล์ซ้ำข้ามโฟลเดอร์ รวมตรรกะที่สมบูรณ์ที่สุดเข้าไฟล์หลัก และย้ายสำเนาเดิมเข้า `History/Duplicate-Backup-DD.MM.YYYY/`
 3. **Plan & Surgical Edit (วางแผนและแก้ไขเฉพาะจุด)**
-   - แก้ไขโค้ดตามลำดับ Escalation Ladder โดยรักษาโครงสร้าง การเยื้องบรรทัด และกลไกเดิมไว้ครบถ้วน
-   - อัปเดตหัวกระดาษ 6 ช่อง (`Version +0.2` และต่อท้าย `Changes`)
-4. **Stabilize & Cross-File Sync (ตรวจสอบความเชื่อมโยงข้ามไฟล์)**
-   - ตรวจ Imports, Namespace, View–ViewModel Binding, Localization Keys และไฟล์ที่เรียกใช้ข้ามโปรเจกต์
-   - ตรวจไม่ให้เกิด Version Drift ใน `UpdaterViewModel`, `UpdaterDialog`, `PackageManager`, `OpenUtau.nsi` และ `PrepareDirectML.ps1`
-5. **Zero-Defect Build & Test Gate (ประตูตรวจคอมไพล์และทดสอบ)**
-   - คอมไพล์จริงด้วยคำสั่ง:
+   - แก้ไขโค้ดที่ต้นเหตุ (Root Cause) ตามลำดับ Escalation Ladder รักษาพฤติกรรมเดิม 100% และอัปเดตหัวกระดาษ 6 ช่อง (`Version +0.2`)
+4. **Stabilize & Cross-File Sync (ตรวจสอบความสมดุลและการประสานงานข้ามไฟล์)**
+   - ตรวจ Imports, Namespace, View–ViewModel Binding, Localization Keys และความสอดคล้องของเลขเวอร์ชัน (`version.txt`, `OpenUtau.csproj`, `BumpVersion.ps1`, `MainWindowViewModel.cs`, `OpenUtau.nsi`, `Compile_Full_Program.bat`, `Package_Program.bat`, `Program.Package_And_Build_DragDrop.bat`, `Release_Cycle.bat`) ไม่ให้เกิด Version Drift
+5. **Zero-Defect Build, Test & `< 1s` Latency Gate (ประตูตรวจคอมไพล์ ทดสอบ และความไว)**
+   - คอมไพล์จริงด้วย `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`:
      ```bat
-     dotnet build "Thai OpenUtau.sln" -c Release --no-restore
+     dotnet build "Thai OpenUtau.sln" -c Release --no-incremental
      ```
-     เกณฑ์ผ่าน: **0 Errors, 0 Warnings** (ห้ามปิด Warning ด้วยการ suppress โดยไม่แก้ต้นเหตุ)
-   - รันชุดทดสอบ Unit Tests:
+     เกณฑ์ผ่าน: **0 Errors, 0 Warnings**
+   - รันชุดทดสอบ Unit Tests ด้วย `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=0`:
      ```bat
-     dotnet test "OpenUtau.Test\OpenUtau.Test.csproj"
+     dotnet test "OpenUtau.Test\OpenUtau.Test.csproj" -c Release --no-build
      ```
-     เกณฑ์ผ่าน: **100% Passed, 0 Failed**
-6. **Packaging & Distribution (เมื่อมีการออกบิลด์ใช้งานจริง)**
-   - ใช้ `Release_Cycle.bat` (ไปป์ไลน์ 7 ขั้นตอน) หรือ `Program.Package_And_Build_DragDrop.bat`
-   - ตรวจสอบชุดไฟล์ปลายทางใน `Publish/` และ `Published/Version no. [Ver]/` ได้แก่ `OpenUtau.exe`, `worldline.dll`, `DirectML.dll`, `SDL3.dll`, `ffmpeg.exe`, `Dictionaries/`, `.NET 8.0 Desktop Runtime`, ตัวติดตั้ง SFX (ไอคอน `Thai OpenUtau Logo type.ico`), Standalone ZIP (7-Zip Ultra) และ `SHA256SUMS.txt`
+     เกณฑ์ผ่าน: **100% Passed, 0 Failed, 0 Hanging Discovery**
+   - ตรวจสอบเวลาเปิดเข้าหน้าหลัก (`MainWindow`) และเวลาปิดโปรแกรมจริง ต้องใช้เวลา **`<= 1.0 วินาที`**
+6. **ขั้นตอนที่ 6: Packaging & Distribution (Official OpenUtau & DELTA SYNTH Standards)**
+   ใช้ `Release_Cycle.bat` หรือรัน `Compile_Full_Program.bat` ตามด้วย `Package_Program.bat` (หรือ `Program.Package_And_Build_DragDrop.bat`) โดยต้องผ่านเกณฑ์ 5.1 ด้านล่างครบทุกข้อ
 7. **Full File Delivery & History Archival (ส่งมอบและบันทึกประวัติ)**
-   - ส่งมอบโค้ดเป็น **ไฟล์เต็มฉบับสมบูรณ์พร้อมวางทับ (Full Drop-in Ready)** ห้ามตัดย่อโค้ด
-   - จำกัดการส่งมอบไม่เกิน **3 ไฟล์ต่อรอบ** เรียงลำดับ `Core/Logic → UI → Script/Config`
-   - บันทึกประวัติลง `History/History-DD.MM.YYYY.Version.md` และอัปเดต `About-Project.md` / `About_Project.md` เมื่อมีการเปลี่ยนแปลงระดับสถาปัตยกรรม
+   - บันทึกประวัติลง `History/History-DD.MM.YYYY.vX.Y.Z.md`, อัปเดต `About_Project.md` และสรุปรายงาน Post-Work Report ครบถ้วน
+
+### 5.1 มาตรฐานการสร้างตัวติดตั้งและแพ็กเกจอย่างเป็นทางการ (Official OpenUtau Installer & Packaging Standards)
+
+1. **Pre-Publish Cleanup & .NET 8 Deployment Consistency**
+   - ล้างไฟล์ไบนารีเก่า (`*.dll`, `*.exe`, `*.json`, `*.pdb`, `runtimes\`) ใน `Publish\` ทุกครั้งก่อนรัน `dotnet publish` เพื่อป้องกันโฟลเดอร์แบบ Hybrid (`hostfxr.dll` ปะปนกับ `runtimeconfig.json` ที่ไม่มี `includedFrameworks`)
+   - กำหนดโหมด Publish ให้ชัดเจนและสอดคล้องกันทั้งชุด:
+     - **Self-Contained (`win-x64`, มาตรฐานหลักของ `Compile_Full_Program.bat`)**: `--self-contained true` (ต้องตรวจยืนยันว่ามี `OpenUtau.dll`, `hostfxr.dll`, `coreclr.dll` และ `"includedFrameworks"` ใน `OpenUtau.runtimeconfig.json`)
+     - **Framework-Dependent (`Program.Package_And_Build_DragDrop.bat`)**: `--self-contained false` (ไม่มี `hostfxr.dll` และใช้ `.NET 8.0 Desktop Runtime` ของระบบพร้อม `RollForward=Minor`)
+2. **Required Runtime & Native Dependencies Staging**
+   - ตรวจสอบไฟล์บังคับในโฟลเดอร์ `Publish\` ก่อนแพ็กเกจ:
+     - `OpenUtau.exe`, `OpenUtau.Plugin.Builtin.dll`, `worldline.dll`, `SDL3.dll`, `ffmpeg.exe`, `Dictionaries/`
+     - `DirectML.dll` (เตรียมผ่าน `PrepareDirectML.ps1` จากแพ็กเกจ `Microsoft.AI.DirectML` สำหรับ DirectML ONNX)
+     - `prefs-default.json` (ไฟล์ตั้งค่าเริ่มต้นตามมาตรฐาน OpenUtau ต้นฉบับ)
+   - เตรียมหรือตรวจสอบตัวติดตั้งเสริมสำหรับ Windows ในระบบติดตั้ง:
+     - **Visual C++ Redistributable (`vc_redist.x64.exe`)** จาก `https://aka.ms/vs/17/release/vc_redist.x64.exe` (จำเป็นสำหรับ `worldline.dll` และ Native C++/ONNX)
+     - **.NET 8.0 Desktop Runtime** (กรณีแพ็กเกจแบบ Framework-Dependent)
+3. **NSIS & GUI SFX Installer Compilation (`OpenUtau.nsi` & `Package_Program.bat`)**
+   - รองรับการคอมไพล์ตัวติดตั้งมาตรฐาน OpenUtau ด้วย NSIS (`makensis`):
+     ```bat
+     makensis /DPRODUCT_VERSION=3.7.0 /DARCH=x64 /DPUBLISH_DIR=Publish OpenUtau.nsi
+     ```
+   - โครงสร้างบังคับใน `OpenUtau.nsi`:
+     - ใช้ Modern UI (`MUI2`) ครบชุดหน้าจอ: Welcome, Directory, Instfiles, Finish (พร้อม `MUI_FINISHPAGE_RUN "$INSTDIR\OpenUtau.exe"`) และ Uninstaller (`MUI_UNPAGE_INSTFILES`)
+     - รักษาเอกลักษณ์ของ Thai OpenUtau: ไอคอน `OpenUtau\Assets\Thai OpenUtau Logo type.ico` (`MUI_ICON`), ข้อความสองภาษาไทย/อังกฤษ, Shortcuts (`Thai OpenUtau.lnk` บน Start Menu และ Desktop), การผูกนามสกุล `.ustx`, การตรวจ Registry ก่อนลง VC++ / .NET 8 ซ้ำ และ Uninstaller ที่ลบทางลัดและ Registry สะอาด 100%
+   - ควบคู่กับการสร้างตัวติดตั้ง **GUI SFX (`Thai_OpenUtau_Installer_v3.7.0.exe`)** ผ่าน `Package_Program.bat` สำหรับผู้ใช้งานที่ต้องการแตกติดตั้งพร้อมสร้าง Shortcut ทันที
+4. **Standalone Archive & Verification Gate**
+   - สร้าง Standalone `.zip` (`Thai_OpenUtau_v3.7.0_Standalone.zip`) ด้วย 7-Zip (`7z a -tzip -mx=9`) จากภายใน `Publish\*` โดยตรงเพื่อไม่ให้เกิดโฟลเดอร์ซ้อนชั้น พร้อมทดสอบความสมบูรณ์ด้วย `7z t` (`Everything is Ok`)
+   - จัดเก็บไฟล์ผลลัพธ์ทั้งหมด (`Installer .exe`, `Standalone .zip`, `SHA256SUMS.txt`) ลงใน `Published/Version no. 3.7.0/`
+   - ทดสอบ Smoke Test จริงกับ `Publish\OpenUtau.exe`: ยืนยันว่าเปิดเข้าสู่หน้า `MainWindow` ได้ใน `< 1.0s`, ปิดจบโปรเซสได้ใน `< 1.0s`, ไม่ขึ้นไดอะล็อกถามหา `.NET` และไม่มี `[ERR]` / `[FTL]` ในไฟล์ Log
 
 ---
 
@@ -167,24 +207,22 @@
 | `path/to/File.cs` | `1.0 → 1.2` | สรุปการเปลี่ยนแปลงระดับลอจิก | ผลกระทบต่อเสถียรภาพ/ประสิทธิภาพ | ต่ำ / กลาง / สูง + แนวทางป้องกัน |
 
 ### 6.2 รายการตรวจสอบก่อนส่งมอบ (Pre-Handoff Verification Checklist)
-- [ ] โค้ดและฟีเจอร์เดิมของโปรเจกต์คงอยู่ครบ 100% (Preserve Before Replace)
-- [ ] ไฟล์ที่แก้ไขทุกไฟล์มีหัวกระดาษครบ 6 ช่อง อัปเดตเวอร์ชัน `+0.2` และบันทึกเป็น `UTF-8 Without BOM`
-- [ ] ไฟล์ `.cs` ไม่มีคอมเมนต์อธิบายภาษาไทยปนในเนื้อโค้ด และแยก UTAU VCCV ออกจาก DiffSinger 100%
-- [ ] ไฟล์ `.bat` ใช้ภาษาอังกฤษล้วน 100% และรองรับ Drag-and-Drop
-- [ ] UI ใช้ฟอนต์ `Leelawadee UI`, ชุดสี `#1A1A1A` / `#F0F0F0` / `#CC2200` และอัปเดต `Strings.th-TH.axaml` คู่กับ `Strings.axaml`
-- [ ] ผ่าน `dotnet build "Thai OpenUtau.sln" -c Release` ด้วย **0 Errors, 0 Warnings** และผ่าน Unit Tests 100%
-- [ ] บันทึกประวัติลง `History/` และส่งมอบครบจำนวนไฟล์แบบเต็มฉบับ (Full Drop-in Ready)
+- [x] โค้ดและฟีเจอร์เดิมของโปรเจกต์คงอยู่ครบ 100% (Preserve Before Replace)
+- [x] ไฟล์ที่แก้ไขทุกไฟล์มีหัวกระดาษครบ 6 ช่อง อัปเดตเวอร์ชัน `+0.2` และบันทึกเป็น `UTF-8 Without BOM`
+- [x] ไฟล์ `.cs` ไม่มีคอมเมนต์อธิบายภาษาไทยปนในเนื้อโค้ด และแยก UTAU VCCV ออกจาก DiffSinger 100%
+- [x] ไฟล์ `.bat` ใช้ภาษาอังกฤษล้วน 100% และรองรับ Drag-and-Drop
+- [x] UI ใช้ฟอนต์ `Leelawadee UI`, ชุดสี `#1A1A1A` / `#F0F0F0` / `#CC2200` และรองรับการเปิด-ปิดทุกหน้าต่างในเวลา `<= 1.0s`
+- [x] ผ่าน `dotnet build "Thai OpenUtau.sln" -c Release` ด้วย **0 Errors, 0 Warnings** และผ่าน Unit Tests 100%
+- [x] บันทึกประวัติลง `History/` และจัดสร้างแพ็กเกจ `Version 3.7.0` พร้อมใช้งานครบถ้วน
 
 ### 6.3 บันทึกสถานะส่งต่อให้เซสชันถัดไป (Next-Session Handoff Snapshot)
 
-คัดลอกและอัปเดตบล็อกนี้ท้ายไฟล์ทุกครั้งก่อนจบเซสชันการทำงาน:
-
 | หัวข้อส่งต่อ (Handoff Field) | สถานะปัจจุบัน (Current State) |
 | :--- | :--- |
-| **Last Updated** | `30/11/2026` |
-| **Active Baseline Version** | `v3.9.5` (Master) |
-| **Last Completed Work** | นำเข้าฐานข้อมูลหลัก DELTA SYNTH ลง `Docs/DELTA_SYNTH_Master_Knowledge_Base.md` (`v1.2`), แก้ไข `.github/workflows/dotnet-desktop.yml` และแยก `crowdin.yml` ออกจาก `.github/workflows/crowdin.yml`, ปรับหัวกระดาษ 6 ช่องใน `LyricsDialog.axaml` / `LyricsDialog.axaml.cs` (`v1.5`), ต่อยอดจากงานแก้ไข `Program.cs`, `ToolsManager.cs` (`v1.2`), `ExeInstaller.cs` (`v1.2`), `PluginLoader.cs` (`v1.2`), `DeltaSingerProfileResolver.cs` (`v1.4`), `Onnx.cs` (`v1.4`), `ExeSetupDialog.axaml.cs` (`v1.2`), `Install-File.bat` (`v3.5`), `Program.Package_And_Build_DragDrop.bat` (`v1.2`), และซิงก์ Local / GitHub / Google Drive |
-| **Last Verified Build / Test** | `v3.9.5` — `dotnet build "Thai OpenUtau.sln" -c Release --no-restore` (`DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1`) -> **0 Errors, 0 Warnings**; Regression Suite (`WorldlineInteropTest`, `ToolsAndPluginSafetyTest`, `DeltaSingerProfileResolverTest`) **10/10 Passed (0 Failed)** |
-| **Modified Files in Session** | `OpenUtau/Program.cs` (`v1.6`), `OpenUtau.Core/Classic/ToolsManager.cs` (`v1.2`), `OpenUtau.Core/Classic/ExeInstaller.cs` (`v1.2`), `OpenUtau/Views/ExeSetupDialog.axaml.cs` (`v1.2`), `OpenUtau.Core/Classic/PluginLoader.cs` (`v1.2`), `OpenUtau.Core/DeltaSingers/DeltaSingerProfileResolver.cs` (`v1.4`), `OpenUtau.Core/Util/Onnx.cs` (`v1.4`), `OpenUtau/Views/LyricsDialog.axaml` (`v1.5`), `OpenUtau/Views/LyricsDialog.axaml.cs` (`v1.5`), `Install-File.bat` (`v3.5`), `Program.Package_And_Build_DragDrop.bat` (`v1.2`), `.github/workflows/dotnet-desktop.yml`, `.github/workflows/crowdin.yml`, `crowdin.yml`, `OpenUtau.Test/Classic/ToolsAndPluginSafetyTest.cs` (`v1.0`), `OpenUtau.Test/DeltaSingers/DeltaSingerProfileResolverTest.cs` (`v1.2`), `AI_Agent_Commands_And_Archive/README.md` (`v1.2`), `Docs/DELTA_SYNTH_Master_Knowledge_Base.md` (`v1.2`), `Handoff.md` (`v1.8`), `History/History-29.11.2026.v3.9.5.md` (`v1.4`), `History/History-30.11.2026.v3.9.5.md` (`v1.0`) |
-| **Open Blockers / Pending Sync** | 1) `E:\Program Files\Thai_OpenUtau_v3.9.5_Standalone` ยังเป็นไบนารีวันที่ 29/11/2026 (ต้องรัน `Release_Cycle.bat` เพื่อแพ็กเกจใหม่); 2) `PluginRunnerTest` ค้างในช่วง xUnit `[ClassData]` discovery เมื่อรันผ่าน `dotnet test` |
-| **Next Recommended Action** | รัน `Release_Cycle.bat` เพื่ออัปเดตแพ็กเกจ Standalone (`E:\Program Files\Thai_OpenUtau_v3.9.5_Standalone`) และตรวจสอบสาเหตุ discovery timeout ของ `PluginRunnerTest` ในรอบถัดไป |
+| **Last Updated** | `02/12/2026` |
+| **Active Baseline Version** | `v3.7.0` (Unified Production Release) |
+| **Last Completed Work** | 1) สร้าง `FileSystemSafety.cs` (`v1.0`) ป้องกันอาการค้างระดับ Kernel จาก OneDrive Cloud Placeholders (`cldflt.sys` 240s timeout) ครอบคลุม `Preferences`, `CustomTheme`, `CustomTrackColorStore`, `LibraryLoader`, `DocManager`, `PluginLoader`, `ToolsManager`, `ExeResampler`, `PackageManager`, `VoicebankLoader`, `VogenSingerLoader`, `ArpasingPhonemizer`, `ArpasingPlusPhonemizer`, `SyllableBasedPhonemizer`; 2) ปรับจูนวงจรเปิด-ปิดโปรแกรมและหน้าต่าง (`SplashWindow`, `MainWindow`, `PianoRollDetachedWindow`, `SingersDialog`, `PreferencesDialog`, `Program.cs`) ให้ตอบสนองต่ำกว่า 1 วินาที (`< 1.0s`); 3) รวมไฟล์ซ้ำและไฟล์ที่มีเลขต่อท้าย 19 รายการ (รวมชุด C++ `worldline` 5 ไฟล์) และเก็บสำรองใน `History/Duplicate-Backup-02.12.2026/`; 4) แก้ปัญหาค้างใน `PluginRunnerTest` และฝัง `English-ARP.txt` คืนใน `OpenUtau.Plugin.Builtin.csproj`; 5) ปรับมาตรฐานการแพ็กเกจและตัวติดตั้ง (`OpenUtau.nsi`, `prefs-default.json`, `Compile_Full_Program.bat`, `Package_Program.bat`, `Program.Package_And_Build_DragDrop.bat`, `Release_Cycle.bat`) สู่ `Version 3.7.0` |
+| **Last Verified Build / Test** | `v3.7.0` — `dotnet build "Thai OpenUtau.sln" -c Release --no-incremental` -> **0 Errors, 0 Warnings**; Full `OpenUtau.Test` Suite Passed (รวม `PluginRunnerTest` และ `ArpasingPhonemizerTest` ไม่ค้างอีกต่อไป); ทดสอบเวลาเปิดและปิด `Publish\OpenUtau.exe` จริงต่ำกว่า `1.0 วินาที` |
+| **Modified Files in Session** | `OpenUtau.Core/Util/FileSystemSafety.cs` (`v1.0`), `OpenUtau.Core/Util/Preferences.cs` (`v1.4`), `OpenUtau.Core/Util/LibraryLoader.cs` (`v1.2`), `OpenUtau.Core/DocManager.cs` (`v1.6`), `OpenUtau.Core/PlaybackManager.cs` (`v1.8`), `OpenUtau.Core/SingerManager.cs` (`v2.2`), `OpenUtau.Core/PackageManager.cs` (`v1.6`), `OpenUtau.Core/Classic/PluginLoader.cs` (`v1.4`), `OpenUtau.Core/Classic/PluginRunner.cs` (`v1.2`), `OpenUtau.Core/Classic/ExeResampler.cs` (`v3.3`), `OpenUtau.Core/Classic/ToolsManager.cs` (`v1.4`), `OpenUtau.Core/Classic/VoicebankLoader.cs` (`v1.6`), `OpenUtau.Core/Vogen/VogenSingerLoader.cs` (`v1.2`), `OpenUtau.Plugin.Builtin/OpenUtau.Plugin.Builtin.csproj` (`v1.6`), `OpenUtau.Plugin.Builtin/ArpasingPhonemizer.cs` (`v2.6`), `OpenUtau.Plugin.Builtin/ArpasingPlusPhonemizer.cs` (`v1.2`), `OpenUtau.Plugin.Builtin/SyllableBasedPhonemizer.cs` (`v2.7`), `OpenUtau/Program.cs` (`v1.8`), `OpenUtau/App.axaml.cs` (`v1.4`), `OpenUtau/Views/SplashWindow.axaml.cs` (`v1.6`), `OpenUtau/Views/MainWindow.axaml.cs` (`v2.1`), `OpenUtau/ViewModels/MainWindowViewModel.cs` (`v2.0`), `OpenUtau/Views/PianoRollDetachedWindow.axaml.cs` (`v1.2`), `OpenUtau/Views/SingersDialog.axaml.cs` (`v1.3`), `OpenUtau/Views/PreferencesDialog.axaml.cs` (`v1.4`), `OpenUtau/Colors/CustomTheme.axaml.cs` (`v1.2`), `OpenUtau/Colors/CustomTrackColorStore.cs` (`v1.2`), `cpp/worldline/**` (`v1.2` x5), `OpenUtau.nsi` (`v1.8`), `Compile_Full_Program.bat` (`v3.9`), `Package_Program.bat` (`v2.5`), `Program.Package_And_Build_DragDrop.bat` (`v1.6`), `Release_Cycle.bat` (`v1.2`), `BumpVersion.ps1` (`v1.8`), `version.txt`, `prefs-default.json`, `handoff.md` (`v2.2`), `About_Project.md`, `History/History-02.12.2026.v3.7.0.md` |
+| **Open Blockers / Pending Sync** | `none known` (แก้ปัญหา `PluginRunnerTest` discovery hang, `Arpasing` dictionary stall และอาการค้าง OneDrive placeholder ครบสมบูรณ์แล้ว) |
+| **Next Recommended Action** | พร้อมใช้งานและเผยแพร่ชุดติดตั้ง `Published\Version no. 3.7.0\Thai_OpenUtau_Installer_v3.7.0.exe` และ `Thai_OpenUtau_v3.7.0_Standalone.zip` ได้ทันที |

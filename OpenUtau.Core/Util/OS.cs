@@ -2,6 +2,8 @@ using System;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using Serilog;
 
 namespace OpenUtau {
     public static class OS {
@@ -12,41 +14,74 @@ namespace OpenUtau {
         public static bool IsIOS() => OperatingSystem.IsIOS();
 
 
-        public static void OpenFolder(string path) {
-            if (Directory.Exists(path)) {
-                Process.Start(new ProcessStartInfo {
-                    FileName = GetOpener(),
-                    Arguments = GetWrappedPath(path),
-                });
+        public static void OpenFolder(string? path) {
+            if (string.IsNullOrWhiteSpace(path)) {
+                return;
             }
-        }
-
-        public static void OpenFile(string path) {
-            if (File.Exists(path)) {
-                Process.Start(new ProcessStartInfo {
-                    FileName = path,
-                    UseShellExecute = true
-                });
-            }
-        }
-
-        public static void GotoFile(string path) {
-            if (File.Exists(path)) {
-                var wrappedPath = GetWrappedPath(path);
-                if (IsWindows()) {
-                    Process.Start(new ProcessStartInfo {
-                        FileName = GetOpener(),
-                        Arguments = $"/select, {wrappedPath}",
-                    });
-                } else if (IsMacOS()) {
-                    Process.Start(new ProcessStartInfo {
-                        FileName = GetOpener(),
-                        Arguments = $" -R {wrappedPath}",
-                    });
-                } else {
-                    OpenFolder(Path.GetDirectoryName(path));
+            _ = Task.Run(() => {
+                try {
+                    if (Directory.Exists(path)) {
+                        using var process = Process.Start(new ProcessStartInfo {
+                            FileName = GetOpener(),
+                            Arguments = GetWrappedPath(path),
+                            UseShellExecute = false,
+                            CreateNoWindow = true,
+                        });
+                    }
+                } catch (Exception e) {
+                    Log.Error(e, $"Failed to open folder: {path}");
                 }
+            });
+        }
+
+        public static void OpenFile(string? path) {
+            if (string.IsNullOrWhiteSpace(path)) {
+                return;
             }
+            _ = Task.Run(() => {
+                try {
+                    if (File.Exists(path)) {
+                        using var process = Process.Start(new ProcessStartInfo {
+                            FileName = path,
+                            UseShellExecute = true
+                        });
+                    }
+                } catch (Exception e) {
+                    Log.Error(e, $"Failed to open file: {path}");
+                }
+            });
+        }
+
+        public static void GotoFile(string? path) {
+            if (string.IsNullOrWhiteSpace(path)) {
+                return;
+            }
+            _ = Task.Run(() => {
+                try {
+                    if (File.Exists(path)) {
+                        var wrappedPath = GetWrappedPath(path);
+                        if (IsWindows()) {
+                            using var process = Process.Start(new ProcessStartInfo {
+                                FileName = GetOpener(),
+                                Arguments = $"/select,{wrappedPath}",
+                                UseShellExecute = false,
+                                CreateNoWindow = true,
+                            });
+                        } else if (IsMacOS()) {
+                            using var process = Process.Start(new ProcessStartInfo {
+                                FileName = GetOpener(),
+                                Arguments = $" -R {wrappedPath}",
+                                UseShellExecute = false,
+                                CreateNoWindow = true,
+                            });
+                        } else {
+                            OpenFolder(Path.GetDirectoryName(path));
+                        }
+                    }
+                } catch (Exception e) {
+                    Log.Error(e, $"Failed to go to file: {path}");
+                }
+            });
         }
 
         public static bool IsValidWebUrl(string url) {
@@ -128,11 +163,7 @@ namespace OpenUtau {
             throw new IOException($"None of {string.Join(", ", linuxOpeners)} found.");
         }
         private static string GetWrappedPath(string path) {
-            if (IsWindows()) {
-                return path;
-            } else {
-                return $"\"{path}\"";
-            }
+            return $"\"{path.Trim('"')}\"";
         }
     }
 }

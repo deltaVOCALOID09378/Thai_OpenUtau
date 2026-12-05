@@ -1,11 +1,10 @@
 // ============================================================================
-// Date         : 10/11/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : MainWindow.axaml.cs
-// Version      : 1.7
-// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// Version      : 2.1
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau/Views/MainWindow.axaml.cs
-// Description  : Main application workspace controller with seamless global shortcuts dispatch
-//                (Space, Ctrl+S, Undo, Redo, FullScreen) across PianoRollContainer and tracks.
+// Description  : Main application workspace controller with seamless global shortcuts, PianoRoll row collapse, and sub-second instant-hide shutdown teardown.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -375,26 +374,7 @@ namespace OpenUtau.App.Views {
                 var fullPath = Path.GetFullPath(project.FilePath);
                 var dir = Path.GetDirectoryName(fullPath);
                 if (!string.IsNullOrWhiteSpace(dir) && System.IO.Directory.Exists(dir)) {
-                    // Cross-platform folder opening
-                    if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo {
-                            FileName = "explorer.exe",
-                            Arguments = $"\"{dir}\"", // Quotes protect spaces and commas
-                            UseShellExecute = true
-                        });
-                    } else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) {
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo {
-                            FileName = "open",
-                            Arguments = $"\"{dir}\"",
-                            UseShellExecute = false
-                        });
-                    } else if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux)) {
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo {
-                            FileName = "xdg-open",
-                            Arguments = $"\"{dir}\"",
-                            UseShellExecute = false
-                        });
-                    }
+                    OS.OpenFolder(dir);
                 } else {
                     Log.Error($"Failed to get project location from {project.FilePath}.");
                 }
@@ -1494,7 +1474,12 @@ namespace OpenUtau.App.Views {
                 WorkspaceTracksGrid.RowDefinitions[2].Height = new GridLength(1, GridUnitType.Star);
                 return;
             }
-            if (!viewModel.ShowPianoRoll || !workspaceTracksHeightInitialized) {
+            if (!viewModel.ShowPianoRoll) {
+                WorkspaceTracksGrid.RowDefinitions[0].Height = new GridLength(1, GridUnitType.Star);
+                WorkspaceTracksGrid.RowDefinitions[2].Height = new GridLength(0);
+                return;
+            }
+            if (!workspaceTracksHeightInitialized) {
                 return;
             }
             WorkspaceTracksGrid.RowDefinitions[0].Height =
@@ -2180,23 +2165,40 @@ namespace OpenUtau.App.Views {
                 isShuttingDown = true;
                 e.Cancel = false;
 
-                // Halt audio playback immediately to release audio devices and buffers
-                try {
-                    PlaybackManager.Inst.StopPlayback();
-                } catch { }
-
-                // Stop dispatch timers to cease background UI polling and CPU cycles
+                // Stop dispatch timers first to cease background UI polling immediately.
                 try {
                     timer.Stop();
                     autosaveTimer.Stop();
                 } catch { }
 
-                // Unsubscribe from document manager
+                // Snapshot window bounds before hiding so minimized/closing transitions never overwrite saved geometry.
+                if (pianoRoll?.ViewModel.IsTikTokMode == true && tikTokStateWasSaved) {
+                    RestoreTikTokPreferencesOnClose();
+                    pianoRoll.ViewModel.IsTikTokMode = false;
+                }
+                if (WindowState != WindowState.Minimized) {
+                    Preferences.Default.MainWindowSize.Set(Width, Height, Position.X, Position.Y, (int)WindowState);
+                }
+                Preferences.Default.RecoveryPath = string.Empty;
+
+                // Hide MainWindow immediately for instant visual close responsiveness (< 16ms).
+                try {
+                    Hide();
+                } catch { }
+
+                // Bound audio device stop so slow WASAPI drivers never block shutdown past 80ms.
+                try {
+                    Task.Run(() => {
+                        try {
+                            PlaybackManager.Inst.StopPlayback();
+                        } catch { }
+                    }).Wait(80);
+                } catch { }
+
                 try {
                     DocManager.Inst.RemoveSubscriber(this);
                 } catch { }
 
-                // Close detached piano roll window if open (must use ForceClose so it does not cancel)
                 if (pianoRollWindow != null) {
                     var prWin = pianoRollWindow;
                     pianoRollWindow = null;
@@ -2205,7 +2207,6 @@ namespace OpenUtau.App.Views {
                     } catch { }
                 }
 
-                // Close any remaining secondary windows safely
                 if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop) {
                     foreach (var win in desktop.Windows.ToList()) {
                         if (win != this) {
@@ -2220,17 +2221,13 @@ namespace OpenUtau.App.Views {
                     }
                 }
 
-                if (pianoRoll?.ViewModel.IsTikTokMode == true && tikTokStateWasSaved) {
-                    RestoreTikTokPreferencesOnClose();
-                    pianoRoll.ViewModel.IsTikTokMode = false;
-                }
-                Preferences.Default.MainWindowSize.Set(Width, Height, Position.X, Position.Y, (int)WindowState);
-                Preferences.Default.RecoveryPath = string.Empty;
-                Preferences.Save();
+                try {
+                    Preferences.SaveAsync().Wait(120);
+                } catch { }
 
                 if (Preferences.Default.ClearCacheOnQuit) {
                     Log.Information("Clearing cache (background)...");
-                    Task.Run(() => {
+                    _ = Task.Run(() => {
                         try {
                             PathManager.Inst.ClearCache();
                         } catch { }

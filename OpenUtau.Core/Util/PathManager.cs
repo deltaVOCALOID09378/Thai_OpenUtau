@@ -67,7 +67,10 @@ namespace OpenUtau.Core {
                     DataPath = customDataPath;
                     IsCustomDataPath = true;
                 }
-                CachePath = Path.Combine(DataPath, "Cache");
+                CachePath = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "ThaiOpenUtau",
+                    "Cache");
                 HomePathIsAscii = true;
                 var etor = StringInfo.GetTextElementEnumerator(DataPath);
                 while (etor.MoveNext()) {

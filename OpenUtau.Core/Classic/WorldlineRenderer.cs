@@ -1,13 +1,14 @@
 // ============================================================================
-// 1. Date         : 29/11/2569 (29/11/2026 A.D.)
+// 1. Date         : 04/12/2569 (04/12/2026 A.D.)
 // 2. File Name    : WorldlineRenderer.cs
-// 3. Version      : 3.7
-// 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Contributors ]
+// 3. Version      : 3.8
+// 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
 // 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau.Core\Classic\WorldlineRenderer.cs
 // 6. Changes      :
 //    - v3.3 (07/11/2026): Equal-Power Cosine S-Curve Crossfade and AddDirects fallback path / safe bounds clamping.
 //    - v3.5 (29/11/2026): Added automatic fallback from PhraseSynthV2 to native PhraseSynth when WorldAnalysisF0In/InitAnalysisConfig entry points are absent in win-x64 worldline.dll.
 //    - v3.7 (29/11/2026): Added direct routing to Worldline.PhraseSynth via Worldline.HasNativeV2Analysis for zero-exception rendering on win-x64.
+//    - v3.8 (04/12/2026): Routed both v1 and v2 directly to PhraseSynth when HasNativeV2Analysis is false (eliminating PhraseSynthV2 EntryPointNotFoundException) and added Circuit-Breaker Guard for DllNotFoundException.
 // ============================================================================
 
 using System;
@@ -32,6 +33,7 @@ namespace OpenUtau.Classic {
         readonly int version;
         readonly double frameMs;
         byte[]? vocoderBytes;
+        private static int _circuitWarned;
 
         public WorldlineRenderer(int version) {
             if (version != 1 && version != 2) {
@@ -99,6 +101,14 @@ namespace OpenUtau.Classic {
                     }
                 }
                 if (result.samples == null) {
+                    if (!Worldline.IsAvailable) {
+                        if (Interlocked.Exchange(ref _circuitWarned, 1) == 0) {
+                            Worldline.TripCircuitBreaker(null, nameof(WorldlineRenderer));
+                        }
+                        result.samples = Array.Empty<float>();
+                        progress.Complete(phrase.phones.Length, progressInfo);
+                        return result;
+                    }
                     int frames = (int)Math.Ceiling(result.estimatedLengthMs / frameMs);
                     var f0 = SampleCurve(phrase, phrase.pitches, 0, frames, x => MusicMath.ToneToFreq(x * 0.01));
                     var gender = SampleCurve(phrase, phrase.gender, 0.5, frames, x => 0.5 + 0.005 * x);
@@ -106,7 +116,7 @@ namespace OpenUtau.Classic {
                     var breathiness = SampleCurve(phrase, phrase.breathiness, 0.5, frames, x => 0.5 + 0.005 * x);
                     var voicing = SampleCurve(phrase, phrase.voicing, 1.0, frames, x => 0.01 * x);
                     try {
-                        if (version == 1 && !Worldline.HasNativeV2Analysis) {
+                        if (!Worldline.HasNativeV2Analysis) {
                             using var classicSynth = new Worldline.PhraseSynth();
                             foreach (var item in resamplerItems) {
                                 if (cancellation.IsCancellationRequested) {
@@ -212,6 +222,9 @@ namespace OpenUtau.Classic {
                         }
                         classicSynth.SetCurves(f0, gender, tension, breathiness, voicing);
                         result.samples = classicSynth.Synth();
+                    } catch (Exception e) when (e is DllNotFoundException || e is BadImageFormatException) {
+                        Worldline.TripCircuitBreaker(e, nameof(WorldlineRenderer));
+                        result.samples = Array.Empty<float>();
                     } catch (SynthRequestError e) {
                         if (e is CutOffExceedDurationError) {
                             throw new MessageCustomizableException(
@@ -227,8 +240,8 @@ namespace OpenUtau.Classic {
                         }
                         throw;
                     }
-                    AddDirects(phrase, resamplerItems, result);
-                    if (result.samples != null) {
+                    if (result.samples != null && result.samples.Length > 0) {
+                        AddDirects(phrase, resamplerItems, result);
                         var samplesCopy = (float[])result.samples.Clone();
                         Task.Run(() => {
                             lock (Renderers.GetCacheLock(wavPath)) {
@@ -242,7 +255,7 @@ namespace OpenUtau.Classic {
                     }
                 }
                 progress.Complete(phrase.phones.Length, progressInfo);
-                if (result.samples != null) {
+                if (result.samples != null && result.samples.Length > 0) {
                     Renderers.ApplyDynamics(phrase, result);
                 }
                 return result;

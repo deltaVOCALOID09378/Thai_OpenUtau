@@ -1,12 +1,12 @@
 <!-- 
 ============================================================================
-Date         : 10/11/2026 (B.E. 2569 / A.D. 2026)
+Date         : 04/12/2026 (B.E. 2569 / A.D. 2026)
 File Name    : OpenUtau.csproj
-Version      : 1.3
-Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-File Location: OpenUtau/OpenUtau.csproj
-Description  : Main Application Project Configuration. Restored canonical version 3.9.5
-               and enforced DELTA SYNTH standards.
+Version      : 1.4
+Author Credit: Made And Checked By DELTA SYNTH &amp; All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau\OpenUtau.csproj
+Description  : Main Application Project Configuration. Restored canonical version 3.9.5,
+               enforced DELTA SYNTH standards, and ensured worldline.dll is copied on both Build (no RID) and Publish.
 ============================================================================
 -->
 <Project Sdk="Microsoft.NET.Sdk">
@@ -70,27 +70,35 @@ Description  : Main Application Project Configuration. Restored canonical versio
     <ProjectReference Include="..\OpenUtau.Core\OpenUtau.Core.csproj" />
     <ProjectReference Include="..\OpenUtau.Plugin.Builtin\OpenUtau.Plugin.Builtin.csproj" />
   </ItemGroup>
-  <!-- จัดการ Native Libraries แยกตาม RuntimeIdentifier ให้ถูกต้องแม่นยำ -->
+  <!-- จัดการ Native Libraries แยกตาม RuntimeIdentifier ให้ถูกต้องแม่นยำทั้ง Build และ Publish -->
+  <ItemGroup Condition="'$(RuntimeIdentifier)' == '' and '$(OS)' == 'Windows_NT'">
+    <None Include="..\runtimes\win-x64\native\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="runtimes\win-x64\native\" />
+    <None Include="..\runtimes\win-x86\native\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="runtimes\win-x86\native\" />
+    <None Include="..\runtimes\win-x64\native\worldline.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="worldline.dll" />
+  </ItemGroup>
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'">
-    <None Include="..\runtimes\win-x64\native\**" CopyToOutputDirectory="PreserveNewest" LinkBase="runtimes\win-x64\native\" />
+    <None Include="..\runtimes\win-x64\native\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="runtimes\win-x64\native\" />
+    <None Include="..\runtimes\win-x64\native\worldline.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="worldline.dll" />
   </ItemGroup>
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x86'">
-    <None Include="..\runtimes\win-x86\native\**" CopyToOutputDirectory="PreserveNewest" LinkBase="runtimes\win-x86\native\" />
+    <None Include="..\runtimes\win-x86\native\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="runtimes\win-x86\native\" />
+    <None Include="..\runtimes\win-x86\native\worldline.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="worldline.dll" />
   </ItemGroup>
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-arm64'">
-    <None Include="..\runtimes\win-arm64\native\**" CopyToOutputDirectory="PreserveNewest" LinkBase="runtimes\win-arm64\native\" />
+    <None Include="..\runtimes\win-arm64\native\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="runtimes\win-arm64\native\" />
+    <None Include="..\runtimes\win-arm64\native\worldline.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="worldline.dll" />
   </ItemGroup>
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-x64'">
-    <None Include="..\runtimes\osx-x64\native\**" CopyToOutputDirectory="PreserveNewest" LinkBase="runtimes\osx-x64\native\" />
+    <None Include="..\runtimes\osx-x64\native\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="runtimes\osx-x64\native\" />
   </ItemGroup>
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'osx-arm64'">
-    <None Include="..\runtimes\osx-arm64\native\**" CopyToOutputDirectory="PreserveNewest" LinkBase="runtimes\osx-arm64\native\" />
+    <None Include="..\runtimes\osx-arm64\native\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="runtimes\osx-arm64\native\" />
   </ItemGroup>
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-x64'">
-    <None Include="..\runtimes\linux-x64\native\**" CopyToOutputDirectory="PreserveNewest" LinkBase="runtimes\linux-x64\native\" />
+    <None Include="..\runtimes\linux-x64\native\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="runtimes\linux-x64\native\" />
   </ItemGroup>
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-arm64'">
-    <None Include="..\runtimes\linux-arm64\native\**" CopyToOutputDirectory="PreserveNewest" LinkBase="runtimes\linux-arm64\native\" />
+    <None Include="..\runtimes\linux-arm64\native\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="runtimes\linux-arm64\native\" />
   </ItemGroup>
   <!-- สำเนาไฟล์พจนานุกรมไปยัง Output Directory อัตโนมัติ (Copy Dictionaries to Output Directory) -->
   <ItemGroup>
