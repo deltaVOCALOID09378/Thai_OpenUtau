@@ -1,3 +1,11 @@
+// ============================================================================
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : PianoRollDetachedWindow.axaml.cs
+// Version      : 1.2
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau/Views/PianoRollDetachedWindow.axaml.cs
+// Description  : Detached PianoRoll window host with instant-hide closing and non-blocking async preference persistence.
+// ============================================================================
 using System;
 using Avalonia;
 using Avalonia.Controls;
@@ -41,11 +49,15 @@ namespace OpenUtau.App.Views {
         }
 
         public void WindowClosing(object? sender, WindowClosingEventArgs e) {
-            if (!skipSaveSize && WindowState != WindowState.Maximized) {
+            bool savePending = false;
+            if (!skipSaveSize && WindowState != WindowState.Maximized && WindowState != WindowState.Minimized) {
                 Preferences.Default.PianorollWindowSize.Set(Width, Height, Position.X, Position.Y, (int)WindowState);
-                Preferences.Save();
+                savePending = true;
             }
             Hide();
+            if (savePending) {
+                _ = Preferences.SaveAsync();
+            }
             e.Cancel = !forceClose;
         }
 
@@ -100,6 +112,5 @@ namespace OpenUtau.App.Views {
             forceClose = true;
             Close();
         }
-
     }
 }

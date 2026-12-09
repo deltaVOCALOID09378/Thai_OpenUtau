@@ -1,12 +1,11 @@
-<!-- 
+<!--
 ============================================================================
-Date         : 10/11/2026 (B.E. 2569 / A.D. 2026)
+Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
 File Name    : OpenUtau.csproj
-Version      : 1.3
-Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+Version      : 1.5
+Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 File Location: OpenUtau/OpenUtau.csproj
-Description  : Main Application Project Configuration. Restored canonical version 3.9.5
-               and enforced DELTA SYNTH standards.
+Description  : Main Application Project Configuration aligned to Version 3.7.0 with bundled prefs-default.json and native runtime deployment.
 ============================================================================
 -->
 <Project Sdk="Microsoft.NET.Sdk">
@@ -23,9 +22,9 @@ Description  : Main Application Project Configuration. Restored canonical versio
     <SatelliteResourceLanguages>none</SatelliteResourceLanguages>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-    <Version>3.9.5</Version>
-    <AssemblyVersion>3.9.5.0</AssemblyVersion>
-    <FileVersion>3.9.5.0</FileVersion>
+    <Version>3.7.0</Version>
+    <AssemblyVersion>3.7.0.0</AssemblyVersion>
+    <FileVersion>3.7.0.0</FileVersion>
     <ApplicationIcon>Assets\Thai OpenUtau Logo.ico</ApplicationIcon>
     <PublishReadyToRun>true</PublishReadyToRun>
     <DebugType>embedded</DebugType>
@@ -34,8 +33,8 @@ Description  : Main Application Project Configuration. Restored canonical versio
     <CFBundleName>Thai OpenUtau</CFBundleName>
     <CFBundleDisplayName>Thai OpenUtau</CFBundleDisplayName>
     <CFBundleIdentifier>com.deltasynth.thaiopenutau</CFBundleIdentifier>
-    <CFBundleVersion>3.9.5</CFBundleVersion>
-    <CFBundleShortVersionString>3.9</CFBundleShortVersionString>
+    <CFBundleVersion>3.7.0</CFBundleVersion>
+    <CFBundleShortVersionString>3.7</CFBundleShortVersionString>
     <CFBundlePackageType>APPL</CFBundlePackageType>
     <CFBundleSignature>DLTA</CFBundleSignature>
     <CFBundleExecutable>OpenUtau</CFBundleExecutable>
@@ -70,7 +69,7 @@ Description  : Main Application Project Configuration. Restored canonical versio
     <ProjectReference Include="..\OpenUtau.Core\OpenUtau.Core.csproj" />
     <ProjectReference Include="..\OpenUtau.Plugin.Builtin\OpenUtau.Plugin.Builtin.csproj" />
   </ItemGroup>
-  <!-- จัดการ Native Libraries แยกตาม RuntimeIdentifier ให้ถูกต้องแม่นยำ -->
+  <!-- Platform-specific Native Libraries -->
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'">
     <None Include="..\runtimes\win-x64\native\**" CopyToOutputDirectory="PreserveNewest" LinkBase="runtimes\win-x64\native\" />
   </ItemGroup>
@@ -92,9 +91,10 @@ Description  : Main Application Project Configuration. Restored canonical versio
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-arm64'">
     <None Include="..\runtimes\linux-arm64\native\**" CopyToOutputDirectory="PreserveNewest" LinkBase="runtimes\linux-arm64\native\" />
   </ItemGroup>
-  <!-- สำเนาไฟล์พจนานุกรมไปยัง Output Directory อัตโนมัติ (Copy Dictionaries to Output Directory) -->
+  <!-- Copy Dictionaries and prefs-default.json to Output Directory -->
   <ItemGroup>
     <None Include="..\Dictionaries\**" CopyToOutputDirectory="PreserveNewest" LinkBase="Dictionaries\" />
+    <None Include="..\prefs-default.json" Condition="Exists('..\prefs-default.json')" CopyToOutputDirectory="PreserveNewest" Link="prefs-default.json" />
   </ItemGroup>
   <ItemGroup>
     <Compile Update="Controls\NotePropertyExpression.axaml.cs">

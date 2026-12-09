@@ -1,12 +1,10 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 10 พฤศจิกายน พ.ศ. 2569 / 10 November 2026
-// 2. ชื่อไฟล์โค้ด: SyllableBasedPhonemizer.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 2.5
-// 4. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Plugin.Builtin/SyllableBasedPhonemizer.cs
-// 5. หน้าที่: คลาสแม่สำหรับ Phonemizer ตระกูล Syllable-Based (CVVC, VCCV, Arpasing+) ทุกภาษา
-//            ปรับปรุงความกว้างตัวสะกด [v c] ให้กว้างขึ้นและยืดหยุ่นตามความยาวโน้ตรายตัว (30-40%)
-//            จำกัดพยัญชนะ C+V/Diffsinger และคลัสเตอร์ไม่เกิน 5-7% ตามหลักทศนิยม
-// 6. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Agentic AI | Original by OpenUtau Contributors
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : SyllableBasedPhonemizer.cs
+// Version      : 2.7
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Contributors ]
+// File Location: OpenUtau.Plugin.Builtin/SyllableBasedPhonemizer.cs
+// Description  : Base class for Syllable-Based Phonemizers (CVVC, VCCV, Arpasing+) with DELTA SYNTH syllable ratios and FileSystemSafety cloud-placeholder fallback.
 // ============================================================================
 
 #pragma warning disable CS0618, CS0649, CS8632, CS0108
@@ -21,6 +19,7 @@ using System.Text;
 using System.Threading.Tasks;
 using OpenUtau.Api;
 using OpenUtau.Core.Ustx;
+using OpenUtau.Core.Util;
 using Serilog;
 using static OpenUtau.Api.Phonemizer;
 
@@ -246,10 +245,11 @@ namespace OpenUtau.Plugin.Builtin {
                 }
 
                 if (!string.IsNullOrEmpty(file)) {
+                    bool isCloudStub = File.Exists(file) && !FileSystemSafety.IsReadableLocalFile(file);
                     bool shouldWriteTemplate = false;
                     bool shouldBackupOldFile = false;
 
-                    if (File.Exists(file)) {
+                    if (!isCloudStub && FileSystemSafety.IsReadableLocalFile(file)) {
                         if (YamlTemplate != null && !string.IsNullOrEmpty(YamlVersion)) {
                             try {
                                 var checkData = Core.Yaml.DefaultDeserializer.Deserialize<YAMLData>(File.ReadAllText(file, Encoding.UTF8));
@@ -265,11 +265,11 @@ namespace OpenUtau.Plugin.Builtin {
                                 shouldBackupOldFile = true;
                             }
                         }
-                    } else if (YamlTemplate != null) {
+                    } else if (!isCloudStub && YamlTemplate != null) {
                         shouldWriteTemplate = true;
                     }
 
-                    if (shouldBackupOldFile && File.Exists(file)) {
+                    if (!isCloudStub && shouldBackupOldFile && FileSystemSafety.IsReadableLocalFile(file)) {
                         try {
                             string dir = Path.GetDirectoryName(file) ?? "";
                             string backupFile = Path.Combine(dir, $"{Path.GetFileNameWithoutExtension(YamlFileName)}_backup{Path.GetExtension(YamlFileName)}");
@@ -281,7 +281,7 @@ namespace OpenUtau.Plugin.Builtin {
                         }
                     }
 
-                    if (shouldWriteTemplate && YamlTemplate != null) {
+                    if (!isCloudStub && shouldWriteTemplate && YamlTemplate != null) {
                         try {
                             File.WriteAllBytes(file, YamlTemplate);
                             Log.Information($"'{file}' created or updated to version {YamlVersion ?? "default"}");
@@ -290,9 +290,16 @@ namespace OpenUtau.Plugin.Builtin {
                         }
                     }
 
-                    if (File.Exists(file)) {
+                    string? yamlContentToParse = null;
+                    if (FileSystemSafety.IsReadableLocalFile(file)) {
+                        yamlContentToParse = File.ReadAllText(file, Encoding.UTF8);
+                    } else if (YamlTemplate != null) {
+                        yamlContentToParse = Encoding.UTF8.GetString(YamlTemplate);
+                    }
+
+                    if (!string.IsNullOrEmpty(yamlContentToParse)) {
                         try {
-                            var data = Core.Yaml.DefaultDeserializer.Deserialize<YAMLData>(File.ReadAllText(file, Encoding.UTF8));
+                            var data = Core.Yaml.DefaultDeserializer.Deserialize<YAMLData>(yamlContentToParse);
 
                             if (backupVowels == null) backupVowels = GetVowels() ?? Array.Empty<string>();
                             if (backupConsonants == null) backupConsonants = GetConsonants() ?? Array.Empty<string>();
@@ -366,7 +373,7 @@ namespace OpenUtau.Plugin.Builtin {
         protected bool hasDictionary => dictionaries.ContainsKey(GetType());
         protected IG2p dictionary => dictionaries[GetType()];
         protected bool isDictionaryLoading => dictionaries[GetType()] == null;
-        // [DELTA SYNTH IRON RULE] ค่าพื้นฐานกระชับที่ 70ms เพื่อไม่ให้พยัญชนะกินพื้นที่สระหลัก
+        // [DELTA SYNTH IRON RULE] Compact 70ms base transition length so leading consonants do not encroach on main vowel sustain.
         protected double TransitionBasicLengthMs => 70;
 
         private readonly Dictionary<Type, IG2p> dictionaries = new Dictionary<Type, IG2p>();
@@ -646,7 +653,19 @@ namespace OpenUtau.Plugin.Builtin {
         protected virtual IG2p LoadBaseDictionary() {
             var dictionaryName = GetDictionaryName() ?? "";
             var filename = Path.Combine(DictionariesPath, dictionaryName);
-            var dictionaryText = File.ReadAllText(filename, Encoding.UTF8);
+            if (!FileSystemSafety.IsReadableLocalFile(filename)) {
+                string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                string alt1 = Path.Combine(baseDir, "Dictionaries", dictionaryName);
+                string alt2 = Path.Combine(baseDir, "Dictionary", dictionaryName);
+                if (FileSystemSafety.IsReadableLocalFile(alt1)) {
+                    filename = alt1;
+                } else if (FileSystemSafety.IsReadableLocalFile(alt2)) {
+                    filename = alt2;
+                }
+            }
+            var dictionaryText = FileSystemSafety.IsReadableLocalFile(filename)
+                ? File.ReadAllText(filename, Encoding.UTF8)
+                : string.Empty;
             var builder = G2pDictionary.NewBuilder();
             var vowels = GetVowels();
             foreach (var vowel in vowels) {

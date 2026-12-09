@@ -1,10 +1,12 @@
 // ======================================================================
-// 1. วัน/เดือน/ปี (Date)        : 11 พฤศจิกายน พ.ศ. 2569 / 11 November 2026 (B.E. 2569 / A.D. 2026)
-// 2. ชื่อไฟล์ (File Name)       : LyricsDialog.axaml.cs
-// 3. ลำดับเวอร์ชัน (Version)    : v1.3
-// 4. รายชื่อเครดิต (Credit)     : Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Contributors ]
-// 5. ตำแหน่งที่จัดวาง (Path)    : OpenUtau/Views/LyricsDialog.axaml.cs
-// 6. รายละเอียดการแก้ไข (Summary): ปรับปรุงพฤติกรรมกล่องข้อความให้เหมือน Notepad 100% โดยกด Enter เป็นการขึ้นบรรทัดใหม่ และใช้ Ctrl+Enter ในการยืนยัน
+// 1. Date         : 30/11/2569 (30/11/2026 A.D.)
+// 2. File Name    : LyricsDialog.axaml.cs
+// 3. Version      : 1.5
+// 4. Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Contributors ]
+// 5. File Location: OpenUtau/Views/LyricsDialog.axaml.cs
+// 6. Changes      :
+//    - v1.3 (11/11/2026): Configured Notepad-style multiline editor behavior (Enter for newline, Ctrl+Enter to apply).
+//    - v1.5 (30/11/2026): Standardized English 6-field DELTA SYNTH header and UTF-8 Without BOM encoding.
 // ======================================================================
 
 using System;

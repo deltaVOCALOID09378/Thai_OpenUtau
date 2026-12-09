@@ -1,3 +1,11 @@
+// ============================================================================
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : PreferencesDialog.axaml.cs
+// Version      : 1.4
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau/Views/PreferencesDialog.axaml.cs
+// Description  : Preferences dialog controller with non-blocking async singer reload and non-blocking preference flush on close.
+// ============================================================================
 using System;
 using System.IO;
 using System.Linq;
@@ -16,6 +24,11 @@ namespace OpenUtau.App.Views {
 
         public PreferencesDialog() {
             InitializeComponent();
+        }
+
+        protected override void OnClosed(EventArgs e) {
+            base.OnClosed(e);
+            _ = Core.Util.Preferences.SaveAsync();
         }
 
         protected override void OnKeyDown(KeyEventArgs e) {
@@ -108,11 +121,12 @@ namespace OpenUtau.App.Views {
         async void ReloadSingers(object sender, RoutedEventArgs e) {
             LoadingWindow.SetLoadingStatus(LoadingWindow.FormatReason("singer"));
             LoadingWindow.BeginLoading(this);
-            await Task.Run(() => {
-                SingerManager.Inst.SearchAllSingers();
-            });
-            DocManager.Inst.ExecuteCmd(new SingersRefreshedNotification());
-            LoadingWindow.EndLoading();
+            try {
+                TrackHeaderViewModel.ClearAvatarCache();
+                await SingerManager.Inst.SearchAllSingersAsync();
+            } finally {
+                LoadingWindow.EndLoading();
+            }
         }
 
         void ResetVLabelerPath(object sender, RoutedEventArgs e) {

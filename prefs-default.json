@@ -1,0 +1,9 @@
+{
+  "Beta": false,
+  "ThemeName": "Dark",
+  "UseOverlayScrollbars": true,
+  "DefaultRenderer": "Classic",
+  "DefaultWavtools": {
+    "CLASSIC": "simple"
+  }
+}

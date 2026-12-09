@@ -1,17 +1,20 @@
 @echo off
 rem ======================================================================
-rem Date         : 06/11/2026 (B.E. 2569 / A.D. 2026)
+rem Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
 rem File Name    : Package_Program.bat
-rem Version      : 2.1
+rem Version      : 2.5
 rem Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by DELTA SYNTH ]
 rem Location     : Package_Program.bat
 rem Description  : Professional Standalone Packaging Pipeline for Thai OpenUtau with dictionary bundling.
 rem                Creates Standalone ZIP Archive and Executable SFX Installer with instant GUI display (<1s).
 rem                v2.1: Updated default PKG_VER to 3.9.4 and embedded Thai OpenUtau Logo icon into SFX.
+rem                v2.3: Updated default PKG_VER to 3.9.5, pre-cleaned target ZIP/EXE files before packing,
+rem                      bundled Thai OpenUtau Logo.ico, and pointed SFX Setup/Shortcuts directly to OpenUtau.exe.
+rem                v2.5: Updated default PKG_VER to 3.7.0 and ensured prefs-default.json staging.
 rem ======================================================================
 
 setlocal enabledelayedexpansion
-title DELTA SYNTH - Thai OpenUtau Packaging Pipeline v1.8
+title DELTA SYNTH - Thai OpenUtau Packaging Pipeline v2.5
 color 0B
 chcp 65001 >nul
 
@@ -86,8 +89,17 @@ if exist "%PROJECT_ROOT%\ffmpeg.exe" (
     if not exist "%TARGET_DIR%\ffmpeg.exe" copy /y "%PROJECT_ROOT%\ffmpeg.exe" "%TARGET_DIR%\" >nul 2>&1
 )
 
+rem Consolidate icon asset for SFX shortcuts and desktop launch
+if not exist "%TARGET_DIR%\Thai OpenUtau Logo.ico" (
+    if exist "%PROJECT_ROOT%\OpenUtau\Assets\Thai OpenUtau Logo.ico" (
+        copy /y "%PROJECT_ROOT%\OpenUtau\Assets\Thai OpenUtau Logo.ico" "%TARGET_DIR%\Thai OpenUtau Logo.ico" >nul 2>&1
+    ) else if exist "%PROJECT_ROOT%\OpenUtau\Thai OpenUtau Logo type.ico" (
+        copy /y "%PROJECT_ROOT%\OpenUtau\Thai OpenUtau Logo type.ico" "%TARGET_DIR%\Thai OpenUtau Logo.ico" >nul 2>&1
+    )
+)
+
 rem Step 2: Prepare Export Directories
-if not defined PKG_VER set "PKG_VER=3.9.4"
+if not defined PKG_VER set "PKG_VER=3.7.0"
 set "EXPORT_DIR=%PROJECT_ROOT%\Published\Version no. %PKG_VER%"
 if not exist "%EXPORT_DIR%" mkdir "%EXPORT_DIR%" >nul 2>&1
 
@@ -110,6 +122,8 @@ set "PACKAGED_COUNT=0"
 rem Step 3: Create Standalone ZIP Archive
 echo.
 echo [3/3] Packaging distribution assets...
+if exist "%EXPORT_DIR%\Thai_OpenUtau_v%PKG_VER%_Standalone.zip" del /f /q "%EXPORT_DIR%\Thai_OpenUtau_v%PKG_VER%_Standalone.zip" >nul 2>&1
+if exist "%PROJECT_ROOT%\Thai_OpenUtau_v%PKG_VER%_Standalone.zip" del /f /q "%PROJECT_ROOT%\Thai_OpenUtau_v%PKG_VER%_Standalone.zip" >nul 2>&1
 if exist "%SEVENZIP%" (
     echo [*] Creating Standalone ZIP Archive with 7-Zip - Ultra Compression...
     "%SEVENZIP%" a -tzip -mx=9 "%EXPORT_DIR%\Thai_OpenUtau_v%PKG_VER%_Standalone.zip" "%TARGET_DIR%\*" >nul 2>&1
@@ -131,13 +145,15 @@ if exist "%SEVENZIP%" (
 )
 
 rem Step 4: Create Standalone Self-Extracting Installer (SFX)
+if exist "%EXPORT_DIR%\Thai_OpenUtau_Installer_v%PKG_VER%.exe" del /f /q "%EXPORT_DIR%\Thai_OpenUtau_Installer_v%PKG_VER%.exe" >nul 2>&1
+if exist "%PROJECT_ROOT%\Thai_OpenUtau_Installer_v%PKG_VER%.exe" del /f /q "%PROJECT_ROOT%\Thai_OpenUtau_Installer_v%PKG_VER%.exe" >nul 2>&1
 if exist "%RAR_EXE%" (
     echo.
     echo [*] Creating Standalone GUI Installer - SFX with RAR Engine...
     (
         echo Path=Thai OpenUtau
         echo SavePath
-        echo Setup=Start-The-Program.bat
+        echo Setup=OpenUtau.exe
         echo Silent=0
         echo Overwrite=1
         echo Title=DELTA SYNTH - Thai OpenUtau v%PKG_VER% Installer
@@ -147,8 +163,8 @@ if exist "%RAR_EXE%" (
         echo Complete Thai Vocal Synthesis Suite ^(VCCV, VCV, CpV, Arpasing^)
         echo Powered by Native Worldline DSP, Moresampler, and AutoPitchwriter
         echo }
-        echo Shortcut=D, "Start-The-Program.bat", "", "Thai OpenUtau by DELTA SYNTH", "Thai OpenUtau"
-        echo Shortcut=P, "Start-The-Program.bat", "", "Thai OpenUtau by DELTA SYNTH", "Thai OpenUtau"
+        echo Shortcut=D, "OpenUtau.exe", "", "Thai OpenUtau by DELTA SYNTH", "Thai OpenUtau", "Thai OpenUtau Logo.ico"
+        echo Shortcut=P, "OpenUtau.exe", "", "Thai OpenUtau by DELTA SYNTH", "Thai OpenUtau", "Thai OpenUtau Logo.ico"
     ) > "%TEMP%\sfx_config.txt"
 
     set "ICON_PARAM="

@@ -22,17 +22,26 @@ using Serilog;
 using OpenUtau.Core.SingerHub;
 
 // ============================================================================
-// วัน/เดือน/ปี: 11 พฤศจิกายน 2569 (2026-11-11)
-// ชื่อไฟล์: SingersViewModel.cs
-// ลำดับเวอร์ชัน: 1.5
-// เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors / DELTA SYNTH ]
-// ตำแหน่งที่จัดวาง: OpenUtau/ViewModels/SingersViewModel.cs
-// รายละเอียดการแก้ไขงาน: เพิ่มพรีวิวภาพเต็มตัว Portrait, รองรับการซิงก์รูปภาพนักร้องอัตโนมัติ (Sync Pictures) และป้องกันรูปสลับกัน
+// 1. Date         : 29/11/2569 (29/11/2026 A.D.)
+// 2. File Name    : SingersViewModel.cs
+// 3. Version      : 1.7
+// 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors / DELTA SYNTH ]
+// 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau\ViewModels\SingersViewModel.cs
+// 6. Changes      :
+//    - v1.5 (11/11/2026): Added full-body Portrait preview, automatic Sync Pictures, and avatar/portrait separation.
+//    - v1.7 (29/11/2026): Added category filtering with "All" default showing all engines, unconditional CodePagesEncodingProvider registration, and Windows-874 encoding option.
 // ============================================================================
 
 namespace OpenUtau.App.ViewModels {
     public class SingersViewModel : ViewModelBase {
-        public IEnumerable<USinger> Singers =>
+        [Reactive] public string SelectedCategory { get; set; } = "All";
+        public bool IsCategoryAll => SelectedCategory == "All";
+        public bool IsCategoryDeltaSynth => SelectedCategory == "DeltaSynth";
+        public bool IsCategoryClassic => SelectedCategory == "Classic";
+        public bool IsCategoryDiffSinger => SelectedCategory == "DiffSinger";
+        public bool IsCategoryEnunu => SelectedCategory == "Enunu";
+
+        public IEnumerable<USinger> AllSingers =>
             SingerManager.Inst.DeltaSynthSingers
             .Concat(
                 SingerManager.Inst.SingerGroups.Values
@@ -41,6 +50,37 @@ namespace OpenUtau.App.ViewModels {
                 .ThenBy(s => s.SingerType)
                 .ThenBy(s => s.LocalizedName, StringComparer.CurrentCultureIgnoreCase))
             .Distinct();
+
+        public IEnumerable<USinger> Singers => SelectedCategory switch {
+            "DeltaSynth" => AllSingers.Where(s => s.IsDeltaSynthSinger),
+            "Classic" => AllSingers.Where(s => s.SingerType == USingerType.Classic),
+            "DiffSinger" => AllSingers.Where(s => s.SingerType == USingerType.DiffSinger),
+            "Enunu" => AllSingers.Where(s => s.SingerType == USingerType.Enunu),
+            _ => AllSingers,
+        };
+
+        public void SelectCategoryAll() => SetCategory("All");
+        public void SelectCategoryDeltaSynth() => SetCategory("DeltaSynth");
+        public void SelectCategoryClassic() => SetCategory("Classic");
+        public void SelectCategoryDiffSinger() => SetCategory("DiffSinger");
+        public void SelectCategoryEnunu() => SetCategory("Enunu");
+
+        private void SetCategory(string category) {
+            if (SelectedCategory == category) {
+                return;
+            }
+            SelectedCategory = category;
+            this.RaisePropertyChanged(nameof(IsCategoryAll));
+            this.RaisePropertyChanged(nameof(IsCategoryDeltaSynth));
+            this.RaisePropertyChanged(nameof(IsCategoryClassic));
+            this.RaisePropertyChanged(nameof(IsCategoryDiffSinger));
+            this.RaisePropertyChanged(nameof(IsCategoryEnunu));
+            this.RaisePropertyChanged(nameof(Singers));
+            var filtered = Singers.ToList();
+            if (Singer == null || !filtered.Contains(Singer)) {
+                Singer = filtered.FirstOrDefault();
+            }
+        }
         [Reactive] public USinger? Singer { get; set; }
         [Reactive] public Bitmap? Avatar { get; set; }
         [Reactive] public Bitmap? Portrait { get; set; }
@@ -73,9 +113,7 @@ namespace OpenUtau.App.ViewModels {
         private List<MenuItemViewModel> setDefaultPhonemizerMenuItems;
 
         public SingersViewModel() {
-#if DEBUG
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-#endif
             setEncodingMenuItems = new List<MenuItemViewModel>();
             setSingerTypeMenuItems = new List<MenuItemViewModel>();
             setDefaultPhonemizerMenuItems = new List<MenuItemViewModel>();
@@ -120,6 +158,7 @@ namespace OpenUtau.App.ViewModels {
                         this.RaisePropertyChanged(nameof(UseSearchAlias));
                         var encodings = new Encoding[] {
                             Encoding.GetEncoding("shift_jis"),
+                            Encoding.GetEncoding("windows-874"),
                             Encoding.ASCII,
                             Encoding.UTF8,
                             Encoding.GetEncoding("gb2312"),
@@ -648,6 +687,9 @@ namespace OpenUtau.App.ViewModels {
         }
 
         public void GotoOto(USinger singer, UOto? oto) {
+            if (!Singers.Contains(singer)) {
+                SetCategory("All");
+            }
             if (Singers.Contains(singer)) {
                 Singer = singer;
                 if (oto != null && Singer.Otos.Contains(oto)) {

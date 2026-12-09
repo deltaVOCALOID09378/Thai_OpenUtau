@@ -582,6 +582,9 @@ OpenUtau คือแพลตฟอร์มเสียงสังเคร�
 <system:String x:Key="pianoroll.menu.view.pianoroll">มุมมองเปียโนโรล</system:String>
 <system:String x:Key="pianoroll.menu.view.pianoroll.fullscreen">ขยายเปียโนโรลให้เต็มหน้าต่าง</system:String>
 <system:String x:Key="pianoroll.toggle.fullscreen">เปิดโหมดเปียโนโรลแบบเต็มหน้าต่าง</system:String>
+<system:String x:Key="pianoroll.window.detach">แยกหน้าต่างเปียโนโรล (Detach Window)</system:String>
+<system:String x:Key="pianoroll.window.minimize">ยุบหน้าต่างเปียโนโรล (Minimize)</system:String>
+<system:String x:Key="pianoroll.window.close">ปิดหน้าต่างเปียโนโรล (Close)</system:String>
 <system:String x:Key="pianoroll.menu.view.pianoroll.detach">แยกออกมาเป็นหน้าต่างใหม่</system:String>
 <system:String x:Key="pianoroll.menu.view.pianoroll.hide">ซ่อนหน้าต่าง</system:String>
 <system:String x:Key="pianoroll.menu.view.tiktokmode">โหมดบันทึกวิดีโอ TikTok (แนวตั้ง)</system:String>
@@ -613,8 +616,8 @@ OpenUtau คือแพลตฟอร์มเสียงสังเคร�
 <system:String x:Key="pianoroll.menu.notes.hanzitopinyin">แปลงอักษรฮั่นซือ (Hanzi) เป็น พินอิน (Pinyin)</system:String>
 <system:String x:Key="pianoroll.menu.notes.lengthencrossfade">ยืดระยะเวลาครอสเฟด (Crossfade) ให้นานขึ้น</system:String>
 <system:String x:Key="pianoroll.menu.notes.loadrenderedpitch">โหลดการประมวลผลเส้น Pitch กลับมา</system:String>
-<system:String x:Key="pianoroll.menu.notes.octavedown">⬇ ดันเสียงลง 1 อ็อกเทฟ (Octave)</system:String>
-<system:String x:Key="pianoroll.menu.notes.octaveup">⬆ ดันเสียงขึ้น 1 อ็อกเทฟ (Octave)</system:String>
+<system:String x:Key="pianoroll.menu.notes.octavedown">ดันเสียงลง 1 อ็อกเทฟ (Octave)</system:String>
+<system:String x:Key="pianoroll.menu.notes.octaveup">ดันเสียงขึ้น 1 อ็อกเทฟ (Octave)</system:String>
 <system:String x:Key="pianoroll.menu.notes.quantize">จัดตำแหน่งโน้ตให้ลงกริดพอดี (Quantize)</system:String>
 <system:String x:Key="pianoroll.menu.notes.randomizeoffset">สุ่มค่า Offset ของการเปล่งเสียง</system:String>
 <system:String x:Key="pianoroll.menu.notes.randomizetiming">สุ่มระยะเวลาจังหวะตัวโน้ต</system:String>
@@ -648,6 +651,7 @@ OpenUtau คือแพลตฟอร์มเสียงสังเคร�
 <system:String x:Key="pianoroll.snapdiv">ความละเอียดของการดูดติด (Snap Division)</system:String>
 <system:String x:Key="pianoroll.toggle.finalpitch">แสดงเส้นกราฟ Final Pitch ที่จะนำไปประมวลผล (R)</system:String>
 <system:String x:Key="pianoroll.toggle.noteparams">เปิดหน้าต่างพารามิเตอร์โน้ต (\)</system:String>
+<system:String x:Key="pianoroll.toggle.keyscale">แสดงสเกลคีย์ดนตรี (Key Scale)</system:String>
 <system:String x:Key="pianoroll.toggle.phoneme">แสดงแถบการแบ่งคำ (Phonemes) (O)</system:String>
 <system:String x:Key="pianoroll.toggle.pitch">แสดงเส้นโค้งดัดเสียง (Pitch Bend) (I)</system:String>
 <system:String x:Key="pianoroll.toggle.snap">เปิด/ปิด การดูดติดตารางกริด (P)</system:String>
@@ -763,9 +767,9 @@ OpenUtau คือแพลตฟอร์มเสียงสังเคร�
 <system:String x:Key="shortcut.ToggleNoteParams">สลับการแสดงพารามิเตอร์ของโน้ต</system:String>
 <system:String x:Key="shortcut.TogglePlayTone">สลับเปิด/ปิดเสียงเปียโนขณะกดโน้ต</system:String>
 <system:String x:Key="shortcut.ToggleWaveform">แสดง/ซ่อน คลื่นเสียงอ้างอิง</system:String>
-<system:String x:Key="shortcut.TransposeUp">⬆ ดันโน้ตขึ้น 1 คีย์</system:String>
+<system:String x:Key="shortcut.TransposeUp">ดันโน้ตขึ้น 1 คีย์</system:String>
 <system:String x:Key="shortcut.TransposeOctaveUp">ดันโน้ตขึ้น 1 อ็อกเทฟ (Octave)</system:String>
-<system:String x:Key="shortcut.TransposeDown">⬇ ดันโน้ตลง 1 คีย์</system:String>
+<system:String x:Key="shortcut.TransposeDown">ดันโน้ตลง 1 คีย์</system:String>
 <system:String x:Key="shortcut.TransposeOctaveDown">ดันโน้ตลง 1 อ็อกเทฟ</system:String>
 <system:String x:Key="shortcut.MoveCursorLeft">◀ เลื่อนเคอร์เซอร์ไปทางซ้าย</system:String>
 <system:String x:Key="shortcut.ResizeNotesLeft">หดตัวโน้ตเข้ามาทางซ้าย</system:String>
@@ -795,10 +799,10 @@ OpenUtau คือแพลตฟอร์มเสียงสังเคร�
 <system:String x:Key="shortcut.PlayheadRight">▶ เขยิบเส้นเล่นไปทางขวา</system:String>
 <system:String x:Key="shortcut.PlayheadToSelectionEnd">เลื่อนเส้นเล่นไปจ่อท้ายโน้ตสุดท้ายที่เลือกไว้</system:String>
 <system:String x:Key="shortcut.PlayheadToViewEnd">ขยับเส้นเล่นไปที่ขอบจอขวาสุด</system:String>
-<system:String x:Key="shortcut.ScrollLeft">⬅ เลื่อนหน้าต่างไปซ้าย</system:String>
+<system:String x:Key="shortcut.ScrollLeft">เลื่อนหน้าต่างไปซ้าย</system:String>
 <system:String x:Key="shortcut.ScrollRight">เลื่อนหน้าต่างไปขวา</system:String>
-<system:String x:Key="shortcut.ScrollUp">⬆ เลื่อนหน้าต่างขึ้น</system:String>
-<system:String x:Key="shortcut.ScrollDown">⬇ เลื่อนหน้าต่างลง</system:String>
+<system:String x:Key="shortcut.ScrollUp">เลื่อนหน้าต่างขึ้น</system:String>
+<system:String x:Key="shortcut.ScrollDown">เลื่อนหน้าต่างลง</system:String>
 <system:String x:Key="shortcut.ZoomIn">ซูมเข้าขยายใหญ่</system:String>
 <system:String x:Key="shortcut.ZoomOut">ซูมออกมุมกว้าง</system:String>
 <system:String x:Key="shortcut.SaveProject">บันทึกโปรเจกต์</system:String>
@@ -1005,6 +1009,11 @@ OpenUtau คือแพลตฟอร์มเสียงสังเคร�
 <system:String x:Key="singererror.yamlnotfound">ขาดไฟล์ข้อมูลเครื่องยนต์ character.yaml ครับ</system:String>
  
 <system:String x:Key="singers.caption">นักร้อง (Singers)</system:String>
+<system:String x:Key="singers.category.all">ทั้งหมด (All)</system:String>
+<system:String x:Key="singers.category.deltasynth">DELTA SYNTH</system:String>
+<system:String x:Key="singers.category.classic">UTAU ดั้งเดิม (Classic)</system:String>
+<system:String x:Key="singers.category.diffsinger">DiffSinger AI</system:String>
+<system:String x:Key="singers.category.enunu">ENUNU</system:String>
 <system:String x:Key="singers.editoto.editinsetparam">เปิดแก้ในโปรแกรม setParam</system:String>
 <system:String x:Key="singers.editoto.editinvlabeler">เปิดแก้ในโปรแกรม vLabeler</system:String>
 <system:String x:Key="singers.editoto.gotosource">เปิดโฟลเดอร์ไฟล์เสียงต้นฉบับ</system:String>
@@ -1123,6 +1132,7 @@ Spacebar: สั่งเล่นเพลงหรือหยุดฟัง<
 <system:String x:Key="tracks.deltasynth.none">ยังไม่พบคลังเสียง DELTA SYNTH ในระบบ</system:String>
 <system:String x:Key="tracks.deltasynth.website">แวะชมเว็บไซต์ทางการของ DELTA SYNTH</system:String>
 <system:String x:Key="tracks.deltasynth.openfolder">เปิดโฟลเดอร์คลังเสียง DELTA SYNTH</system:String>
+<system:String x:Key="tracks.all_singers">นักร้องทั้งหมด (All Singers)</system:String>
 <system:String x:Key="tracks.favorite">รายการโปรด</system:String>
 <system:String x:Key="tracks.singer.favorite.tooltip">เพิ่มนักร้องคนนี้ในดวงใจ (รายการโปรด)</system:String>
 <system:String x:Key="tracks.singer.applytoalltracks.tooltip">ประยุกต์นักร้องคนนี้ใช้กับทุกแทร็กที่กำลังเลือกไว้</system:String>
@@ -1247,4 +1257,5 @@ Spacebar: สั่งเล่นเพลงหรือหยุดฟัง<
   <system:String x:Key="[DELTA SYNTH] Native Accent Autopitch (Mandarin Tones &amp; Sandhi)">[DELTA SYNTH] จูนสำเนียงภาษาจีนกลาง 4 วรรณยุกต์ (Mandarin Tones &amp; Sandhi)</system:String>
   <system:String x:Key="[DELTA SYNTH] Native Accent Autopitch (Vietnamese 6 Tones)">[DELTA SYNTH] จูนสำเนียงภาษาเวียดนาม 6 วรรณยุกต์ (Vietnamese 6 Tones)</system:String>
   <system:String x:Key="[DELTA SYNTH] Native Accent Autopitch (Japanese Mora &amp; Accent)">[DELTA SYNTH] จูนสำเนียงภาษาญี่ปุ่น (Japanese Mora &amp; Pitch Accent)</system:String>
+  <system:String x:Key="pianoroll.menu.part.generateharmonies">สร้างเสียงประสาน (Generate harmonies)...</system:String>
 </ResourceDictionary>

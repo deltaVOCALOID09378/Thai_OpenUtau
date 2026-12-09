@@ -1,10 +1,10 @@
 // ============================================================================
-// วัน/เดือน/ปี: 10 พฤศจิกายน 2569 (2026-11-10)
-// ชื่อไฟล์: Preferences.cs
-// ลำดับเวอร์ชัน: 1.2
-// เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// ตำแหน่งที่จัดวาง: OpenUtau.Core/Util/Preferences.cs
-// รายละเอียดการแก้ไขงาน: เสริมความปลอดภัยของระบบ Shortcuts ให้ผสานคีย์ลัดพื้นฐานอัตโนมัติหากค่าว่างเปล่าหรือตกหล่น ป้องกันปุ่มลัดดับถาวร
+// Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : Preferences.cs
+// Version      : 1.6
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau.Core/Util/Preferences.cs
+// Description  : User preferences persistence with Classic (MoresampleR + SimpleW) fresh-install default, renderer mode normalization, and FileSystemSafety atomic writes.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -13,6 +13,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using OpenUtau.Core.Render;
@@ -21,6 +22,7 @@ using Serilog;
 namespace OpenUtau.Core.Util {
 
     public static class Preferences {
+        private static readonly object saveLock = new object();
         public static SerializablePreferences Default;
 
         static Preferences() {
@@ -83,29 +85,28 @@ namespace OpenUtau.Core.Util {
 
         public static void Save() {
             EnsureOverlayScrollbars();
-            try {
-                var path = PathManager.Inst.PrefsFilePath;
-                var dir = Path.GetDirectoryName(path);
-                if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) {
-                    Directory.CreateDirectory(dir);
+            lock (saveLock) {
+                try {
+                    var path = PathManager.Inst.PrefsFilePath;
+                    var json = JsonConvert.SerializeObject(Default, Formatting.Indented);
+                    FileSystemSafety.AtomicWriteAllText(path, json);
+                } catch (Exception e) {
+                    Log.Error(e, "[Preferences] Action failed: Could not save prefs.json. Suggested action: Verify write permissions for the OpenUtau data folder.");
                 }
-                var json = JsonConvert.SerializeObject(Default, Formatting.Indented);
-                using (var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite))
-                using (var writer = new StreamWriter(fs, Encoding.UTF8)) {
-                    writer.Write(json);
-                }
-            } catch (Exception e) {
-                Log.Error(e, "Failed to save prefs.");
             }
+        }
+
+        public static Task SaveAsync() {
+            return Task.Run(Save);
         }
 
         public static void Reset() {
             Default = new SerializablePreferences();
             try
             {
-                string exePath = Path.GetDirectoryName(Process.GetCurrentProcess().MainModule.FileName);
+                string exePath = Path.GetDirectoryName(Process.GetCurrentProcess().MainModule?.FileName) ?? AppContext.BaseDirectory;
                 string shippedPrefsPath = Path.Combine(exePath, "prefs-default.json");
-                if (File.Exists(shippedPrefsPath)) {
+                if (FileSystemSafety.IsReadableLocalFile(shippedPrefsPath)) {
                     var shippedPrefs = JsonConvert.DeserializeObject<SerializablePreferences>(
                         File.ReadAllText(shippedPrefsPath, Encoding.UTF8));
                     if (shippedPrefs != null) {
@@ -113,7 +114,14 @@ namespace OpenUtau.Core.Util {
                     }
                 }
             } catch(Exception e){
-                Log.Error(e, "failed to load prefs-default.json");
+                Log.Error(e, "[Preferences] Action failed: Could not load prefs-default.json. Suggested action: Built-in default settings will be used.");
+            }
+            Default.DefaultRenderer = Renderers.NormalizeDefaultRendererOption(Default.DefaultRenderer);
+            if (Default.DefaultWavtools == null) {
+                Default.DefaultWavtools = new Dictionary<string, string>();
+            }
+            if (!Default.DefaultWavtools.ContainsKey(Renderers.CLASSIC)) {
+                Default.DefaultWavtools[Renderers.CLASSIC] = "simple";
             }
             EnsureDefaultShortcuts();
             EnsureOverlayScrollbars();
@@ -158,14 +166,14 @@ namespace OpenUtau.Core.Util {
         }
 
         private static void AddRecentFile(string filePath) {
-            if (string.IsNullOrEmpty(filePath) || !File.Exists(filePath)) {
+            if (string.IsNullOrEmpty(filePath) || !FileSystemSafety.IsReadableLocalFile(filePath)) {
                 return;
             }
             var recent = Default.RecentFiles;
             recent.RemoveAll(f => f == filePath);
             recent.Insert(0, filePath);
             recent.RemoveAll(f => string.IsNullOrEmpty(f)
-                || !File.Exists(f)
+                || !FileSystemSafety.IsReadableLocalFile(f)
                 || f.Contains(PathManager.Inst.TemplatesPath));
             if (recent.Count > 16) {
                 recent.RemoveRange(16, recent.Count - 16);
@@ -191,14 +199,14 @@ namespace OpenUtau.Core.Util {
                     && !jo.ContainsKey(nameof(SerializablePreferences.UseModernPlayhead))) {
                     Default.UseModernPlayhead = !jo["UseClassicPlaybackLine"]!.Value<bool>();
                 }
-            } catch {
-                // ignore migration errors
+            } catch (Exception ex) {
+                Log.Debug(ex, "[Preferences] Legacy preference migration skipped.");
             }
         }
 
         private static void Load() {
             try {
-                if (File.Exists(PathManager.Inst.PrefsFilePath)) {
+                if (FileSystemSafety.IsReadableLocalFile(PathManager.Inst.PrefsFilePath)) {
                     var json = File.ReadAllText(PathManager.Inst.PrefsFilePath, Encoding.UTF8);
                     Default = JsonConvert.DeserializeObject<SerializablePreferences>(json);
                     if(Default == null) {
@@ -215,7 +223,7 @@ namespace OpenUtau.Core.Util {
                     Default.AppearancePanelWidth = Math.Clamp(Default.AppearancePanelWidth, 300, 450);
                     Default.ThemeEditorPanelWidth = Math.Clamp(Default.ThemeEditorPanelWidth, 300, 450);
                     Default.NotePropertiesPanelWidth = Math.Clamp(Default.NotePropertiesPanelWidth, 350, 450);
-                    if (!Renderers.getRendererOptions().Contains(Default.DefaultRenderer)) Default.DefaultRenderer = string.Empty;
+                    Default.DefaultRenderer = Renderers.NormalizeDefaultRendererOption(Default.DefaultRenderer);
                     if (!Onnx.getRunnerOptions().Contains(Default.OnnxRunner)) Default.OnnxRunner = string.Empty;
                     if (Default.Theme != null) {
                         Default.ThemeName = Default.Theme switch {
@@ -291,7 +299,7 @@ namespace OpenUtau.Core.Util {
             public bool PreRender = false;
             public bool UseModernPlayhead = true;
             public int NumRenderThreads = 2;
-            public string DefaultRenderer = string.Empty;
+            public string DefaultRenderer = Renderers.OPTION_CLASSIC;
             public int WorldlineR = 0;
             public string OnnxRunner = string.Empty;
             public int OnnxGpu = 0;
@@ -370,7 +378,7 @@ namespace OpenUtau.Core.Util {
             public double ThemeEditorPanelWidth = 300;
             public double NotePropertiesPanelWidth = 350;
             public Dictionary<string, string> DefaultResamplers = new Dictionary<string, string>();
-            public Dictionary<string, string> DefaultWavtools = new Dictionary<string, string>();
+            public Dictionary<string, string> DefaultWavtools = new Dictionary<string, string> { { Renderers.CLASSIC, "simple" } };
             public string LyricHelper = string.Empty;
             public bool LyricsHelperBrackets = false;
             public int OtoEditor = 0;

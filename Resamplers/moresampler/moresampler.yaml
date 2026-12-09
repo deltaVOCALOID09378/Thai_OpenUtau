@@ -1,11 +1,17 @@
-# OpenUtau Resampler Manifest for Moresampler
-# DELTA SYNTH Standard Package
-# Enables all Moresampler 0.8.3 flags natively in OpenUtau's Expressions Editor
+# ============================================================================
+# Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
+# File Name    : moresampler.yaml
+# Version      : 1.2
+# Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by Kanru Hua & OpenUtau Contributors ]
+# File Location: Resamplers/moresampler/moresampler.yaml
+# Description  : OpenUtau Resampler Manifest for Moresampler 0.8.3 with non-colliding shft abbr and complete verified binary flags (Me, e, Y).
+# ============================================================================
 
 name: Moresampler
 author: Kanru Hua ("Sleepwalking")
 version: 0.8.3
 website: http://web.engr.illinois.edu/~khua5/index.php/moresampler/
+expression_filter: false
 
 expressions:
   gen:
@@ -18,9 +24,9 @@ expressions:
     is_flag: true
     flag: g
 
-  pitd:
+  shft:
     name: Pitch Shift Cents (t)
-    abbr: pitd
+    abbr: shft
     type: Numerical
     min: -1200
     max: 1200
@@ -67,6 +73,16 @@ expressions:
     default_value: 0
     is_flag: true
     flag: Md
+
+  meng:
+    name: Synthesis Energy (Me)
+    abbr: meng
+    type: Numerical
+    min: -100
+    max: 100
+    default_value: 0
+    is_flag: true
+    flag: Me
 
   mfrm:
     name: Formant Emphasis (ME)
@@ -177,3 +193,23 @@ expressions:
     default_value: 86
     is_flag: true
     flag: P
+
+  mybr:
+    name: Breathiness Threshold (Y)
+    abbr: mybr
+    type: Numerical
+    min: 0
+    max: 100
+    default_value: 0
+    is_flag: true
+    flag: Y
+
+  mlop:
+    name: Loop Stretch Mode (e)
+    abbr: mlop
+    type: Numerical
+    min: 0
+    max: 1
+    default_value: 0
+    is_flag: true
+    flag: e

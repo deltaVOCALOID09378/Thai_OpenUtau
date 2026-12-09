@@ -549,6 +549,9 @@ Warning: this option removes custom presets.</system:String>
   <system:String x:Key="pianoroll.menu.view.pianoroll">Piano Roll</system:String>
   <system:String x:Key="pianoroll.menu.view.pianoroll.fullscreen">Expand piano roll in window</system:String>
   <system:String x:Key="pianoroll.toggle.fullscreen">Expand piano roll in window</system:String>
+  <system:String x:Key="pianoroll.window.detach">Detach to Separate Window</system:String>
+  <system:String x:Key="pianoroll.window.minimize">Minimize Piano Roll</system:String>
+  <system:String x:Key="pianoroll.window.close">Close Piano Roll</system:String>
   <system:String x:Key="pianoroll.menu.view.pianoroll.detach">Detach</system:String>
   <system:String x:Key="pianoroll.menu.view.pianoroll.hide">Hide</system:String>
   <system:String x:Key="pianoroll.menu.view.tiktokmode">TikTok recording mode</system:String>
@@ -966,6 +969,11 @@ The voicebank may not work on another OS.</system:String>
   <system:String x:Key="singererror.yamlnotfound">character.yaml not found.</system:String>
   
   <system:String x:Key="singers.caption">Singers</system:String>
+  <system:String x:Key="singers.category.all">All</system:String>
+  <system:String x:Key="singers.category.deltasynth">DELTA SYNTH</system:String>
+  <system:String x:Key="singers.category.classic">Classic (UTAU)</system:String>
+  <system:String x:Key="singers.category.diffsinger">DiffSinger AI</system:String>
+  <system:String x:Key="singers.category.enunu">ENUNU</system:String>
   <system:String x:Key="singers.editoto.editinsetparam">Edit In setParam</system:String>
   <system:String x:Key="singers.editoto.editinvlabeler">Edit In vLabeler</system:String>
   <system:String x:Key="singers.editoto.gotosource">Goto Source File</system:String>
@@ -1081,6 +1089,7 @@ General
   <system:String x:Key="tracks.deltasynth.none">No DELTA SYNTH voicebanks installed</system:String>
   <system:String x:Key="tracks.deltasynth.website">DELTA SYNTH Official Website</system:String>
   <system:String x:Key="tracks.deltasynth.openfolder">Open DELTA SYNTH Voicebank Location</system:String>
+  <system:String x:Key="tracks.all_singers">All Singers</system:String>
   <system:String x:Key="tracks.favorite">Favorites</system:String>
   <system:String x:Key="tracks.singer.favorite.tooltip">Add singer to favorites</system:String>
   <system:String x:Key="tracks.singer.applytoalltracks.tooltip">Apply to all selected tracks</system:String>

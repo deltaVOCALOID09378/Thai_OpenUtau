@@ -1,10 +1,10 @@
-﻿// ============================================================================
-// Date         : 06/11/2026 (B.E. 2569 / A.D. 2026)
+// ============================================================================
+// Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : ToolsManager.cs
-// Version      : 1.0
-// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// Version      : 1.6
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau.Core/Classic/ToolsManager.cs
-// Description  : ToolsManager managing resamplers and wavtools with Moresampler prioritization as default.
+// Description  : ToolsManager defaulting Classic mode to Moresampler + Simple wavtool, with automatic Moresampler wavtool discovery from Resamplers directory.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -41,14 +41,63 @@ namespace OpenUtau.Classic {
             }
         }
 
+        internal static bool IsHelperOrToolScript(string filePath, string basePath) {
+            if (string.IsNullOrWhiteSpace(filePath) || string.IsNullOrWhiteSpace(basePath)) {
+                return false;
+            }
+            string relative = Path.GetRelativePath(basePath, filePath);
+            string[] segments = relative.Split(
+                new[] { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar },
+                StringSplitOptions.RemoveEmptyEntries);
+            for (int i = 0; i < segments.Length - 1; i++) {
+                if (segments[i].Equals("tools", StringComparison.OrdinalIgnoreCase) ||
+                    segments[i].Equals("logs", StringComparison.OrdinalIgnoreCase)) {
+                    return true;
+                }
+            }
+            string ext = Path.GetExtension(filePath).ToLowerInvariant();
+            if (ext == ".bat" || ext == ".cmd" || ext == ".sh" || ext == ".ps1" || ext == ".py") {
+                string fileNameNoExt = Path.GetFileNameWithoutExtension(filePath);
+                if (fileNameNoExt.EndsWith("-tools", StringComparison.OrdinalIgnoreCase) ||
+                    fileNameNoExt.EndsWith("_tools", StringComparison.OrdinalIgnoreCase) ||
+                    fileNameNoExt.EndsWith("-tool", StringComparison.OrdinalIgnoreCase) ||
+                    fileNameNoExt.EndsWith("_tool", StringComparison.OrdinalIgnoreCase) ||
+                    fileNameNoExt.IndexOf("coordinator", StringComparison.OrdinalIgnoreCase) >= 0) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        static bool IsMoresamplerBinaryName(string toolName, bool exactStemOnly) {
+            if (string.IsNullOrWhiteSpace(toolName)) {
+                return false;
+            }
+            string fileName = Path.GetFileName(toolName);
+            string stem = Path.GetFileNameWithoutExtension(fileName);
+            string ext = Path.GetExtension(fileName);
+            bool nameMatch = exactStemOnly
+                ? string.Equals(stem, "moresampler", StringComparison.OrdinalIgnoreCase)
+                : fileName.IndexOf("moresampler", StringComparison.OrdinalIgnoreCase) >= 0;
+            if (!nameMatch) {
+                return false;
+            }
+            if (OS.IsWindows()) {
+                return string.Equals(ext, ".exe", StringComparison.OrdinalIgnoreCase);
+            }
+            return exactStemOnly
+                ? !string.Equals(ext, ".bat", StringComparison.OrdinalIgnoreCase)
+                : !IsHelperOrToolScript(fileName, ".");
+        }
+
         IResampler LoadResampler(string filePath, string basePath) {
-            if (!File.Exists(filePath)) {
+            if (!FileSystemSafety.IsReadableLocalFile(filePath) || IsHelperOrToolScript(filePath, basePath)) {
                 return null;
             }
             string ext = Path.GetExtension(filePath).ToLower();
             if ((OS.IsWindows() || !string.IsNullOrEmpty(Preferences.Default.WinePath)) && (ext == ".exe" || ext == ".bat")) {
                 return new ExeResampler(filePath, basePath);
-            } 
+            }
             if (!OS.IsWindows() && (ext == ".sh" || string.IsNullOrEmpty(ext))) {
                 return new ExeResampler(filePath, basePath);
             }
@@ -56,13 +105,13 @@ namespace OpenUtau.Classic {
         }
 
         IWavtool LoadWavtool(string filePath, string basePath) {
-            if (!File.Exists(filePath)) {
+            if (!FileSystemSafety.IsReadableLocalFile(filePath) || IsHelperOrToolScript(filePath, basePath)) {
                 return null;
             }
             string ext = Path.GetExtension(filePath).ToLower();
             if ((OS.IsWindows() || !string.IsNullOrEmpty(Preferences.Default.WinePath)) && (ext == ".exe" || ext == ".bat")) {
                 return new ExeWavtool(filePath, basePath);
-            } 
+            }
             if (!OS.IsWindows() && (ext == ".sh" || string.IsNullOrEmpty(ext))) {
                 return new ExeWavtool(filePath, basePath);
             }
@@ -104,8 +153,9 @@ namespace OpenUtau.Classic {
         public void SearchWavtools() {
             wavtools.Clear();
             wavtoolsMap.Clear();
-            wavtools.Add(new SharpWavtool(true));
+            // [DELTA SYNTH] Register SimpleW first as the Classic mode default wavtool, followed by Convergence.
             wavtools.Add(new SharpWavtool(false));
+            wavtools.Add(new SharpWavtool(true));
             string basePath = PathManager.Inst.WavtoolsPath;
             try {
                 Directory.CreateDirectory(basePath);
@@ -119,11 +169,65 @@ namespace OpenUtau.Classic {
                     }
                 }
             } catch (Exception e) {
-                Log.Error(e, "Failed to search resamplers.");
+                Log.Error(e, "Failed to search wavtools.");
                 wavtools.Clear();
             }
+
+            // [DELTA SYNTH] Also register moresampler.exe from ResamplersPath as a wavtool if not already in WavtoolsPath.
+            bool hasMoresamplerWavtool = wavtools.Any(w => IsMoresamplerBinaryName(w.ToString(), false));
+            if (!hasMoresamplerWavtool) {
+                string resamplersBasePath = PathManager.Inst.ResamplersPath;
+                try {
+                    if (Directory.Exists(resamplersBasePath)) {
+                        var moresamplerPath = Directory.EnumerateFiles(resamplersBasePath, "*", new EnumerationOptions() {
+                            RecurseSubdirectories = true,
+                            IgnoreInaccessible = true
+                        }).FirstOrDefault(f => IsMoresamplerBinaryName(f, true) && FileSystemSafety.IsReadableLocalFile(f))
+                            ?? Directory.EnumerateFiles(resamplersBasePath, "*", new EnumerationOptions() {
+                                RecurseSubdirectories = true,
+                                IgnoreInaccessible = true
+                            }).FirstOrDefault(f => IsMoresamplerBinaryName(f, false) && FileSystemSafety.IsReadableLocalFile(f));
+                        if (!string.IsNullOrEmpty(moresamplerPath)) {
+                            var driver = LoadWavtool(moresamplerPath, resamplersBasePath);
+                            if (driver != null) {
+                                wavtools.Add(driver);
+                            }
+                        }
+                    }
+                } catch (Exception e) {
+                    Log.Warning(e, "Failed to probe Moresampler wavtool from Resamplers directory.");
+                }
+            }
+
             foreach (var wavtool in wavtools) {
                 wavtoolsMap[wavtool.ToString()] = wavtool;
+            }
+        }
+
+        public IResampler GetMoresamplerResampler() {
+            lock (_locker) {
+                var moresampler = resamplers.FirstOrDefault(r => IsMoresamplerBinaryName(r.ToString(), true))
+                    ?? resamplers.FirstOrDefault(r => IsMoresamplerBinaryName(r.ToString(), false));
+                if (moresampler != null) {
+                    return moresampler;
+                }
+                if (resamplersMap.TryGetValue(WorldlineResampler.name, out var worldline)) {
+                    return worldline;
+                }
+                return resamplers.FirstOrDefault();
+            }
+        }
+
+        public IWavtool GetMoresamplerWavtool() {
+            lock (_locker) {
+                var moresampler = wavtools.FirstOrDefault(w => IsMoresamplerBinaryName(w.ToString(), true))
+                    ?? wavtools.FirstOrDefault(w => IsMoresamplerBinaryName(w.ToString(), false));
+                if (moresampler != null) {
+                    return moresampler;
+                }
+                return wavtoolsMap.TryGetValue(SharpWavtool.nameSimple, out var simpleWavtool)
+                    ? simpleWavtool
+                    : wavtools.FirstOrDefault();
             }
         }
 
@@ -140,16 +244,8 @@ namespace OpenUtau.Classic {
                         return match;
                     }
                 }
-                // [DELTA SYNTH] กำหนดให้ Moresampler เป็นชุดเริ่มต้นสำหรับการเรนเดอร์ (Default Classic Resampler)
-                var moresampler = resamplers.FirstOrDefault(r =>
-                    r.ToString().ToLowerInvariant().Contains("moresampler"));
-                if (moresampler != null) {
-                    return moresampler;
-                }
-                if (resamplersMap.TryGetValue(WorldlineResampler.name, out var worldline)) {
-                    return worldline;
-                }
-                return resamplers.FirstOrDefault();
+                // [DELTA SYNTH] Prefer an actual Moresampler executable as the default Classic resampler.
+                return GetMoresamplerResampler();
             }
         }
 
@@ -166,9 +262,14 @@ namespace OpenUtau.Classic {
                         return match;
                     }
                 }
-                return wavtoolsMap.TryGetValue(SharpWavtool.nameConvergence, out var defaultWavtool)
-                    ? defaultWavtool
-                    : wavtools.FirstOrDefault();
+                // [DELTA SYNTH] Default Classic wavtool is SimpleW (SharpWavtool.nameSimple).
+                if (wavtoolsMap.TryGetValue(SharpWavtool.nameSimple, out var simpleWavtool)) {
+                    return simpleWavtool;
+                }
+                if (wavtoolsMap.TryGetValue(SharpWavtool.nameConvergence, out var convergenceWavtool)) {
+                    return convergenceWavtool;
+                }
+                return wavtools.FirstOrDefault();
             }
         }
     }
