@@ -2,8 +2,13 @@
 
 > **Status:** Active / Enterprise Sustainable R&D  
 > **Standard:** DELTA SYNTH Engineering Protocol (Preserve → Strengthen → Optimize → Verify)  
+<<<<<<< HEAD
 > **Version:** v3.7.0 (Enterprise Zero-Defect Unified Release)  
 > **Last Updated:** 2 ธันวาคม พ.ศ. 2569 / 2 December 2026 (B.E. 2569 / A.D. 2026)  
+=======
+> **Version:** v3.9.5 (Enterprise Zero-Defect Master Edition)  
+> **Last Updated:** 30 พฤศจิกายน พ.ศ. 2569 / 30 November 2026 (B.E. 2569 / A.D. 2026)  
+>>>>>>> d0b1bc53a4ae375f718f9b5d46911d991e54ec78
 > **Author & Architect Credit:** Made And Checked By DELTA SYNTH & All Code Agentic AI Engine `[ Original by stakira, DELTA SYNTH & OpenUtau Contributors ]`  
 > **File Location:** `d:\Program Developing\Thai_OpenUtau\About_Project.md`
 

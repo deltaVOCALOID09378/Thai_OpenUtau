@@ -1,5 +1,6 @@
-<!-- 
+<!--
 ============================================================================
+<<<<<<< HEAD
 Date         : 04/12/2026 (B.E. 2569 / A.D. 2026)
 File Name    : OpenUtau.csproj
 Version      : 1.4
@@ -7,6 +8,14 @@ Author Credit: Made And Checked By DELTA SYNTH &amp; All Code Agentic AI Engine 
 File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau\OpenUtau.csproj
 Description  : Main Application Project Configuration. Restored canonical version 3.9.5,
                enforced DELTA SYNTH standards, and ensured worldline.dll is copied on both Build (no RID) and Publish.
+=======
+Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+File Name    : OpenUtau.csproj
+Version      : 1.5
+Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+File Location: OpenUtau/OpenUtau.csproj
+Description  : Main Application Project Configuration aligned to Version 3.7.0 with bundled prefs-default.json and native runtime deployment.
+>>>>>>> d0b1bc53a4ae375f718f9b5d46911d991e54ec78
 ============================================================================
 -->
 <Project Sdk="Microsoft.NET.Sdk">
@@ -23,9 +32,9 @@ Description  : Main Application Project Configuration. Restored canonical versio
     <SatelliteResourceLanguages>none</SatelliteResourceLanguages>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
-    <Version>3.9.5</Version>
-    <AssemblyVersion>3.9.5.0</AssemblyVersion>
-    <FileVersion>3.9.5.0</FileVersion>
+    <Version>3.7.0</Version>
+    <AssemblyVersion>3.7.0.0</AssemblyVersion>
+    <FileVersion>3.7.0.0</FileVersion>
     <ApplicationIcon>Assets\Thai OpenUtau Logo.ico</ApplicationIcon>
     <PublishReadyToRun>true</PublishReadyToRun>
     <DebugType>embedded</DebugType>
@@ -34,8 +43,8 @@ Description  : Main Application Project Configuration. Restored canonical versio
     <CFBundleName>Thai OpenUtau</CFBundleName>
     <CFBundleDisplayName>Thai OpenUtau</CFBundleDisplayName>
     <CFBundleIdentifier>com.deltasynth.thaiopenutau</CFBundleIdentifier>
-    <CFBundleVersion>3.9.5</CFBundleVersion>
-    <CFBundleShortVersionString>3.9</CFBundleShortVersionString>
+    <CFBundleVersion>3.7.0</CFBundleVersion>
+    <CFBundleShortVersionString>3.7</CFBundleShortVersionString>
     <CFBundlePackageType>APPL</CFBundlePackageType>
     <CFBundleSignature>DLTA</CFBundleSignature>
     <CFBundleExecutable>OpenUtau</CFBundleExecutable>
@@ -70,12 +79,16 @@ Description  : Main Application Project Configuration. Restored canonical versio
     <ProjectReference Include="..\OpenUtau.Core\OpenUtau.Core.csproj" />
     <ProjectReference Include="..\OpenUtau.Plugin.Builtin\OpenUtau.Plugin.Builtin.csproj" />
   </ItemGroup>
+<<<<<<< HEAD
   <!-- จัดการ Native Libraries แยกตาม RuntimeIdentifier ให้ถูกต้องแม่นยำทั้ง Build และ Publish -->
   <ItemGroup Condition="'$(RuntimeIdentifier)' == '' and '$(OS)' == 'Windows_NT'">
     <None Include="..\runtimes\win-x64\native\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="runtimes\win-x64\native\" />
     <None Include="..\runtimes\win-x86\native\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="runtimes\win-x86\native\" />
     <None Include="..\runtimes\win-x64\native\worldline.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="worldline.dll" />
   </ItemGroup>
+=======
+  <!-- Platform-specific Native Libraries -->
+>>>>>>> d0b1bc53a4ae375f718f9b5d46911d991e54ec78
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'win-x64'">
     <None Include="..\runtimes\win-x64\native\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="runtimes\win-x64\native\" />
     <None Include="..\runtimes\win-x64\native\worldline.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Link="worldline.dll" />
@@ -100,9 +113,10 @@ Description  : Main Application Project Configuration. Restored canonical versio
   <ItemGroup Condition="'$(RuntimeIdentifier)' == 'linux-arm64'">
     <None Include="..\runtimes\linux-arm64\native\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" LinkBase="runtimes\linux-arm64\native\" />
   </ItemGroup>
-  <!-- สำเนาไฟล์พจนานุกรมไปยัง Output Directory อัตโนมัติ (Copy Dictionaries to Output Directory) -->
+  <!-- Copy Dictionaries and prefs-default.json to Output Directory -->
   <ItemGroup>
     <None Include="..\Dictionaries\**" CopyToOutputDirectory="PreserveNewest" LinkBase="Dictionaries\" />
+    <None Include="..\prefs-default.json" Condition="Exists('..\prefs-default.json')" CopyToOutputDirectory="PreserveNewest" Link="prefs-default.json" />
   </ItemGroup>
   <ItemGroup>
     <Compile Update="Controls\NotePropertyExpression.axaml.cs">

@@ -122,22 +122,28 @@ namespace OpenUtau.Classic {
             if (!Directory.Exists(basePath)) {
                 return result;
             }
-            IEnumerable<string> files = new List<string>();
+            var discoveredFiles = new List<string>();
             try {
-                if (Preferences.Default.LoadDeepFolderSinger) {
-                    files = Directory.EnumerateFiles(basePath, kCharTxt, new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = true, MaxRecursionDepth = 4 });
-                } else {
-                    // TopDirectoryOnly
-                    var topOptions = new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = false };
-                    files = Directory.GetDirectories(basePath)
-                        .SelectMany(path => {
-                            try { return Directory.EnumerateFiles(path, kCharTxt, topOptions); }
-                            catch { return new string[0]; }
-                        });
+                int maxDepth = Preferences.Default.LoadDeepFolderSinger ? 4 : 2;
+                var enumOptions = new EnumerationOptions {
+                    IgnoreInaccessible = true,
+                    RecurseSubdirectories = true,
+                    MaxRecursionDepth = maxDepth,
+                    MatchCasing = MatchCasing.CaseInsensitive,
+                };
+                var seenDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var pattern in new[] { kCharTxt, kCharYaml, kDsconfigYaml }) {
+                    foreach (var filePath in Directory.EnumerateFiles(basePath, pattern, enumOptions)) {
+                        var dir = Path.GetDirectoryName(filePath);
+                        if (dir != null && seenDirs.Add(dir)) {
+                            discoveredFiles.Add(filePath);
+                        }
+                    }
                 }
             } catch (Exception e) {
                 Log.Error(e, $"Failed to search singers in {basePath}");
             }
+            IEnumerable<string> files = discoveredFiles;
             result.AddRange(files
                 .AsParallel()
                 .Select(filePath => {

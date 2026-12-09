@@ -1,4 +1,4 @@
-﻿// ============================================================================
+// ============================================================================
 // 1. วัน/เดือน/ปี: 31 ตุลาคม พ.ศ. 2569 / 31 October 2026
 // 2. ชื่อไฟล์โค้ด: Wave.cs
 // 3. ลำดับเวอร์ชันของไฟล์: 3.1
@@ -172,12 +172,12 @@ namespace OpenUtau.Core.Format {
             } catch (Exception ex) {
                 Serilog.Log.Debug(ex, $"Universal MediaFoundationReader fallback failed for {filepath}.");
             }
-#endif
             try {
                 return new AudioFileReader(filepath);
             } catch (Exception ex) {
                 Serilog.Log.Debug(ex, $"Universal AudioFileReader fallback failed for {filepath}.");
             }
+#endif
 
             Serilog.Log.Warning($"Unable to decode audio format for file '{filepath}'. Returning silence fallback to prevent render crash.");
             return CreateSilenceStream();
