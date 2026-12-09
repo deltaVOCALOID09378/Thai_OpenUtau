@@ -1,10 +1,10 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 10 พฤศจิกายน พ.ศ. 2569 / 10 November 2026
-// 2. ชื่อไฟล์โค้ด: VoicebankLoader.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 1.2
-// 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// 5. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Core/Classic/VoicebankLoader.cs
-// 6. รายละเอียดการแก้ไข: จำกัดความถี่การแจ้งเตือน Sound file missing เพื่อลด Log Flood และเร่งความเร็วในการโหลด
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : VoicebankLoader.cs
+// Version      : 1.6
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau.Core/Classic/VoicebankLoader.cs
+// Description  : UTAU/AI voicebank loader with Windows-874/Shift-JIS/UTF-8 detection, automatic oto.ini.bak backup, and FileSystemSafety cloud-placeholder protection.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -46,6 +46,73 @@ namespace OpenUtau.Classic {
 
         public static bool IsTest = false;
 
+        static VoicebankLoader() {
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+        }
+
+        public static Encoding ResolveTextEncoding(string? encodingName, string? filePath = null) {
+            if (!string.IsNullOrWhiteSpace(encodingName)) {
+                string normalized = encodingName.Trim().ToLowerInvariant();
+                try {
+                    if (normalized == "windows-874" || normalized == "tis-620" || normalized == "cp874" || normalized == "874") {
+                        return Encoding.GetEncoding("windows-874");
+                    }
+                    return Encoding.GetEncoding(encodingName.Trim());
+                } catch (ArgumentException) {
+                }
+            }
+            if (!string.IsNullOrEmpty(filePath) && FileSystemSafety.IsReadableLocalFile(filePath)) {
+                try {
+                    byte[] bytes = File.ReadAllBytes(filePath);
+                    if (bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) {
+                        return Encoding.UTF8;
+                    }
+                    if (IsLikelyThaiWindows874(bytes, filePath)) {
+                        return Encoding.GetEncoding("windows-874");
+                    }
+                } catch {
+                }
+            }
+            return Encoding.GetEncoding("shift_jis");
+        }
+
+        static bool IsLikelyThaiWindows874(byte[] bytes, string filePath) {
+            bool hasHighByte = false;
+            bool validUtf8 = true;
+            int thaiRangeCount = 0;
+            int i = 0;
+            while (i < bytes.Length) {
+                byte b = bytes[i];
+                if (b < 0x80) {
+                    i++;
+                    continue;
+                }
+                hasHighByte = true;
+                if (b >= 0xA1 && b <= 0xFB && b != 0xDB && b != 0xDC && b != 0xDD && b != 0xDE) {
+                    thaiRangeCount++;
+                }
+                if (validUtf8) {
+                    if ((b & 0xE0) == 0xC0 && i + 1 < bytes.Length && (bytes[i + 1] & 0xC0) == 0x80) {
+                        i += 2;
+                        continue;
+                    }
+                    if ((b & 0xF0) == 0xE0 && i + 2 < bytes.Length && (bytes[i + 1] & 0xC0) == 0x80 && (bytes[i + 2] & 0xC0) == 0x80) {
+                        i += 3;
+                        continue;
+                    }
+                    validUtf8 = false;
+                }
+                i++;
+            }
+            if (!hasHighByte || validUtf8) {
+                return false;
+            }
+            bool thaiPathHint = filePath.Contains("Thai", StringComparison.OrdinalIgnoreCase)
+                || filePath.Contains("TH_", StringComparison.OrdinalIgnoreCase)
+                || filePath.Contains("TH-", StringComparison.OrdinalIgnoreCase);
+            return thaiPathHint && thaiRangeCount > 0;
+        }
+
         public VoicebankLoader(string basePath) {
             this.basePath = basePath;
         }
@@ -55,25 +122,35 @@ namespace OpenUtau.Classic {
             if (!Directory.Exists(basePath)) {
                 return result;
             }
-            IEnumerable<string> files = new List<string>();
+            var discoveredFiles = new List<string>();
             try {
-                if (Preferences.Default.LoadDeepFolderSinger) {
-                    files = Directory.EnumerateFiles(basePath, kCharTxt, new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = true, MaxRecursionDepth = 4 });
-                } else {
-                    // TopDirectoryOnly
-                    var topOptions = new EnumerationOptions { IgnoreInaccessible = true, RecurseSubdirectories = false };
-                    files = Directory.GetDirectories(basePath)
-                        .SelectMany(path => {
-                            try { return Directory.EnumerateFiles(path, kCharTxt, topOptions); }
-                            catch { return new string[0]; }
-                        });
+                int maxDepth = Preferences.Default.LoadDeepFolderSinger ? 4 : 2;
+                var enumOptions = new EnumerationOptions {
+                    IgnoreInaccessible = true,
+                    RecurseSubdirectories = true,
+                    MaxRecursionDepth = maxDepth,
+                    MatchCasing = MatchCasing.CaseInsensitive,
+                };
+                var seenDirs = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var pattern in new[] { kCharTxt, kCharYaml, kDsconfigYaml }) {
+                    foreach (var filePath in Directory.EnumerateFiles(basePath, pattern, enumOptions)) {
+                        var dir = Path.GetDirectoryName(filePath);
+                        if (dir != null && seenDirs.Add(dir)) {
+                            discoveredFiles.Add(filePath);
+                        }
+                    }
                 }
             } catch (Exception e) {
                 Log.Error(e, $"Failed to search singers in {basePath}");
             }
+            IEnumerable<string> files = discoveredFiles;
             result.AddRange(files
                 .AsParallel()
                 .Select(filePath => {
+                    if (!FileSystemSafety.IsReadableLocalFile(filePath)) {
+                        Log.Warning("[VoicebankLoader] Skipped dehydrated cloud-placeholder singer metadata: {FilePath}. Suggested action: Pin Singers locally in OneDrive.", filePath);
+                        return null;
+                    }
                     try {
                         var voicebank = new Voicebank();
                         LoadInfo(voicebank, filePath, basePath);
@@ -88,6 +165,10 @@ namespace OpenUtau.Classic {
         }
 
         public static void LoadVoicebank(Voicebank voicebank) {
+            if (!FileSystemSafety.IsReadableLocalFile(voicebank.File)) {
+                Log.Warning("[VoicebankLoader] Cannot load voicebank because character.txt is missing or an unpinned cloud placeholder: {File}", voicebank.File);
+                return;
+            }
             LoadInfo(voicebank, voicebank.File, voicebank.BasePath);
             LoadSubbanks(voicebank);
             LoadOtoSets(voicebank, Path.GetDirectoryName(voicebank.File));
@@ -97,7 +178,7 @@ namespace OpenUtau.Classic {
             var dir = Path.GetDirectoryName(filePath);
             var yamlFile = Path.Combine(dir, kCharYaml);
             VoicebankConfig? bankConfig = null;
-            if (File.Exists(yamlFile)) {
+            if (FileSystemSafety.IsReadableLocalFile(yamlFile)) {
                 try {
                     using (var stream = File.OpenRead(yamlFile)) {
                         bankConfig = VoicebankConfig.Load(stream);
@@ -121,10 +202,7 @@ namespace OpenUtau.Classic {
                     voicebank.SingerType = USingerType.Classic;
                 }
             }
-            Encoding encoding = Encoding.GetEncoding("shift_jis");
-            if (!string.IsNullOrEmpty(bankConfig?.TextFileEncoding)) {
-                encoding = Encoding.GetEncoding(bankConfig.TextFileEncoding);
-            }
+            Encoding encoding = ResolveTextEncoding(bankConfig?.TextFileEncoding, filePath);
             using (var stream = File.OpenRead(filePath)) {
                 ParseCharacterTxt(voicebank, stream, filePath, basePath, encoding);
             }
@@ -218,10 +296,12 @@ namespace OpenUtau.Classic {
                 bank.DefaultPhonemizer = bankConfig.DefaultPhonemizer;
             }
             if (bankConfig.Subbanks != null && bankConfig.Subbanks.Length > 0) {
+                bank.Subbanks.Clear();
                 foreach (var subbank in bankConfig.Subbanks) {
                     subbank.Color ??= string.Empty;
                     subbank.Prefix ??= string.Empty;
                     subbank.Suffix ??= string.Empty;
+                    subbank.ToneRanges ??= Array.Empty<string>();
                 }
                 bank.Subbanks.AddRange(bankConfig.Subbanks);
             }
@@ -244,16 +324,18 @@ namespace OpenUtau.Classic {
         public static void LoadPrefixMap(Voicebank voicebank) {
             var dir = Path.GetDirectoryName(voicebank.File);
             var filePath = Path.Combine(dir, "prefix.map");
-            if (File.Exists(filePath)) {
+            if (FileSystemSafety.IsReadableLocalFile(filePath)) {
                 LoadMap(voicebank, filePath, string.Empty);
             }
 
             // Append.map for presamp
             var mapDir = Path.Combine(dir, "prefix");
             if (Directory.Exists(mapDir)) {
-                var maps = Directory.EnumerateFiles(mapDir, "*.map");
+                var maps = Directory.EnumerateFiles(mapDir, "*.map", new EnumerationOptions { IgnoreInaccessible = true });
                 foreach (string mapPath in maps) {
-                    LoadMap(voicebank, mapPath, Path.GetFileNameWithoutExtension(mapPath));
+                    if (FileSystemSafety.IsReadableLocalFile(mapPath)) {
+                        LoadMap(voicebank, mapPath, Path.GetFileNameWithoutExtension(mapPath));
+                    }
                 }
             }
         }
@@ -317,14 +399,16 @@ namespace OpenUtau.Classic {
 
         public static void LoadOtoSets(Voicebank voicebank, string dirPath) {
             var otoFile = Path.Combine(dirPath, kOtoIni);
-            if (File.Exists(otoFile)) {
+            if (FileSystemSafety.IsReadableLocalFile(otoFile)) {
                 var otoSet = ParseOtoSet(otoFile, voicebank.TextFileEncoding, voicebank.UseFilenameAsAlias);
-                var voicebankDir = Path.GetDirectoryName(voicebank.File);
-                otoSet.Name = Path.GetRelativePath(voicebankDir, dirPath);
-                if (otoSet.Name == ".") {
-                    otoSet.Name = string.Empty;
+                if (otoSet != null) {
+                    var voicebankDir = Path.GetDirectoryName(voicebank.File);
+                    otoSet.Name = Path.GetRelativePath(voicebankDir, dirPath);
+                    if (otoSet.Name == ".") {
+                        otoSet.Name = string.Empty;
+                    }
+                    voicebank.OtoSets.Add(otoSet);
                 }
-                voicebank.OtoSets.Add(otoSet);
             }
             var dirs = Directory.GetDirectories(dirPath);
             foreach (var dir in dirs) {
@@ -365,10 +449,9 @@ namespace OpenUtau.Classic {
                     }
                     line = line.Trim();
                     if (line.StartsWith("#Charset:")) {
-                        try {
-                            return Encoding.GetEncoding(line.Replace("#Charset:", ""));
-                        } catch (ArgumentException) {
-                            return null;
+                        string charset = line.Replace("#Charset:", "").Trim();
+                        if (!string.IsNullOrEmpty(charset)) {
+                            return ResolveTextEncoding(charset);
                         }
                     }
                 }

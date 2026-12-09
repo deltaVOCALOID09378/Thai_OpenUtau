@@ -1,11 +1,14 @@
 // ============================================================================
-// Date         : 21/10/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 30/11/2569 (30/11/2026 A.D.)
 // File Name    : Onnx.cs
-// Version      : 1.2
+// Version      : 1.4
 // Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Contributors ]
 // File Location: OpenUtau.Core/Util/Onnx.cs
 // Description  : ONNX Runtime session manager with DirectML hardware enumeration,
 //                ORT_ENABLE_ALL graph optimization, and balanced CPU thread allocation.
+// Changes      :
+//   - v1.2 (21/10/2026): DirectML hardware enumeration, ORT_ENABLE_ALL optimization, balanced CPU thread allocation.
+//   - v1.4 (30/11/2026): Lazy-initialized DirectML OrtEpDevice map so Onnx.getRunnerOptions() does not block startup or test discovery.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -31,7 +34,9 @@ namespace OpenUtau.Core {
     }
 
     public class Onnx {
-        private static readonly Dictionary<int, OrtEpDevice> devices = initializeDevices();
+        private static readonly Lazy<Dictionary<int, OrtEpDevice>> lazyDevices =
+            new Lazy<Dictionary<int, OrtEpDevice>>(initializeDevices, System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);
+        private static Dictionary<int, OrtEpDevice> Devices => lazyDevices.Value;
 
         private static Dictionary<int, OrtEpDevice> initializeDevices() {
             try {
@@ -93,7 +98,7 @@ namespace OpenUtau.Core {
                     if (string.IsNullOrEmpty(description)) { // fallback
                         description = $"{device.EpName} {device.HardwareDevice.Vendor} ({device.HardwareDevice.Type})";
                     }
-                    devices[i] = device;
+                    Devices[i] = device;
                     gpuList.Add(new GpuInfo {
                         deviceId = i++,
                         description = description
@@ -133,7 +138,7 @@ namespace OpenUtau.Core {
                 case "DirectML":
                     int gpuId = Math.Max(0, Preferences.Default.OnnxGpu);
                     bool attached = false;
-                    if (devices.TryGetValue(gpuId, out var d)) {
+                    if (Devices.TryGetValue(gpuId, out var d)) {
                         try {
                             options.AppendExecutionProvider(
                                 OrtEnv.Instance(),

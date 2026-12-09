@@ -1,3 +1,12 @@
+// ============================================================================
+// Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : TrackSettingsViewModel.cs
+// Version      : 1.2
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau/ViewModels/TrackSettingsViewModel.cs
+// Description  : Track settings ViewModel supporting Classic (MoresampleR + SimpleW default), Worldline (WorldlineR + WorldlineW), and Moresample (MoresampleR + MoresampleW) modes.
+// ============================================================================
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -54,7 +63,7 @@ namespace OpenUtau.App.ViewModels {
                 ?? RendererOptions.FirstOrDefault();
 
             resamplers.AddRange(ToolsManager.Inst.Resamplers);
-            string? resamplerName = Track.RendererSettings.resampler;
+            string? resamplerName = currentRenderer == Renderers.CLASSIC ? Track.RendererSettings.resampler : null;
             if (string.IsNullOrEmpty(resamplerName)) {
                 if (!Preferences.Default.DefaultResamplers.TryGetValue(Renderers.CLASSIC, out resamplerName)) {
                     resamplerName = string.Empty;
@@ -62,10 +71,10 @@ namespace OpenUtau.App.ViewModels {
             }
             Resampler = ToolsManager.Inst.GetResampler(resamplerName);
             wavtools.AddRange(Renderers.GetSupportedWavtools(Resampler));
-            string? wavtoolName = Track.RendererSettings.wavtool;
+            string? wavtoolName = currentRenderer == Renderers.CLASSIC ? Track.RendererSettings.wavtool : null;
             if (string.IsNullOrEmpty(wavtoolName)) {
                 if (!Preferences.Default.DefaultWavtools.TryGetValue(Renderers.CLASSIC, out wavtoolName)) {
-                    wavtoolName = string.Empty;
+                    wavtoolName = SharpWavtool.nameSimple;
                 }
             }
             Wavtool = ToolsManager.Inst.GetWavtool(wavtoolName);
@@ -83,7 +92,7 @@ namespace OpenUtau.App.ViewModels {
                     if (wavtool != null && wavtools.Contains(wavtool)) {
                         Wavtool = wavtool;
                     } else {
-                        Wavtool = wavtools.FirstOrDefault();
+                        Wavtool = ToolsManager.Inst.GetWavtool(SharpWavtool.nameSimple);
                     }
                 });
             this.WhenAnyValue(x => x.Wavtool)
@@ -94,8 +103,9 @@ namespace OpenUtau.App.ViewModels {
 
         static string FormatRendererName(string id) {
             return id switch {
-                Renderers.CLASSIC => "Classic",
-                Renderers.WORLDLINE_R => "WORLDLINE-R",
+                Renderers.CLASSIC => Renderers.OPTION_CLASSIC,
+                Renderers.WORLDLINE_R => Renderers.OPTION_WORLDLINE,
+                Renderers.MORESAMPLER => Renderers.OPTION_MORESAMPLE,
                 _ => id,
             };
         }
@@ -137,7 +147,12 @@ namespace OpenUtau.App.ViewModels {
             settings.renderer = SelectedRenderer?.Id ?? settings.renderer;
             if (settings.renderer == Renderers.CLASSIC) {
                 settings.resampler = Resampler?.ToString() ?? string.Empty;
-                settings.wavtool = Wavtool?.ToString() ?? string.Empty;
+                settings.wavtool = Wavtool?.ToString() ?? SharpWavtool.nameSimple;
+            } else if (settings.renderer == Renderers.MORESAMPLER) {
+                settings.resampler = ToolsManager.Inst.GetMoresamplerResampler()?.ToString() ?? string.Empty;
+                settings.wavtool = ToolsManager.Inst.GetMoresamplerWavtool()?.ToString() ?? string.Empty;
+            } else {
+                settings.wavtool = null;
             }
             DocManager.Inst.ExecuteCmd(new TrackChangeRenderSettingCommand(DocManager.Inst.Project, Track, settings));
             DocManager.Inst.EndUndoGroup();

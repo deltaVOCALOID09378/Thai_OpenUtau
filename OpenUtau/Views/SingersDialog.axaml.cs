@@ -1,12 +1,12 @@
 // ============================================================================
-// วัน/เดือน/ปี: 11 พฤศจิกายน 2569 (2026-11-11)
-// ชื่อไฟล์: SingersDialog.axaml.cs
-// ลำดับเวอร์ชัน: 1.1
-// เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// ตำแหน่งที่จัดวาง: OpenUtau/Views/SingersDialog.axaml.cs
-// รายละเอียดการแก้ไขงาน: ปรับปรุงระบบปุ่มกดแก้ไข oto.ini, คีย์ลัดแบบโต้ตอบ (1-5, Q/E, W/S, A/D, F, Space, Ctrl+C/V/S), พรีเซ็ตสำเร็จรูป และแสดงเวลา Cursor Time แบบเรียลไทม์
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : SingersDialog.axaml.cs
+// Version      : 1.3
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau/Views/SingersDialog.axaml.cs
+// Description  : Interactive Singer & Oto editor with non-blocking audio stop on close and FileSystemSafety cloud-placeholder guards.
 // ============================================================================
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -22,6 +22,7 @@ using OpenUtau.App.ViewModels;
 using OpenUtau.Classic;
 using OpenUtau.Core;
 using OpenUtau.Core.Ustx;
+using OpenUtau.Core.Util;
 using Serilog;
 
 namespace OpenUtau.App.Views {
@@ -54,9 +55,12 @@ namespace OpenUtau.App.Views {
             base.OnClosed(e);
             DocManager.Inst.RemoveSubscriber(this);
             var playBack = PlaybackManager.Inst.AudioOutput;
-            var playbackState = playBack.PlaybackState;
-            if (playbackState == PlaybackState.Playing) {
-                playBack.Stop();
+            if (playBack != null && playBack.PlaybackState == PlaybackState.Playing) {
+                _ = Task.Run(() => {
+                    try {
+                        playBack.Stop();
+                    } catch { }
+                });
             }
         }
 
@@ -194,7 +198,7 @@ namespace OpenUtau.App.Views {
                 return;
             }
             var oto = (UOto?)e.AddedItems[0];
-            if (oto == null || !File.Exists(oto.File)) {
+            if (oto == null || !FileSystemSafety.IsReadableLocalFile(oto.File)) {
                 return;
             }
             DrawOto(oto);

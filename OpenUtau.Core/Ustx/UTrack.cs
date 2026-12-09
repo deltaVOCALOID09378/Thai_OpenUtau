@@ -1,3 +1,12 @@
+// ============================================================================
+// Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : UTrack.cs
+// Version      : 1.2
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau.Core/Ustx/UTrack.cs
+// Description  : Track model and URenderSettings validation for Classic (MoresampleR + SimpleW), Worldline (WorldlineR + WorldlineW), and Moresample (MoresampleR + MoresampleW) modes.
+// ============================================================================
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -41,17 +50,22 @@ namespace OpenUtau.Core.Ustx {
                 }
                 if (string.IsNullOrEmpty(resampler) || resampler != Resampler?.ToString()) {
                     Resampler = ToolsManager.Inst.GetResampler(resampler);
-                    resampler = Resampler.ToString();
+                    resampler = Resampler?.ToString();
                 }
                 if (string.IsNullOrEmpty(wavtool)) {
                     if (!Util.Preferences.Default.DefaultWavtools.TryGetValue(renderer, out wavtool)) {
-                        wavtool = null;
+                        wavtool = SharpWavtool.nameSimple;
                     }
                 }
                 if (string.IsNullOrEmpty(wavtool) || wavtool != Wavtool?.ToString()) {
                     Wavtool = ToolsManager.Inst.GetWavtool(wavtool);
-                    wavtool = Wavtool.ToString();
+                    wavtool = Wavtool?.ToString();
                 }
+            } else if (renderer == Renderers.MORESAMPLER) {
+                Resampler = ToolsManager.Inst.GetMoresamplerResampler();
+                resampler = Resampler?.ToString();
+                Wavtool = ToolsManager.Inst.GetMoresamplerWavtool();
+                wavtool = Wavtool?.ToString();
             } else {
                 wavtool = null;
                 Wavtool = null;

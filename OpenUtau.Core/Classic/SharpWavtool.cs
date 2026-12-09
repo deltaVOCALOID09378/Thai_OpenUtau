@@ -20,7 +20,7 @@ using OpenUtau.Core.Render;
 using Serilog;
 
 namespace OpenUtau.Classic {
-    class SharpWavtool : IWavtool {
+    public class SharpWavtool : IWavtool {
         public const string nameConvergence = "convergence";
         public const string nameSimple = "simple";
 

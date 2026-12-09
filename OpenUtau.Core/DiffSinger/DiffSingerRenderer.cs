@@ -1,10 +1,12 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 10 พฤศจิกายน พ.ศ. 2569 / 10 November 2026
-// 2. ชื่อไฟล์โค้ด: DiffSingerRenderer.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 2.0
-// 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// 5. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Core/DiffSinger/DiffSingerRenderer.cs
-// 6. รายละเอียดการแก้ไข: ปลดล็อกคอขวด lockObj ระดับโกลบอล เปิดการเรนเดอร์ขนาน พร้อม Error-Handling ป้องกันหลุด/เด้งออก
+// 1. Date         : 29/11/2569 (29/11/2026 A.D.)
+// 2. File Name    : DiffSingerRenderer.cs
+// 3. Version      : 2.2
+// 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau.Core\DiffSinger\DiffSingerRenderer.cs
+// 6. Changes      :
+//    - v2.0 (10/11/2026): Unlocked global lockObj for parallel DiffSinger rendering with silent fallback error handling.
+//    - v2.2 (29/11/2026): Added atomic Renderers.GetCacheLock(wavPath) for cache read/write safety and expanded GetSuggestedExpressions for DiffSinger variance/keyshift curves.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -112,13 +114,15 @@ namespace OpenUtau.Core.DiffSinger {
                 var wavPath = Path.Join(PathManager.Inst.CachePath, wavName);
                 phrase.AddCacheFile(wavPath);
                 string progressInfo = $"Track {trackNo + 1}: {this} depth={depth:f2} steps={steps} \"{string.Join(" ", phrase.phones.Select(p => p.phoneme))}\"";
-                if (File.Exists(wavPath)) {
-                    try {
-                        using (var waveStream = Wave.OpenFile(wavPath)) {
-                            result.samples = Wave.GetSamples(waveStream.ToSampleProvider().ToMono(1, 0));
+                lock (Renderers.GetCacheLock(wavPath)) {
+                    if (File.Exists(wavPath) && new FileInfo(wavPath).Length >= 44) {
+                        try {
+                            using (var waveStream = Wave.OpenFile(wavPath)) {
+                                result.samples = Wave.GetSamples(waveStream.ToSampleProvider().ToMono(1, 0));
+                            }
+                        } catch (Exception e) {
+                            Log.Error(e, "Failed to read cached render, re-rendering.");
                         }
-                    } catch (Exception e) {
-                        Log.Error(e, "Failed to read cached render, re-rendering.");
                     }
                 }
                 if (result.samples == null) {
@@ -131,12 +135,14 @@ namespace OpenUtau.Core.DiffSinger {
                         result.samples = new float[sampleCount];
                     }
                     if (result.samples != null && !cancellation.IsCancellationRequested) {
-                        try {
-                            var source = new WaveSource(0, 0, 0, 1);
-                            source.SetSamples(result.samples);
-                            WaveFileWriter.CreateWaveFile16(wavPath, new ExportAdapter(source).ToMono(1, 0));
-                        } catch (Exception ex) {
-                            Log.Warning(ex, $"Failed to write DiffSinger cache wav {wavPath}");
+                        lock (Renderers.GetCacheLock(wavPath)) {
+                            try {
+                                var source = new WaveSource(0, 0, 0, 1);
+                                source.SetSamples(result.samples);
+                                WaveFileWriter.CreateWaveFile16(wavPath, new ExportAdapter(source).ToMono(1, 0));
+                            } catch (Exception ex) {
+                                Log.Warning(ex, $"Failed to write DiffSinger cache wav {wavPath}");
+                            }
                         }
                     }
                 }
@@ -713,21 +719,76 @@ namespace OpenUtau.Core.DiffSinger {
                     isFlag = false
                 },
             };
-            //speakers
+            //speakers and optional DiffSinger acoustic/variance expressions
             var dsSinger = singer as DiffSingerSinger;
-            if(dsSinger!=null && dsSinger.dsConfig.speakers != null) {
-                result.AddRange(Enumerable.Zip(
-                    dsSinger.Subbanks,
-                    Enumerable.Range(1, dsSinger.Subbanks.Count),
-                    (subbank,index)=>new UExpressionDescriptor {
-                        name=$"voice color {subbank.Color}",
-                        abbr=VoiceColorHeader+index.ToString("D2"),
-                        type=UExpressionType.Curve,
-                        min=0,
-                        max=100,
-                        defaultValue=0,
-                        isFlag=false,
-                    }));
+            if (dsSinger != null && dsSinger.dsConfig != null) {
+                if (dsSinger.dsConfig.useKeyShiftEmbed) {
+                    result.Add(new UExpressionDescriptor {
+                        name = "gender (curve)",
+                        abbr = Format.Ustx.GENC,
+                        type = UExpressionType.Curve,
+                        min = -100,
+                        max = 100,
+                        defaultValue = 0,
+                        isFlag = false,
+                    });
+                    result.Add(new UExpressionDescriptor {
+                        name = "tone shift (curve)",
+                        abbr = Format.Ustx.SHFC,
+                        type = UExpressionType.Curve,
+                        min = -1200,
+                        max = 1200,
+                        defaultValue = 0,
+                        isFlag = false,
+                    });
+                }
+                if (dsSinger.dsConfig.useBreathinessEmbed) {
+                    result.Add(new UExpressionDescriptor {
+                        name = "breathiness (curve)",
+                        abbr = Format.Ustx.BREC,
+                        type = UExpressionType.Curve,
+                        min = -100,
+                        max = 100,
+                        defaultValue = 0,
+                        isFlag = false,
+                    });
+                }
+                if (dsSinger.dsConfig.useVoicingEmbed) {
+                    result.Add(new UExpressionDescriptor {
+                        name = "voicing (curve)",
+                        abbr = Format.Ustx.VOIC,
+                        type = UExpressionType.Curve,
+                        min = 0,
+                        max = 100,
+                        defaultValue = 100,
+                        isFlag = false,
+                    });
+                }
+                if (dsSinger.dsConfig.useTensionEmbed) {
+                    result.Add(new UExpressionDescriptor {
+                        name = "tension (curve)",
+                        abbr = Format.Ustx.TENC,
+                        type = UExpressionType.Curve,
+                        min = -100,
+                        max = 100,
+                        defaultValue = 0,
+                        isFlag = false,
+                    });
+                }
+                if (dsSinger.dsConfig.speakers != null) {
+                    result.AddRange(Enumerable.Zip(
+                        dsSinger.Subbanks,
+                        Enumerable.Range(1, dsSinger.Subbanks.Count),
+                        (subbank, index) => new UExpressionDescriptor {
+                            name = $"voice color {subbank.Color}",
+                            abbr = VoiceColorHeader + index.ToString("D2"),
+                            type = UExpressionType.Curve,
+                            min = 0,
+                            max = 100,
+                            defaultValue = 0,
+                            isFlag = false,
+                        }));
+                }
             }
 
             return result.ToArray();

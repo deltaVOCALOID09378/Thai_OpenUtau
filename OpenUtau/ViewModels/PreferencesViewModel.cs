@@ -1,10 +1,12 @@
 // ============================================================================
-// Date         : 21/10/2026 (B.E. 2569 / A.D. 2026)
-// File Name    : PreferencesViewModel.cs
-// Version      : 1.6
-// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// File Location: OpenUtau/ViewModels/PreferencesViewModel.cs
-// Description  : Enhanced audio routing enabling immediate Speaker/Headphone selection and reactive switching.
+// 1. Date         : 29/11/2569 (29/11/2026 A.D.)
+// 2. File Name    : PreferencesViewModel.cs
+// 3. Version      : 1.8
+// 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau\ViewModels\PreferencesViewModel.cs
+// 6. Changes      :
+//    - v1.6 (21/10/2026): Enhanced audio routing enabling immediate Speaker/Headphone selection and reactive switching.
+//    - v1.8 (29/11/2026): Added non-blocking RefreshSingersAsync triggered immediately when changing singer/data paths or LoadDeepFolders.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -13,6 +15,7 @@ using System.IO;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using OpenUtau.App;
 using OpenUtau.Audio;
 using OpenUtau.Classic;
@@ -872,9 +875,11 @@ namespace OpenUtau.App.ViewModels {
                     Preferences.Save();
                 });
             this.WhenAnyValue(vm => vm.LoadDeepFolders)
+                .Skip(1)
                 .Subscribe(loadDeepFolders => {
                     Preferences.Default.LoadDeepFolderSinger = loadDeepFolders;
                     Preferences.Save();
+                    _ = RefreshSingersAsync();
                 });
             this.WhenAnyValue(vm => vm.PreRender)
                 .Subscribe(preRender => {
@@ -1155,12 +1160,22 @@ namespace OpenUtau.App.ViewModels {
             }
         }
 
+        public async Task RefreshSingersAsync() {
+            try {
+                TrackHeaderViewModel.ClearAvatarCache();
+                await SingerManager.Inst.SearchAllSingersAsync();
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to refresh singers asynchronously.");
+            }
+        }
+
         public void SetUserDataPath(string path) {
             try {
                 PathManager.SetCustomDataPath(path);
                 this.RaisePropertyChanged(nameof(UserDataPath));
                 this.RaisePropertyChanged(nameof(IsCustomUserDataPath));
                 this.RaisePropertyChanged(nameof(SingerPath));
+                _ = RefreshSingersAsync();
                 DocManager.Inst.ExecuteCmd(new UserMessageNotification($"📁 กำหนดที่อยู่ฐานข้อมูลผู้ใช้ใหม่เรียบร้อยแล้ว: {path} (โปรดรีสตาร์ทโปรแกรมเพื่อให้มีผลสมบูรณ์)"));
             } catch (Exception ex) {
                 Serilog.Log.Error(ex, "Failed to set custom user data path");
@@ -1174,6 +1189,7 @@ namespace OpenUtau.App.ViewModels {
                 this.RaisePropertyChanged(nameof(UserDataPath));
                 this.RaisePropertyChanged(nameof(IsCustomUserDataPath));
                 this.RaisePropertyChanged(nameof(SingerPath));
+                _ = RefreshSingersAsync();
                 DocManager.Inst.ExecuteCmd(new UserMessageNotification("📁 รีเซ็ตที่อยู่ฐานข้อมูลกลับสู่ค่าเริ่มต้นเรียบร้อยแล้ว (โปรดรีสตาร์ทโปรแกรมเพื่อให้มีผลสมบูรณ์)"));
             } catch (Exception ex) {
                 Serilog.Log.Error(ex, "Failed to reset user data path");
@@ -1184,6 +1200,7 @@ namespace OpenUtau.App.ViewModels {
             Preferences.Default.AdditionalSingerPath = path;
             Preferences.Save();
             this.RaisePropertyChanged(nameof(AdditionalSingersPath));
+            _ = RefreshSingersAsync();
         }
 
         public void SetVLabelerPath(string path) {

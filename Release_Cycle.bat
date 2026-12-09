@@ -1,8 +1,8 @@
 @echo off
 rem ======================================================================
-rem Date         : 27/10/2026 (B.E. 2569 / A.D. 2026)
+rem Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
 rem File Name    : Release_Cycle.bat
-rem Version      : 1.0
+rem Version      : 1.2
 rem Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by DELTA SYNTH ]
 rem File Location: Root Directory of the project (Thai_OpenUtau\Release_Cycle.bat)
 rem Description  : One-click release cycle to run before EVERY program packaging.
@@ -18,7 +18,7 @@ rem                the csproj major version is 10 or higher, i.e. BumpVersion dr
 rem ======================================================================
 
 setlocal EnableExtensions EnableDelayedExpansion
-title DELTA SYNTH - Thai OpenUtau Release Cycle v1.0
+title DELTA SYNTH - Thai OpenUtau Release Cycle v1.2
 color 0B
 chcp 65001 >nul
 set "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=0"
@@ -127,7 +127,7 @@ if not defined REL_VER (
             set "FOLDER_NAME=%%~nxD"
             set "REL_VER=!FOLDER_NAME:Version no. =!"
         )
-        if not defined REL_VER set "REL_VER=3.3.0"
+        if not defined REL_VER set "REL_VER=3.7.0"
         set "VER_SRC=Published folder fallback"
     )
 )

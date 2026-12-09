@@ -1,11 +1,13 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 7 พฤศจิกายน พ.ศ. 2569 / 7 November 2026
-// 2. ชื่อไฟล์โค้ด: WorldlineRenderer.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 3.3
-// 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Contributors ]
-// 5. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Core/Classic/WorldlineRenderer.cs
-// 6. รายละเอียดการแก้ไข: อัปเกรดระบบ Equal-Power Cosine S-Curve Crossfade ลดอาการเสียงคลิก/ป๊อป
-//                       พร้อมปรับปรุง AddDirects ให้รองรับ Fallback File Path และ Safe Bounds Clamping
+// 1. Date         : 29/11/2569 (29/11/2026 A.D.)
+// 2. File Name    : WorldlineRenderer.cs
+// 3. Version      : 3.7
+// 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Contributors ]
+// 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau.Core\Classic\WorldlineRenderer.cs
+// 6. Changes      :
+//    - v3.3 (07/11/2026): Equal-Power Cosine S-Curve Crossfade and AddDirects fallback path / safe bounds clamping.
+//    - v3.5 (29/11/2026): Added automatic fallback from PhraseSynthV2 to native PhraseSynth when WorldAnalysisF0In/InitAnalysisConfig entry points are absent in win-x64 worldline.dll.
+//    - v3.7 (29/11/2026): Added direct routing to Worldline.PhraseSynth via Worldline.HasNativeV2Analysis for zero-exception rendering on win-x64.
 // ============================================================================
 
 using System;
@@ -97,101 +99,133 @@ namespace OpenUtau.Classic {
                     }
                 }
                 if (result.samples == null) {
-                    var phraseSynth = new Worldline.PhraseSynthV2(44100, version == 1 ? 441 : 512, 2048);
-                    foreach (var item in resamplerItems) {
-                        if (cancellation.IsCancellationRequested) {
-                            return result;
-                        }
-                        double posMs = item.phone.positionMs - item.phone.leadingMs - (phrase.positionMs - phrase.leadingMs);
-                        double skipMs = item.skipOver;
-                        double lengthMs = item.phone.envelope[4].X - item.phone.envelope[0].X;
-                        double fadeInMs = item.phone.envelope[1].X - item.phone.envelope[0].X;
-                        double fadeOutMs = item.phone.envelope[4].X - item.phone.envelope[3].X;
-                        try {
-                            phraseSynth.AddRequest(item, posMs, skipMs, lengthMs, fadeInMs, fadeOutMs);
-                        } catch (SynthRequestError e) {
-                            if (e is CutOffExceedDurationError) {
-                                throw new MessageCustomizableException(
-                                    $"Failed to render\n Oto error: cutoff exceeds audio duration \n{item.phone.phoneme}",
-                                    $"<translate:errors.failed.synth.cutoffexceedduration>\n{item.phone.phoneme}",
-                                    e);
-                            }
-                            if (e is CutOffBeforeOffsetError) {
-                                throw new MessageCustomizableException(
-                                    $"Failed to render\n Oto error: cutoff before offset \n{item.phone.phoneme}",
-                                    $"<translate:errors.failed.synth.cutoffbeforeoffset>\n{item.phone.phoneme}",
-                                    e);
-                            }
-                            throw;
-                        }
-                    }
                     int frames = (int)Math.Ceiling(result.estimatedLengthMs / frameMs);
                     var f0 = SampleCurve(phrase, phrase.pitches, 0, frames, x => MusicMath.ToneToFreq(x * 0.01));
                     var gender = SampleCurve(phrase, phrase.gender, 0.5, frames, x => 0.5 + 0.005 * x);
                     var tension = SampleCurve(phrase, phrase.tension, 0.5, frames, x => 0.5 + 0.005 * x);
                     var breathiness = SampleCurve(phrase, phrase.breathiness, 0.5, frames, x => 0.5 + 0.005 * x);
                     var voicing = SampleCurve(phrase, phrase.voicing, 1.0, frames, x => 0.01 * x);
-                    phraseSynth.SetCurves(f0, gender, tension, breathiness, voicing);
-                    if (version == 1) {
-                        result.samples = phraseSynth.Synth();
-                    } else {
-                        var (totalFrames, f0Out, spEnvOut, apOut) = phraseSynth.SynthFeatures();
-                        int paddedLength = totalFrames + 8;
-                        paddedLength = (int)Math.Ceiling((float)(paddedLength + 4) / 16) * 16;
-                        int leftPadding = 4;
-                        int rightPadding = paddedLength - totalFrames - leftPadding;
-                        int spSize = spEnvOut.shape[1];
-                        f0Out = np.concatenate(new NDArray[] { np.zeros((leftPadding)), f0Out, np.zeros((rightPadding)) }, axis: 0);
-                        spEnvOut = np.concatenate(new NDArray[] { np.zeros((leftPadding, spSize)), spEnvOut, np.zeros((rightPadding, spSize)) }, axis: 0);
-                        apOut = np.concatenate(new NDArray[] { np.ones((leftPadding, spSize)), apOut, np.ones((rightPadding, spSize)) }, axis: 0);
-                        var f0Tensor = new DenseTensor<float>(f0Out.astype(typeof(float)).ToArray<float>(), new int[] { 1, paddedLength });
-                        var spEnvTensor = new DenseTensor<float>(spEnvOut.astype(typeof(float)).ToArray<float>(), new int[] { 1, paddedLength, spEnvOut.shape[1] });
-                        var apTensor = new DenseTensor<float>(apOut.astype(typeof(float)).ToArray<float>(), new int[] { 1, paddedLength, apOut.shape[1] });
-                        var inputs = new List<NamedOnnxValue> {
-                            NamedOnnxValue.CreateFromTensor("f0", f0Tensor),
-                            NamedOnnxValue.CreateFromTensor("sp_env", spEnvTensor),
-                            NamedOnnxValue.CreateFromTensor("ap", apTensor)
-                        };
-                        var session = Onnx.getInferenceSession(OpenUtau.Core.Classic.Data.Resources.mel, OnnxRunnerChoice.CPU);
-                        using var results = session.Run(inputs);
-                        var melOutput = results.First(r => r.Name == "mel").AsTensor<float>();
-                        const string vocoderPkg = "pc-nsf-hifigan";
-                        string vocoderPath = PackageManager.Inst.GetInstalledPath(vocoderPkg) ?? "";
-                        if (vocoderBytes == null) {
-                            var configPath = Path.Combine(vocoderPath, "vocoder.yaml");
-                            if (!File.Exists(configPath)) {
-                                throw new MessageCustomizableException(
-                                    $"Error loading package \"{vocoderPkg}\"",
-                                    $"<translate:packages.errors.missing>",
-                                    new Exception($"Error loading package \"{vocoderPkg}\""),
-                                    true,
-                                    new string[] { vocoderPkg });
+                    try {
+                        if (version == 1 && !Worldline.HasNativeV2Analysis) {
+                            using var classicSynth = new Worldline.PhraseSynth();
+                            foreach (var item in resamplerItems) {
+                                if (cancellation.IsCancellationRequested) {
+                                    return result;
+                                }
+                                double posMs = item.phone.positionMs - item.phone.leadingMs - (phrase.positionMs - phrase.leadingMs);
+                                double skipMs = item.skipOver;
+                                double lengthMs = item.phone.envelope[4].X - item.phone.envelope[0].X;
+                                double fadeInMs = item.phone.envelope[1].X - item.phone.envelope[0].X;
+                                double fadeOutMs = item.phone.envelope[4].X - item.phone.envelope[3].X;
+                                classicSynth.AddRequest(item, posMs, skipMs, lengthMs, fadeInMs, fadeOutMs);
                             }
-                            var config = Yaml.DefaultDeserializer.Deserialize<Core.DiffSinger.DsVocoderConfig>(
-                                File.ReadAllText(configPath, System.Text.Encoding.UTF8));
-                            vocoderBytes = File.ReadAllBytes(Path.Combine(vocoderPath, config.model));
+                            classicSynth.SetCurves(f0, gender, tension, breathiness, voicing);
+                            result.samples = classicSynth.Synth();
+                        } else {
+                            var phraseSynth = new Worldline.PhraseSynthV2(44100, version == 1 ? 441 : 512, 2048);
+                            foreach (var item in resamplerItems) {
+                                if (cancellation.IsCancellationRequested) {
+                                    return result;
+                                }
+                                double posMs = item.phone.positionMs - item.phone.leadingMs - (phrase.positionMs - phrase.leadingMs);
+                                double skipMs = item.skipOver;
+                                double lengthMs = item.phone.envelope[4].X - item.phone.envelope[0].X;
+                                double fadeInMs = item.phone.envelope[1].X - item.phone.envelope[0].X;
+                                double fadeOutMs = item.phone.envelope[4].X - item.phone.envelope[3].X;
+                                phraseSynth.AddRequest(item, posMs, skipMs, lengthMs, fadeInMs, fadeOutMs);
+                            }
+                            phraseSynth.SetCurves(f0, gender, tension, breathiness, voicing);
+                            if (version == 1) {
+                                result.samples = phraseSynth.Synth();
+                            } else {
+                                var (totalFrames, f0Out, spEnvOut, apOut) = phraseSynth.SynthFeatures();
+                                int paddedLength = totalFrames + 8;
+                                paddedLength = (int)Math.Ceiling((float)(paddedLength + 4) / 16) * 16;
+                                int leftPadding = 4;
+                                int rightPadding = paddedLength - totalFrames - leftPadding;
+                                int spSize = spEnvOut.shape[1];
+                                f0Out = np.concatenate(new NDArray[] { np.zeros((leftPadding)), f0Out, np.zeros((rightPadding)) }, axis: 0);
+                                spEnvOut = np.concatenate(new NDArray[] { np.zeros((leftPadding, spSize)), spEnvOut, np.zeros((rightPadding, spSize)) }, axis: 0);
+                                apOut = np.concatenate(new NDArray[] { np.ones((leftPadding, spSize)), apOut, np.ones((rightPadding, spSize)) }, axis: 0);
+                                var f0Tensor = new DenseTensor<float>(f0Out.astype(typeof(float)).ToArray<float>(), new int[] { 1, paddedLength });
+                                var spEnvTensor = new DenseTensor<float>(spEnvOut.astype(typeof(float)).ToArray<float>(), new int[] { 1, paddedLength, spEnvOut.shape[1] });
+                                var apTensor = new DenseTensor<float>(apOut.astype(typeof(float)).ToArray<float>(), new int[] { 1, paddedLength, apOut.shape[1] });
+                                var inputs = new List<NamedOnnxValue> {
+                                    NamedOnnxValue.CreateFromTensor("f0", f0Tensor),
+                                    NamedOnnxValue.CreateFromTensor("sp_env", spEnvTensor),
+                                    NamedOnnxValue.CreateFromTensor("ap", apTensor)
+                                };
+                                var session = Onnx.getInferenceSession(OpenUtau.Core.Classic.Data.Resources.mel, OnnxRunnerChoice.CPU);
+                                using var results = session.Run(inputs);
+                                var melOutput = results.First(r => r.Name == "mel").AsTensor<float>();
+                                const string vocoderPkg = "pc-nsf-hifigan";
+                                string vocoderPath = PackageManager.Inst.GetInstalledPath(vocoderPkg) ?? "";
+                                if (vocoderBytes == null) {
+                                    var configPath = Path.Combine(vocoderPath, "vocoder.yaml");
+                                    if (!File.Exists(configPath)) {
+                                        throw new MessageCustomizableException(
+                                            $"Error loading package \"{vocoderPkg}\"",
+                                            $"<translate:packages.errors.missing>",
+                                            new Exception($"Error loading package \"{vocoderPkg}\""),
+                                            true,
+                                            new string[] { vocoderPkg });
+                                    }
+                                    var config = Yaml.DefaultDeserializer.Deserialize<Core.DiffSinger.DsVocoderConfig>(
+                                        File.ReadAllText(configPath, System.Text.Encoding.UTF8));
+                                    vocoderBytes = File.ReadAllBytes(Path.Combine(vocoderPath, config.model));
+                                }
+                                var vocoderSession = Onnx.getInferenceSession(vocoderBytes!, OnnxRunnerChoice.Default);
+                                var vocoderInputs = new List<NamedOnnxValue> {
+                                    NamedOnnxValue.CreateFromTensor("mel", melOutput),
+                                    NamedOnnxValue.CreateFromTensor("f0", f0Tensor),
+                                };
+                                using var vocoderResults = vocoderSession.Run(vocoderInputs);
+                                var audioOutput = vocoderResults.First().AsTensor<float>();
+                                result.samples = audioOutput.ToArray();
+                                result.samples = result.samples.Skip(leftPadding * 512).Take(totalFrames * 512).ToArray();
+                                int easeInSamples = Math.Min(result.samples.Length, 512);
+                                for (int i = 0; i < easeInSamples; ++i) {
+                                    // Equal-power cosine smoothstep: eliminates phase clicks and -3dB energy dips at phrase start
+                                    double gain = 0.5 * (1.0 - Math.Cos(Math.PI * i / easeInSamples));
+                                    result.samples[i] = (float)(result.samples[i] * gain);
+                                }
+                                int easeOutSamples = Math.Min(result.samples.Length, 512);
+                                for (int i = 0; i < easeOutSamples; ++i) {
+                                    // Equal-power cosine smoothstep: eliminates phase clicks at phrase end
+                                    double gain = 0.5 * (1.0 + Math.Cos(Math.PI * i / easeOutSamples));
+                                    result.samples[result.samples.Length - easeOutSamples + i] = (float)(result.samples[result.samples.Length - easeOutSamples + i] * gain);
+                                }
+                            }
                         }
-                        var vocoderSession = Onnx.getInferenceSession(vocoderBytes!, OnnxRunnerChoice.Default);
-                        var vocoderInputs = new List<NamedOnnxValue> {
-                            NamedOnnxValue.CreateFromTensor("mel", melOutput),
-                            NamedOnnxValue.CreateFromTensor("f0", f0Tensor),
-                        };
-                        using var vocoderResults = vocoderSession.Run(vocoderInputs);
-                        var audioOutput = vocoderResults.First().AsTensor<float>();
-                        result.samples = audioOutput.ToArray();
-                        result.samples = result.samples.Skip(leftPadding * 512).Take(totalFrames * 512).ToArray();
-                        int easeInSamples = Math.Min(result.samples.Length, 512);
-                        for (int i = 0; i < easeInSamples; ++i) {
-                            // Equal-power cosine smoothstep: eliminates phase clicks and -3dB energy dips at phrase start
-                            double gain = 0.5 * (1.0 - Math.Cos(Math.PI * i / easeInSamples));
-                            result.samples[i] = (float)(result.samples[i] * gain);
+                    } catch (EntryPointNotFoundException) {
+                        using var classicSynth = new Worldline.PhraseSynth();
+                        foreach (var item in resamplerItems) {
+                            if (cancellation.IsCancellationRequested) {
+                                return result;
+                            }
+                            double posMs = item.phone.positionMs - item.phone.leadingMs - (phrase.positionMs - phrase.leadingMs);
+                            double skipMs = item.skipOver;
+                            double lengthMs = item.phone.envelope[4].X - item.phone.envelope[0].X;
+                            double fadeInMs = item.phone.envelope[1].X - item.phone.envelope[0].X;
+                            double fadeOutMs = item.phone.envelope[4].X - item.phone.envelope[3].X;
+                            classicSynth.AddRequest(item, posMs, skipMs, lengthMs, fadeInMs, fadeOutMs);
                         }
-                        int easeOutSamples = Math.Min(result.samples.Length, 512);
-                        for (int i = 0; i < easeOutSamples; ++i) {
-                            // Equal-power cosine smoothstep: eliminates phase clicks at phrase end
-                            double gain = 0.5 * (1.0 + Math.Cos(Math.PI * i / easeOutSamples));
-                            result.samples[result.samples.Length - easeOutSamples + i] = (float)(result.samples[result.samples.Length - easeOutSamples + i] * gain);
+                        classicSynth.SetCurves(f0, gender, tension, breathiness, voicing);
+                        result.samples = classicSynth.Synth();
+                    } catch (SynthRequestError e) {
+                        if (e is CutOffExceedDurationError) {
+                            throw new MessageCustomizableException(
+                                $"Failed to render\n Oto error: cutoff exceeds audio duration",
+                                $"<translate:errors.failed.synth.cutoffexceedduration>",
+                                e);
                         }
+                        if (e is CutOffBeforeOffsetError) {
+                            throw new MessageCustomizableException(
+                                $"Failed to render\n Oto error: cutoff before offset",
+                                $"<translate:errors.failed.synth.cutoffbeforeoffset>",
+                                e);
+                        }
+                        throw;
                     }
                     AddDirects(phrase, resamplerItems, result);
                     if (result.samples != null) {

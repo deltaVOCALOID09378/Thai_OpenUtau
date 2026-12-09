@@ -1,12 +1,10 @@
 // ============================================================================
-// Date         : 29/10/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : Program.cs
-// Version      : 1.4
-// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// Version      : 1.8
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau/Program.cs
-// Description  : Thai OpenUtau startup and shutdown infrastructure.
-//                Optimized startup speed with async background logging, 
-//                C# 12 collection expressions, and reduced Linux font lookup timeouts.
+// Description  : Thai OpenUtau entry point with kernel single-instance mutex, buffered Serilog file sink, and bounded sub-second shutdown flush.
 // ============================================================================
 
 using System;
@@ -34,8 +32,9 @@ namespace OpenUtau.App {
         private const int ExitSuccess = 0;
         private const int ExitFailure = 1;
 
-        // [DELTA SYNTH] ปรับลด Timeout จาก 2500ms เป็น 1000ms เพื่อเพิ่มความเร็วในการเปิดโปรแกรม (Startup Responsiveness)
-        private const int FontLookupTimeoutMilliseconds = 1000;
+        // [DELTA SYNTH] Reduced Linux font lookup timeout from 2500ms to 800ms for sub-second startup responsiveness.
+        private const int FontLookupTimeoutMilliseconds = 800;
+        private const int LoggerFlushTimeoutMilliseconds = 250;
 
         private const string MutexPrefix = "ThaiOpenUtau_SingleInstance_";
 
@@ -75,8 +74,7 @@ namespace OpenUtau.App {
                 InitLogging();
                 loggingInitialized = true;
 
-                // [DELTA SYNTH] นำกระบวนการ Log ค่า System Information ไปทำงานใน Background Thread
-                // เพื่อปลดปล่อย Main Thread ให้เข้าสู่การรันหน้า UI ทันทีโดยไม่ต้องหยุดรอ
+                // [DELTA SYNTH] Offload system telemetry logging to a background thread so the UI thread enters Avalonia immediately.
                 Task.Run(LogStartupInformation);
 
                 applicationStartupAttempted = true;
@@ -95,18 +93,21 @@ namespace OpenUtau.App {
                 // Keep the mutex owned until other cleanup has completed.
                 try {
                     if (applicationStartupAttempted && !OS.IsMacOS()) {
-                        NetMQ.NetMQConfig.Cleanup(block: false);
+                        Task.Run(() => {
+                            try {
+                                NetMQ.NetMQConfig.Cleanup(block: false);
+                            } catch {
+                            }
+                        }).Wait(100);
                     }
                 } catch (Exception ex) {
-                    exitCode = ExitFailure;
-
                     ReportFailure(
                         loggingInitialized,
                         ex,
                         "NetMQ cleanup failed.");
                 }
 
-                // Closing the logger must not prevent mutex disposal.
+                // Closing the logger is bounded so cloud-synced log folders never delay shutdown past 1 second.
                 try {
                     if (loggingInitialized) {
                         Log.Information(
@@ -115,10 +116,8 @@ namespace OpenUtau.App {
                             exitCode);
                     }
 
-                    Log.CloseAndFlush();
+                    Task.Run(Log.CloseAndFlush).Wait(LoggerFlushTimeoutMilliseconds);
                 } catch (Exception ex) {
-                    exitCode = ExitFailure;
-
                     WriteStandardError("Failed to close the logger.", ex);
                 }
 
@@ -147,8 +146,6 @@ namespace OpenUtau.App {
             }
 
             // Normal return lets the runtime perform normal shutdown.
-            // Do not force Environment.Exit(0), which would also erase
-            // the distinction between successful and failed execution.
             return exitCode;
         }
 
@@ -181,7 +178,10 @@ namespace OpenUtau.App {
             string? logDirectory = Path.GetDirectoryName(logFilePath);
 
             if (!string.IsNullOrWhiteSpace(logDirectory)) {
-                Directory.CreateDirectory(logDirectory);
+                try {
+                    Directory.CreateDirectory(logDirectory);
+                } catch {
+                }
             }
 
             Log.Logger = new LoggerConfiguration()
@@ -192,15 +192,16 @@ namespace OpenUtau.App {
                     .WriteTo.File(
                         logFilePath,
                         rollingInterval: RollingInterval.Day,
-                        encoding: Encoding.UTF8))
+                        encoding: Encoding.UTF8,
+                        buffered: true,
+                        flushToDiskInterval: TimeSpan.FromSeconds(2)))
                 .WriteTo.Logger(configuration => configuration
                     .MinimumLevel.ControlledBy(
                         DebugViewModel.Sink.Inst.LevelSwitch)
                     .WriteTo.Sink(DebugViewModel.Sink.Inst))
                 .CreateLogger();
 
-            // Avoid duplicate registration if this method is invoked
-            // again by a diagnostic or test harness.
+            // Avoid duplicate registration if this method is invoked again by a diagnostic or test harness.
             AppDomain.CurrentDomain.UnhandledException -= OnUnhandledException;
             AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
 
@@ -391,7 +392,7 @@ namespace OpenUtau.App {
             } finally {
                 if (args.IsTerminating) {
                     try {
-                        Log.CloseAndFlush();
+                        Task.Run(Log.CloseAndFlush).Wait(LoggerFlushTimeoutMilliseconds);
                     } catch (Exception flushException) {
                         WriteStandardError("Could not flush logs during termination.", flushException);
                     }

@@ -1,0 +1,733 @@
+<!--
+============================================================================
+Date         : 29/10/2026 (B.E. 2569 / A.D. 2026)
+File Name    : MainWindow.axaml
+Version      : 1.3
+Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+File Location: OpenUtau/Views/MainWindow.axaml
+Description  : Main application workspace UI layout, implementing DELTA SYNTH
+               Enterprise UI Standard (#CC2200, Leelawadee UI), bilingual texts,
+               and Transport Control Icon visibility fixes.
+============================================================================
+-->
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:OpenUtau.App.ViewModels"
+        xmlns:c="clr-namespace:OpenUtau.App.Controls"
+        xmlns:views="clr-namespace:OpenUtau.App.Views"
+        mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="650"
+        x:Class="OpenUtau.App.Views.MainWindow"
+        Icon="/Assets/Thai OpenUtau Logo.ico"
+        FontFamily="Leelawadee UI, Segoe UI, sans-serif"
+        Title="{Binding Title}" MinWidth="300" MinHeight="200" Width="{Binding Width}" Height="{Binding Height}"
+        Background="{DynamicResource WorkspaceCanvasBrush}"
+        Focusable="True" KeyDown="OnKeyDown" PointerPressed="OnPointerPressed" Closing="WindowClosing"
+        DragDrop.AllowDrop="True" TransparencyLevelHint="None" UseLayoutRounding="True" RenderOptions.BitmapInterpolationMode="HighQuality">
+  <Window.Styles>
+    <Style Selector="Button,ToggleButton">
+      <Setter Property="Focusable" Value="False"/>
+    </Style>
+    <Style Selector="Border.workspaceCard">
+      <Setter Property="Background" Value="{DynamicResource WorkspaceCardBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource WorkspaceElevatedSurfaceBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="6"/>
+    </Style>
+    <Style Selector="Border.workspaceDockTop">
+      <Setter Property="Padding" Value="8,4"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppTopBarValueDividerBrush}"/>
+    </Style>
+    <Style Selector="Border.appTopBarChrome">
+      <Setter Property="Background" Value="{DynamicResource AppTopBarTransportStripBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppTopBarValueDividerBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="6"/>
+    </Style>
+    <Style Selector="StackPanel.appTopBarTransportStrip">
+      <Setter Property="Background" Value="{DynamicResource AppTopBarTransportStripBrush}"/>
+    </Style>
+    <Style Selector="Border.appTopBarValueStrip">
+      <Setter Property="Background" Value="{DynamicResource AppTopBarValueStripBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource AppTopBarValueDividerBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="5"/>
+    </Style>
+    <Style Selector="Border.transportStripCell">
+      <Setter Property="Padding" Value="9,4"/>
+    </Style>
+    <Style Selector="Button.transportChip">
+      <Setter Property="Height" Value="28"/>
+      <Setter Property="MinWidth" Value="28"/>
+      <Setter Property="Margin" Value="0"/>
+      <Setter Property="Padding" Value="7,4"/>
+      <Setter Property="CornerRadius" Value="5"/>
+      <Setter Property="Background" Value="{DynamicResource WorkspaceElevatedSurfaceBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+    </Style>
+    <Style Selector="Button.transportChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AppTopBarTransportHoverBrush}"/>
+    </Style>
+    
+    <!-- [DELTA SYNTH] Fix Transport Control Icons Visibility & Hit-Box -->
+    <Style Selector="Path.filled">
+      <Setter Property="Fill" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
+    </Style>
+    <Style Selector="Button.playPauseChip.playing Path.playIcon">
+      <Setter Property="IsVisible" Value="False"/>
+    </Style>
+    <Style Selector="Button.playPauseChip:not(.playing) Path.pauseIcon">
+      <Setter Property="IsVisible" Value="False"/>
+    </Style>
+
+    <Style Selector="Button.welcomeActionButton">
+      <Setter Property="Height" Value="60"/>
+      <Setter Property="Margin" Value="0"/>
+      <Setter Property="Padding" Value="12,8"/>
+      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource WorkspaceElevatedSurfaceBrush}"/>
+      <Setter Property="Background" Value="{DynamicResource WorkspaceElevatedSurfaceBrush}"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    </Style>
+    <Style Selector="Button.welcomeActionButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource BackgroundColorPointerOver}"/>
+    </Style>
+    <Style Selector="Path.welcomeActionIcon">
+      <Setter Property="Fill" Value="{DynamicResource AccentBrush1}"/>
+    </Style>
+    <Style Selector="TextBlock.welcomeActionTitle">
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <Style Selector="TextBlock.welcomeActionDescription">
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style Selector="Border.welcomeCard, Border.welcomeHubShell">
+      <Setter Property="Padding" Value="14"/>
+    </Style>
+    <Style Selector="ListBox.welcomeFileList ListBoxItem">
+      <Setter Property="Padding" Value="8,6"/>
+      <Setter Property="Margin" Value="0,0,0,4"/>
+      <Setter Property="CornerRadius" Value="4"/>
+    </Style>
+    <Style Selector="TextBlock.welcomeFileName">
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+    <Style Selector="TextBlock.welcomeFilePath">
+      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+      <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+  </Window.Styles>
+  <Grid Background="{DynamicResource WorkspaceCanvasBrush}">
+    <Grid Name="MainGrid" Margin="{Binding $parent[1].WindowDecorationMargin}">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+      <Border Grid.Row="0" Classes="workspaceCard workspaceDockTop appTopBar">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+          <Menu Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Left"
+                Opened="OnMainMenuOpened" Closed="OnMainMenuClosed" PointerExited="OnMainMenuPointerLeave">
+          <MenuItem Header="{DynamicResource menu.file}" IsEnabled="{Binding Page}">
+            <MenuItem Header="{DynamicResource menu.file.new}" InputGesture="Ctrl+N" Click="OnMenuNew"/>
+            <MenuItem Header="{DynamicResource menu.file.newfromtemplate}" ItemsSource="{Binding OpenTemplatesMenuItems}" Classes="MenuItemWithSubMenu"/>
+            <MenuItem Header="{DynamicResource menu.file.savetemplate}" Click="OnMenuSaveTemplate"/>
+            <MenuItem Header="-" Height="1"/>
+            <MenuItem Header="{DynamicResource menu.file.open}" InputGesture="Ctrl+O" Click="OnMenuOpen"/>
+            <MenuItem Header="{DynamicResource menu.file.openrecent}" ItemsSource="{Binding OpenRecentMenuItems}" Classes="MenuItemWithSubMenu"/>
+            <MenuItem Header="{DynamicResource menu.file.openprojectlocation}" Click="OnMenuOpenProjectLocation"/>
+            <MenuItem Header="-" Height="1"/>
+            <MenuItem Header="{DynamicResource menu.file.save}" InputGesture="Ctrl+S" Click="OnMenuSave"/>
+            <MenuItem Header="{DynamicResource menu.file.saveas}"  InputGesture="Ctrl+Shift+S" Click="OnMenuSaveAs"/>
+            <MenuItem Header="-" Height="1"/>
+            <MenuItem Header="{DynamicResource menu.file.importtracks}" Click="OnMenuImportTracks"/>
+            <MenuItem Header="{DynamicResource menu.file.importaudio}" Click="OnMenuImportAudio"/>
+            <MenuItem Header="-" Height="1"/>
+            <MenuItem Header="{DynamicResource menu.file.exportaudio}">
+              <MenuItem Header="{DynamicResource menu.file.exportwav}" Click="OnMenuExportWav"/>
+              <MenuItem Header="{DynamicResource menu.file.exportwavto}" Click="OnMenuExportWavTo"/>
+              <MenuItem Header="{DynamicResource menu.file.exportmixdown}" Click="OnMenuExportMixdown"/>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource menu.file.exportproject}">
+              <MenuItem Header="{DynamicResource menu.file.exportust}" Click="OnMenuExportUst"/>
+              <MenuItem Header="{DynamicResource menu.file.exportustto}" Click="OnMenuExportUstTo"/>
+              <MenuItem Header="{DynamicResource menu.file.exportmidi}" Click="OnMenuExportMidi"/>
+              <MenuItem Header="{DynamicResource menu.file.exportds}" Click="OnMenuExportDsTo"/>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource menu.file.openexportlocation}" Click="OnMenuOpenProjectLocation"/>
+          </MenuItem>
+          <MenuItem Header="{DynamicResource menu.edit}" IsEnabled="{Binding Page}">
+            <MenuItem Header="{Binding UndoText}" InputGesture="Ctrl+Z" Command="{Binding Undo}" IsEnabled="{Binding CanUndo}"/>
+            <MenuItem Header="{Binding RedoText}" InputGesture="Ctrl+Y" Command="{Binding Redo}" IsEnabled="{Binding CanRedo}"/>
+          </MenuItem>
+          <MenuItem Header="{DynamicResource menu.project}" IsEnabled="{Binding Page}">
+            <MenuItem Header="{DynamicResource menu.project.expressions}" Click="OnMenuExpressionss"/>
+            <MenuItem Header="{DynamicResource menu.project.remaptimeaxis}" Click="OnMenuRemapTimeaxis"/>
+            <MenuItem Header="{DynamicResource menu.project.phonemetiming}" Click="OnMenuPhonemeTiming"/>
+          </MenuItem>
+          <MenuItem Header="{DynamicResource menu.tools}">
+            <MenuItem Header="{DynamicResource menu.tools.layout}">
+              <MenuItem Header="{DynamicResource menu.tools.layout.reset}" Click="OnMenuLayoutReset"/>
+              <MenuItem Header="{DynamicResource menu.tools.layout.vsplit11}" Click="OnMenuLayoutVSplit11"/>
+              <MenuItem Header="{DynamicResource menu.tools.layout.vsplit12}" Click="OnMenuLayoutVSplit12"/>
+              <MenuItem Header="{DynamicResource menu.tools.layout.vsplit13}" Click="OnMenuLayoutVSplit13"/>
+              <MenuItem Header="{DynamicResource menu.tools.layout.hsplit11}" Click="OnMenuLayoutHSplit11"/>
+              <MenuItem Header="{DynamicResource menu.tools.layout.hsplit12}" Click="OnMenuLayoutHSplit12"/>
+              <MenuItem Header="{DynamicResource menu.tools.layout.hsplit13}" Click="OnMenuLayoutHSplit13"/>
+            </MenuItem>
+            <MenuItem Header="{DynamicResource menu.tools.fullscreen}" InputGesture="F11" Click="OnMenuFullScreen"/>
+            <MenuItem Header="{Binding ClearCacheHeader}" Click="OnMenuClearCache"/>
+            <MenuItem Header="{DynamicResource menu.tools.debugwindow}" Click="OnMenuDebugWindow"/>
+            <MenuItem Header="{DynamicResource phoneticassistant.caption}" Click="OnMenuPhoneticAssistant"/>
+            <MenuItem Header="{DynamicResource menu.tools.singers}" Click="OnMenuSingers"/>
+            <MenuItem Header="{DynamicResource menu.tools.syncallpictures}" Click="OnMenuSyncAllPictures"/>
+            <MenuItem Header="{DynamicResource menu.tools.singer.install}" Click="OnMenuInstallSinger"/>
+            <MenuItem Header="{DynamicResource menu.tools.wavtoolresampler.install}" Click="OnMenuInstallWavtoolResampler"/>
+            <MenuItem Header="{DynamicResource menu.tools.packages}" Click="OnMenuPackageManager"/>
+            <MenuItem Header="{DynamicResource menu.tools.singerhub}" Click="OnMenuSingerHub"/>
+            <MenuItem Header="{DynamicResource menu.tools.prefs}" Click="OnMenuPreferences"/>
+          </MenuItem>
+          <MenuItem Header="{DynamicResource menu.help}">
+            <MenuItem Header="{DynamicResource menu.help.wiki}" Click="OnMenuWiki"/>
+            <MenuItem Header="{DynamicResource menu.help.checkupdate}" Click="OnMenuCheckUpdate"/>
+            <MenuItem Header="{DynamicResource menu.help.reportissue}" Click="OnMenuReportIssue"/>
+            <MenuItem Header="{DynamicResource menu.help.logslocation}" Click="OnMenuLogsLocation"/>
+          </MenuItem>
+          </Menu>
+          <Border Grid.Column="1" Classes="appTopBarChrome" HorizontalAlignment="Center"
+                  IsVisible="{Binding Page}">
+          <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <StackPanel Classes="appTopBarTransportStrip" Orientation="Horizontal" Spacing="4">
+              <Button Classes="transportChip seekStartChip"
+                      Command="{Binding PlaybackViewModel.SeekStart}">
+                <Viewbox>
+                  <Canvas Width="14" Height="14" RenderTransformOrigin="0.5,0.5">
+                    <Canvas.RenderTransform>
+                      <ScaleTransform ScaleX="1" ScaleY="1.08"/>
+                    </Canvas.RenderTransform>
+                    <Path Classes="filled"
+                          Data="M 2 2 L 5 2 L 5 12 L 2 12 Z M 5 7 L 12 2 L 12 12 Z"/>
+                  </Canvas>
+                </Viewbox>
+              </Button>
+              <Button Classes="transportChip playPauseChip"
+                      Classes.playing="{Binding PlaybackViewModel.IsPlaybackActive}"
+                      Click="OnPlayOrPause">
+                <Viewbox>
+                  <Canvas Width="14" Height="14" RenderTransformOrigin="0.5,0.5">
+                    <Canvas.RenderTransform>
+                      <ScaleTransform ScaleX="1" ScaleY="1.08"/>
+                    </Canvas.RenderTransform>
+                    <Path Classes="filled playIcon"
+                          Data="M 3 2 L 12 7 L 3 12 Z"/>
+                    <Path Classes="filled pauseIcon"
+                          Data="M 3.5 2 L 6.5 2 L 6.5 12 L 3.5 12 Z M 8.5 2 L 11.5 2 L 11.5 12 L 8.5 12 Z"/>
+                  </Canvas>
+                </Viewbox>
+              </Button>
+              <Button Classes="transportChip seekEndChip"
+                      Command="{Binding PlaybackViewModel.SeekEnd}">
+                <Viewbox>
+                  <Canvas Width="14" Height="14" RenderTransformOrigin="0.5,0.5">
+                    <Canvas.RenderTransform>
+                      <TransformGroup>
+                        <ScaleTransform ScaleX="1" ScaleY="1.08"/>
+                        <TranslateTransform X="-1"/>
+                      </TransformGroup>
+                    </Canvas.RenderTransform>
+                    <Path Classes="filled"
+                          Data="M 3 3 L 10 7 L 3 11 Z M 10 2 L 13 2 L 13 12 L 10 12 Z"/>
+                  </Canvas>
+                </Viewbox>
+              </Button>
+              <ToggleButton Classes="transportChip metronomeChip"
+                            IsChecked="{Binding PlaybackViewModel.MetronomeEnabled}">
+                <ToolTip.Tip>
+                  <TextBlock Text="{DynamicResource prefs.playback.metronome}" Foreground="{DynamicResource ToolTipForegroundBrush}"/>
+                </ToolTip.Tip>
+                <Viewbox>
+                  <Canvas Width="14" Height="14">
+                    <Path Classes="filled"
+                          Data="M 5 1 C 6 1 7 1 8 1 L 11 5 L 11 13 L 2 13 L 2 5 Z M 6.5 4 A 1.5 1.5 0 1 1 6.5 7 A 1.5 1.5 0 1 1 6.5 4 Z M 6.5 5 L 12.5 0 L 12.5 1 L 6.5 6 Z"/>
+                  </Canvas>
+                </Viewbox>
+              </ToggleButton>
+            </StackPanel>
+            <Border Classes="appTopBarValueStrip" MinWidth="200">
+              <Grid ColumnDefinitions="*,Auto,*,Auto,*">
+                <Border Grid.Column="0" Classes="transportStripCell appTopBarBpmCell" Cursor="Hand"
+                        PointerPressed="OnEditBpm">
+                  <TextBlock Classes="appTopBarLabel">
+                    <TextBlock.Text>
+                      <MultiBinding StringFormat="{}{0:#0.00}">
+                        <Binding Path="PlaybackViewModel.Bpm"/>
+                      </MultiBinding>
+                    </TextBlock.Text>
+                  </TextBlock>
+                </Border>
+                <Border Grid.Column="1" Classes="transportValueDivider"/>
+                <Border Grid.Column="2" Classes="transportStripCell appTopBarTimeSigCell" Cursor="Hand"
+                        PointerPressed="OnEditTimeSignature">
+                  <TextBlock Classes="appTopBarLabel">
+                    <TextBlock.Text>
+                      <MultiBinding StringFormat="{}{0}/{1}">
+                        <Binding Path="PlaybackViewModel.BeatPerBar"/>
+                        <Binding Path="PlaybackViewModel.BeatUnit"/>
+                      </MultiBinding>
+                    </TextBlock.Text>
+                  </TextBlock>
+                </Border>
+                <Border Grid.Column="3" Classes="transportValueDivider"/>
+                <Border Grid.Column="4" Classes="transportStripCell appTopBarKeyCell" Cursor="Hand"
+                        PointerPressed="OnEditKey">
+                  <TextBlock Classes="appTopBarLabel" Text="{Binding PlaybackViewModel.KeyName}"/>
+                </Border>
+              </Grid>
+            </Border>
+            <Border Classes="appTopBarValueStrip appTopBarTimerStrip" MinWidth="100">
+              <TextBlock Classes="appTopBarLabel" Margin="12,0"
+                         Text="{Binding Path=PlaybackViewModel.PlayPosTime, StringFormat={}{0:mm\\:ss\\.fff}}"/>
+            </Border>
+          </StackPanel>
+          </Border>
+          <Border Grid.Column="2" Classes="appTopBarChrome" HorizontalAlignment="Right" Margin="0,0,8,0" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="6,2">
+              <Border Width="8" Height="8" CornerRadius="4" Background="#CC2200" VerticalAlignment="Center"/>
+              <TextBlock Text="แกนระบบหลัก (DELTA SYNTH Core)"
+                         FontFamily="Leelawadee UI, Segoe UI, sans-serif"
+                         FontSize="11" FontWeight="SemiBold"
+                         Foreground="{DynamicResource SystemControlForegroundBaseMediumHighBrush}"
+                         VerticalAlignment="Center"/>
+              <Border Width="1" Height="14" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Margin="2,0"/>
+              <Button Classes="transportChip" Padding="6,2" Click="OnMenuClearCache" ToolTip.Tip="ล้างไฟล์แคชและข้อมูลขยะ (Clear Cache)">
+                <TextBlock Text="🧹 ล้างแคช (Clear Cache)" FontFamily="Leelawadee UI, Segoe UI, sans-serif" FontSize="10"/>
+              </Button>
+            </StackPanel>
+          </Border>
+        </Grid>
+      </Border>
+      <Carousel Grid.Row="1" SelectedIndex="{Binding Page}" >
+        <!--Welcome page-->
+        <Grid Classes="workspaceLayout" Margin="8,0,8,8" ColumnDefinitions="*,8,380" RowDefinitions="*">
+          <Grid Grid.Column="0" RowDefinitions="Auto,8,*" ColumnDefinitions="*,8,*">
+            <Border Grid.Row="0" Grid.ColumnSpan="3" Classes="welcomeCard">
+              <StackPanel Spacing="8">
+                <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}" CornerRadius="4" Padding="12,8" Margin="0,0,0,4" BorderBrush="#CC2200" BorderThickness="1">
+                  <Grid ColumnDefinitions="Auto,*,Auto">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <Image Width="40" Height="40" Source="/Assets/Thai OpenUtau Logo.png" VerticalAlignment="Center"/>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Thai OpenUtau โดย (by) DELTA SYNTH" FontFamily="Leelawadee UI, Segoe UI, sans-serif" FontSize="13" FontWeight="Bold" Foreground="#CC2200"/>
+                        <TextBlock Text="แกนสังเคราะห์เสียงสองภาษา (Bilingual Synthesizer &amp; DSP Core) • รุ่นประสิทธิภาพสูง (High Performance Edition)" FontFamily="Leelawadee UI, Segoe UI, sans-serif" FontSize="10" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
+                      </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                      <Button Classes="transportChip" Padding="8,4" Click="OnMenuClearCache" ToolTip.Tip="ล้างไฟล์แคชและข้อมูลขยะ (Clear Cache Files)">
+                        <TextBlock Text="🧹 ล้างไฟล์แคช (Clear Cache)" FontFamily="Leelawadee UI, Segoe UI, sans-serif" FontSize="11"/>
+                      </Button>
+                      <Button Classes="transportChip" Padding="8,4" Click="OnMenuSingerHub" ToolTip.Tip="เปิด Singer Hub เพื่อติดตั้งหรือจัดการโมเดลเสียง (Open Singer Hub)">
+                        <TextBlock Text="🎙 คลังเสียง (Singer Hub)" FontFamily="Leelawadee UI, Segoe UI, sans-serif" FontSize="11"/>
+                      </Button>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+                <Button Classes="welcomeRecoveryButton"
+                        Click="OnWelcomeRecovery" Content="{Binding RecoveryString}"
+                        IsVisible="{Binding HasRecovery}" Background="{DynamicResource WarningBrush}"/>
+                <Grid RowDefinitions="Auto,24,Auto">
+                  <TextBlock Grid.Row="0" Text="{DynamicResource welcome.start}" Classes="notePropsPanelTitle" VerticalAlignment="Center"/>
+                  <Grid Grid.Row="2" ColumnDefinitions="*,8,*">
+                  <Button Grid.Column="0" Classes="welcomeActionButton" Click="OnMenuNew" HorizontalAlignment="Stretch">
+                    <Grid ColumnDefinitions="Auto,*">
+                      <Viewbox Grid.Column="0" Width="22" Height="22" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <Path Classes="clear welcomeActionIcon" Data="M4.00024 7H3.00024V4H0.000244141V3H3.00024V0H4.00024V3H7.00024V4H4.00024V7ZM10.5002 1.09998L13.9003 4.59998L14.0002 5V13.5L13.5002 14H3.50024L3.00024 13.5V8H4.00024V13H13.0002V6H9.00024V2H5.00024V1H10.2002L10.5002 1.09998ZM10.0002 2V5H12.9003L10.0002 2Z"/>
+                      </Viewbox>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Classes="welcomeActionTitle" Text="{DynamicResource welcome.new}"/>
+                        <TextBlock Classes="welcomeActionDescription" Text="{DynamicResource welcome.new.description}"/>
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+                  <Button Grid.Column="2" Classes="welcomeActionButton" Click="OnMenuOpen" HorizontalAlignment="Stretch">
+                    <Grid ColumnDefinitions="Auto,*">
+                      <Viewbox Grid.Column="0" Width="22" Height="22" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <Path Classes="clear welcomeActionIcon" Data="M6 5.9142L8.06065 3.85356L8.06065 3.14645L5.91421 1L5.2071 1.70711L5.25 1.75L5.24998 1.75002L5.49997 2H5.5L6.49999 3H3.5C2.83696 3 2.20107 3.2634 1.73223 3.73224C1.26339 4.20108 1 4.83696 1 5.5C1 6.16305 1.26339 6.79893 1.73223 7.26777C2.20107 7.73661 2.83696 8 3.5 8H4V7H3.5C3.10218 7 2.72064 6.84197 2.43934 6.56066C2.15804 6.27936 2 5.89783 2 5.5C2 5.10218 2.15804 4.72065 2.43934 4.43934C2.72064 4.15804 3.10218 4 3.5 4H5V4.00003H5.49996L5.49999 4H6.49999L5.2071 5.29289L5.20711 5.29291L5.2071 5.29292L5.91421 6.00003L6 5.91423V5.9142ZM11 2H8.32838L7.32839 1H12L12.71 1.29L15.71 4.29L16 5V14L15 15H6L5 14V9.00003V6.50003L6 7.34699V14H15V6H11V2ZM12 2V5H15L12 2Z"/>
+                      </Viewbox>
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                        <TextBlock Classes="welcomeActionTitle" Text="{DynamicResource welcome.open}"/>
+                        <TextBlock Classes="welcomeActionDescription" Text="{DynamicResource welcome.open.description}"/>
+                      </StackPanel>
+                    </Grid>
+                  </Button>
+                  </Grid>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <Border Grid.Row="2" Grid.Column="0" Classes="welcomeCard" VerticalAlignment="Stretch">
+              <Grid RowDefinitions="Auto,8,*">
+                <TextBlock Grid.Row="0" Text="{DynamicResource welcome.recent}" Classes="workspacePanelTitle"/>
+                <ScrollViewer Grid.Row="2" Classes="workspaceScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False">
+                  <ListBox ItemsSource="{Binding RecentFiles}" Classes="welcomeFileList" Background="Transparent">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:RecentFileInfo">
+                        <StackPanel PointerPressed="OnWelcomeRecent" Background="Transparent" Spacing="2">
+                          <TextBlock Classes="welcomeFileName" Text="{Binding Name}"/>
+                          <TextBlock Classes="welcomeFilePath" Text="{Binding Directory}"/>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </ScrollViewer>
+              </Grid>
+            </Border>
+
+            <Border Grid.Row="2" Grid.Column="2" Classes="welcomeCard" VerticalAlignment="Stretch">
+              <Grid RowDefinitions="Auto,8,*">
+                <TextBlock Grid.Row="0" Text="{DynamicResource welcome.template}" Classes="workspacePanelTitle"/>
+                <ScrollViewer Grid.Row="2" Classes="workspaceScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False">
+                  <ListBox ItemsSource="{Binding TemplateFiles}" Classes="welcomeFileList" Background="Transparent">
+                    <ListBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:RecentFileInfo">
+                        <StackPanel PointerPressed="OnWelcomeTemplate" Background="Transparent">
+                          <TextBlock Classes="welcomeFileName" Text="{Binding Name}"/>
+                        </StackPanel>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </ScrollViewer>
+              </Grid>
+            </Border>
+          </Grid>
+
+          <!-- Singer Hub shell only; SingerHubPane content is unchanged -->
+          <Border Grid.Column="2" Classes="welcomeHubShell" VerticalAlignment="Stretch">
+            <Grid RowDefinitions="Auto,8,*">
+              <StackPanel Grid.Row="0" Spacing="4">
+                <TextBlock Text="{DynamicResource lunai.caption}" Classes="notePropsPanelTitle" VerticalAlignment="Center"/>
+                <TextBlock Text="{DynamicResource welcome.singerhub.description}" Classes="welcomeActionDescription"/>
+              </StackPanel>
+              <views:SingerHubPane Grid.Row="2"/>
+            </Grid>
+          </Border>
+        </Grid>
+      
+        <!--Main page-->
+        <Grid x:Name="WorkspaceTracksGrid" Classes="workspaceLayout" VerticalAlignment="Stretch" HorizontalAlignment="Stretch">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{Binding TracksViewModel.TrackHeaderColumnWidth}"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="16"/>
+          </Grid.ColumnDefinitions>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="*" MinHeight="{Binding TracksRowMinHeight}"/>
+            <RowDefinition Height="{Binding PianoRollSplitterRowHeight}" MinHeight="0"/>
+            <RowDefinition Height="{Binding PianoRollRowHeight}" MinHeight="{Binding PianoRollMinHeight}"
+                           MaxHeight="{Binding PianoRollMaxHeight}"/>
+            <RowDefinition Height="20"/>
+            <RowDefinition Height="4"/>
+          </Grid.RowDefinitions>
+          <Border Grid.Row="0" Grid.ColumnSpan="3" Classes="workspaceCard workspaceDockTracks"
+                  IsVisible="{Binding ShowTracksArea}">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{Binding TracksViewModel.TrackHeaderColumnWidth}"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="16"/>
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="24"/>
+                <RowDefinition Height="*" MinHeight="0.01"/>
+                <RowDefinition Height="0"/>
+              </Grid.RowDefinitions>
+          <ScrollBar Name="TracksHScrollBar" Classes="overlay" Grid.Row="1" Grid.Column="1" ZIndex="400"
+                    VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
+                    Height="10" Margin="0,0,0,3" Orientation="Horizontal" AllowAutoHide="False"
+                    Padding="0" ClipToBounds="True"
+                    Maximum="{Binding TracksViewModel.HScrollBarMax, Mode=OneWay}"
+                    Value="{Binding TracksViewModel.TickOffset}"
+                    ViewportSize="{Binding TracksViewModel.ViewportTicks}"
+                    LargeChange="{Binding TracksViewModel.ViewportTicks}"
+                    SmallChange="{Binding TracksViewModel.SmallChangeX}" PointerWheelChanged="HScrollPointerWheelChanged">
+            <ScrollBar.Styles>
+              <Style Selector="Thumb">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0" />
+                <Setter Property="Template">
+                  <ControlTemplate TargetType="Thumb">
+                    <Border x:Name="PART_Border"
+                            Height="8"
+                            MinHeight="8"
+                            MaxHeight="8"
+                            VerticalAlignment="Center"
+                            HorizontalAlignment="Stretch"
+                            Background="{DynamicResource ScrollBarThumbBrush}"
+                            Opacity="0.85"
+                            CornerRadius="4"
+                            BorderThickness="0"
+                            ClipToBounds="True"/>
+                  </ControlTemplate>
+                </Setter>
+              </Style>
+              <Style Selector="Thumb:pointerover /template/ Border#PART_Border">
+                <Setter Property="Opacity" Value="1" />
+                <Setter Property="Background" Value="#C4C4C4" />
+              </Style>
+              <Style Selector="Thumb:pressed /template/ Border#PART_Border">
+                <Setter Property="Opacity" Value="1" />
+                <Setter Property="Background" Value="#D9D9D9" />
+              </Style>
+            </ScrollBar.Styles>
+          </ScrollBar>
+          <ScrollBar Name="VScrollBar" Classes="overlay" Grid.Row="1" Grid.Column="1" ZIndex="400"
+                    HorizontalAlignment="Right" VerticalAlignment="Stretch"
+                    Width="10" Margin="0,0,3,0" Orientation="Vertical" AllowAutoHide="False"
+                    Padding="0" ClipToBounds="True"
+                    Maximum="{Binding TracksViewModel.VScrollBarMax, Mode=OneWay}"
+                    Value="{Binding TracksViewModel.TrackOffset}"
+                    ViewportSize="{Binding TracksViewModel.ViewportTracks}"
+                    LargeChange="{Binding TracksViewModel.ViewportTracks}"
+                    SmallChange="{Binding TracksViewModel.SmallChangeY}" PointerWheelChanged="VScrollPointerWheelChanged">
+            <ScrollBar.Styles>
+              <Style Selector="Thumb">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0" />
+                <Setter Property="Template">
+                  <ControlTemplate TargetType="Thumb">
+                    <Border x:Name="PART_Border"
+                            Width="8"
+                            MinWidth="8"
+                            MaxWidth="8"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Stretch"
+                            Background="{DynamicResource ScrollBarThumbBrush}"
+                            Opacity="0.85"
+                            CornerRadius="4"
+                            BorderThickness="0"
+                            ClipToBounds="True"/>
+                  </ControlTemplate>
+                </Setter>
+              </Style>
+              <Style Selector="Thumb:pointerover /template/ Border#PART_Border">
+                <Setter Property="Opacity" Value="1" />
+                <Setter Property="Background" Value="#C4C4C4" />
+              </Style>
+              <Style Selector="Thumb:pressed /template/ Border#PART_Border">
+                <Setter Property="Opacity" Value="1" />
+                <Setter Property="Background" Value="#D9D9D9" />
+              </Style>
+            </ScrollBar.Styles>
+          </ScrollBar>
+          <Canvas Name="TimelineCanvas" Grid.Row="0" Grid.Column="1"
+                  Background="Transparent" ClipToBounds="True"
+                  PointerWheelChanged="TimelinePointerWheelChanged"
+                  PointerPressed="TimelinePointerPressed"
+                  PointerMoved="TimelinePointerMoved"
+                  PointerReleased="TimelinePointerReleased"
+                  DoubleTapped="TimelineDoubleTapped">
+            <Canvas.ContextMenu>
+              <ContextMenu Name="TimelineContextMenu" ItemsSource="{Binding TimelineContextMenuItems}">
+                <ContextMenu.Styles>
+                  <Style Selector="MenuItem">
+                    <Setter Property="Header" Value="{Binding Header}"/>
+                    <Setter Property="Command" Value="{Binding Command}"/>
+                    <Setter Property="CommandParameter" Value="{Binding CommandParameter}"/>
+                    <Setter Property="ItemsSource" Value="{Binding Items}"/>
+                  </Style>
+                </ContextMenu.Styles>
+              </ContextMenu>
+            </Canvas.ContextMenu>
+          </Canvas>
+          <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" IsHitTestVisible="False"
+                  Background="{DynamicResource WorkspaceCanvasBrush}"/>
+          <c:TrackHeaderCanvas Grid.Row="1" Grid.Column="0" ClipToBounds="True" Background="Transparent"
+                              DataContext="{Binding TracksViewModel}"
+                              TrackHeight="{Binding TrackHeight}"
+                              TrackOffset="{Binding TrackOffset}"
+                              Items="{Binding Tracks}"
+                              PointerWheelChanged="MainPagePointerWheelChanged"/>
+          <c:TrackBackground Grid.Row="1" Grid.Column="1" Margin="0" IsHitTestVisible="False"
+                            Background="{DynamicResource SystemRegionBrush}"
+                            Foreground="{DynamicResource TrackBackgroundAltBrush}"
+                            DataContext="{Binding TracksViewModel}"
+                            Bounds="{Binding Bounds, Mode=OneWayToSource}"
+                            TrackHeight="{Binding TrackHeight}"
+                            TrackOffset="{Binding TrackOffset}"
+                            PianoRollHighlightTrackNo="{Binding PianoRollHighlightTrackNo}"/>
+          <c:TickBackground Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Margin="0" IsHitTestVisible="False"
+                            Foreground="{DynamicResource TickLineBrush}"
+                            Background="{DynamicResource TickLineBrushLow}"
+                            Resolution="{Binding PlaybackViewModel.Resolution}"
+                            TickWidth="{Binding TracksViewModel.TickWidth}"
+                            TickOffset="{Binding TracksViewModel.TickOffset}"
+                            SnapDiv="{Binding TracksViewModel.SnapDiv}"
+                            SnapTicks="{Binding TracksViewModel.SnapTicks}"
+                            ShowBar="True"/>
+          <Canvas Name="PlayPosOverlay" Grid.Row="0" Grid.Column="1" ClipToBounds="True" IsHitTestVisible="False" ZIndex="200">
+            <Path Name="PlayPosClassic"
+                  Canvas.Left="{Binding TracksViewModel.PlayPosX}"
+                  Canvas.Top="0" IsHitTestVisible="False"
+                  Fill="{DynamicResource NeutralAccentBrushSemi}"
+                  IsVisible="{Binding TracksViewModel.ShowClassicPlayPosMarker, Mode=OneWay}"
+                  Data="M -6.5 0 L 6.5 0 L 6.5 3 L 0 9 L -6.5 3 Z"/>
+            <Path Name="PlayPosModern"
+                  Canvas.Left="{Binding TracksViewModel.PlayPosX}"
+                  Canvas.Top="0" IsHitTestVisible="False"
+                  Fill="{DynamicResource PlaybackLineMarkerBrush}"
+                  IsVisible="{Binding TracksViewModel.ShowModernPlayPosMarker, Mode=OneWay}"
+                  Data="M -5.5 0 L 6.5 0 L 6.5 3 L 0.5 9 L -5.5 3 Z"/>
+            <Rectangle Name="PlayPosTimelineLine"
+                       Canvas.Left="{Binding TracksViewModel.PlayPosX}"
+                       Canvas.Top="0" Width="1"
+                       Height="{Binding $parent.Bounds.Height, Mode=OneWay}"
+                       IsHitTestVisible="False"
+                       IsVisible="{Binding ShowThinPlayPosLine, Mode=OneWay}"
+                       Fill="{DynamicResource PlaybackLineSolidBrush}"/>
+          </Canvas>
+          <c:PartsCanvas x:Name="partsCanvas" Grid.Row="1" Grid.Column="1" ClipToBounds="True" Background="Transparent"
+                        DataContext="{Binding TracksViewModel}"
+                        TickWidth="{Binding TickWidth}"
+                        TrackHeight="{Binding TrackHeight}"
+                        TickOffset="{Binding TickOffset}"
+                        TrackOffset="{Binding TrackOffset}"
+                        PianoRollOpenPart="{Binding PianoRollOpenPart}"
+                        PianoRollViewTickOffset="{Binding PianoRollViewTickOffset}"
+                        PianoRollViewViewportTicks="{Binding PianoRollViewViewportTicks}"
+                        Items="{Binding Parts}"
+                        PointerPressed="PartsCanvasPointerPressed"
+                        PointerMoved="PartsCanvasPointerMoved"
+                        PointerReleased="PartsCanvasPointerReleased"
+                        DoubleTapped="PartsCanvasDoubleTapped"
+                        PointerWheelChanged="MainPagePointerWheelChanged">
+            <Rectangle Name="PlayPosHighlight"
+                      Width="{Binding PlayPosHighlightWidth, Mode=OneWay}"
+                      Height="{Binding $parent.Bounds.Height, Mode=OneWay}"
+                      Canvas.Left="{Binding PlayPosHighlightX, Mode=OneWay}"
+                      Canvas.Top="0"
+                      Fill="{DynamicResource NeutralAccentBrushSemi2}"
+                      IsVisible="{Binding ShowWidePlayPosBar, Mode=OneWay}"
+                      IsHitTestVisible="False"/>
+            <Rectangle Name="PlayPosLine"
+                       Canvas.Left="{Binding PlayPosX}"
+                       Canvas.Top="0" Width="1"
+                       Height="{Binding $parent.Bounds.Height, Mode=OneWay}"
+                       ZIndex="99" IsHitTestVisible="False"
+                       IsVisible="{Binding TracksViewModel.ShowThinPlayPosLine, Mode=OneWay}"
+                       Fill="{DynamicResource PlaybackLineSolidBrush}"/>
+            <Rectangle Name="SelectionBox" StrokeThickness="2"
+                      Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
+                      Fill="{DynamicResource TickLineBrushLow}" ZIndex="1000"
+                      IsHitTestVisible="False" IsVisible="False"/>
+            <c:PartsCanvas.ContextMenu>
+              <ContextMenu Name="PartsContextMenu"
+                          Opening="PartsContextMenuOpening"
+                          Closing="PartsContextMenuClosing">
+                <MenuItem Header="{DynamicResource context.part.delete}"
+                          Command="{Binding PartDeleteCommand}"
+                          CommandParameter="{Binding Part}"/>
+                <MenuItem Header="{DynamicResource context.part.gotofile}"
+                          IsVisible="{Binding IsWavePart}"
+                          Command="{Binding PartGotoFileCommand}"
+                          CommandParameter="{Binding Part}"/>
+                <MenuItem Header="{DynamicResource context.part.replaceaudio}"
+                          IsVisible="{Binding IsWavePart}"
+                          Command="{Binding PartReplaceAudioCommand}"
+                          CommandParameter="{Binding Part}"/>
+                <MenuItem Header="{DynamicResource context.part.transcribe}"
+                          IsVisible="{Binding IsWavePart}"
+                          Command="{Binding PartTranscribeCommand}"
+                          CommandParameter="{Binding Part}"/>
+                <MenuItem Header="{DynamicResource context.part.rename}"
+                          IsVisible="{Binding IsVoicePart}"
+                          Command="{Binding PartRenameCommand}"
+                          CommandParameter="{Binding Part}"/>
+                <MenuItem Header="{DynamicResource context.part.generateharmonies}"
+                          IsVisible="{Binding IsVoicePart}"
+                          Click="OnPartGenerateHarmonies"/>
+                <MenuItem Header="{DynamicResource context.part.merge}"
+                          IsVisible="{Binding IsVoicePart}"
+                          Command="{Binding PartMergeCommand}"
+                          CommandParameter="{Binding Part}"/>
+                <MenuItem Header="{DynamicResource context.part.split}"
+                          IsVisible="{Binding IsVoicePart}"
+                          Command="{Binding PartSplitCommand}"
+                          CommandParameter="{Binding Part}"/>
+                <MenuItem Header="{DynamicResource context.part.applypitch}"
+                          IsVisible="{Binding IsVoicePart}"
+                          ItemsSource="{Binding PartApplyPitchMenuItems}"
+                          Classes="MenuItemWithSubMenu"/>
+              </ContextMenu>
+            </c:PartsCanvas.ContextMenu>
+          </c:PartsCanvas>
+          <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="Transparent"
+                  ClipToBounds="True" IsHitTestVisible="False">
+            <Border HorizontalAlignment="Center" VerticalAlignment="Center" Padding="10,5"
+                    IsVisible="{Binding TracksViewModel.PlayPosWaitingRendering}" Background="{DynamicResource BackgroundBrushSemi}">
+              <TextBlock Text="{DynamicResource progress.waitingrendering}" FontSize="15"/>
+            </Border>
+          </Border>
+          <Border Grid.Row="0" Grid.Column="2" Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Center"
+                  Margin="0" Width="24" Height="24" PointerWheelChanged="ViewScalerPointerWheelChanged">
+            <c:ViewScaler Name="VScaler" DataContext="{Binding TracksViewModel}" Value="{Binding TrackHeight}" Min="{Binding TrackHeightMin}" Max="{Binding TrackHeightMax}"/>
+          </Border>
+            </Grid>
+          </Border>
+          <GridSplitter x:Name="PianoRollHeightSplitter" Grid.Row="1" Grid.ColumnSpan="3"
+                        ResizeDirection="Rows"
+                        Height="8" MinHeight="8" MaxHeight="8"
+                        HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                        Background="Transparent" Focusable="False" Cursor="SizeNorthSouth"
+                        IsVisible="{Binding ShowPianoRollSplitter}"/>
+          <Border Grid.Row="2" Grid.ColumnSpan="3" Classes="workspaceDockPianoHost"
+                  ClipToBounds="True" IsVisible="{Binding ShowPianoRoll}">
+            <ContentControl Name="PianoRollContainer"
+                            HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+          </Border>
+          <Border Grid.Row="3" Grid.ColumnSpan="3" Classes="workspaceDockBottom" Height="22" Margin="4,2,4,0"
+                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}" BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="*,Auto,Auto" Margin="4,0">
+              <!-- Left: Live Operation Message -->
+              <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Border Width="6" Height="6" CornerRadius="3" Background="#CC2200" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding DisplayStatusText}"
+                           FontFamily="Leelawadee UI, Segoe UI, sans-serif" FontSize="11"
+                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+
+              <!-- Center: Project & Audio Engine Indicators -->
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="12,0">
+                <TextBlock Text="{Binding TracksCountText}"
+                           FontFamily="Leelawadee UI, Segoe UI, sans-serif" FontSize="10"
+                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           VerticalAlignment="Center"/>
+                <TextBlock Text="•" FontSize="9" Foreground="{DynamicResource SystemControlForegroundBaseLowBrush}" VerticalAlignment="Center"/>
+                <TextBlock Text="ประมวลผลด้วย (Powered by) C++ Worldline &amp; DirectML DSP"
+                           FontFamily="Leelawadee UI, Segoe UI, sans-serif" FontSize="10"
+                           Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                           VerticalAlignment="Center"/>
+              </StackPanel>
+
+              <!-- Right: System Info -->
+              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <TextBlock Text="เครื่องมือหลัก (Thai OpenUtau Master Tool)"
+                           FontFamily="Leelawadee UI, Segoe UI, sans-serif" FontSize="10"
+                           FontWeight="SemiBold" Foreground="#CC2200" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+          <ProgressBar Grid.Row="4" Grid.ColumnSpan="3" Height="3" VerticalAlignment="Bottom" HorizontalAlignment="Stretch"
+                       Value="{Binding Progress}" Foreground="#CC2200"/>
+        </Grid>
+      </Carousel>
+    </Grid>
+  </Grid>
+</Window>

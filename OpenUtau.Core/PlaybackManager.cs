@@ -1,10 +1,10 @@
 // ============================================================================
-// Date         : 28/10/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : PlaybackManager.cs
-// Version      : 1.6
-// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// Version      : 1.8
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau.Core/PlaybackManager.cs
-// Description  : Playback lifecycle management with thread-safe ActiveCancellation tracking and cancellation resilience during rendering and export.
+// Description  : Playback lifecycle management with thread-safe ActiveCancellation tracking and non-blocking background cache initialization.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -238,12 +238,16 @@ namespace OpenUtau.Core {
     public class PlaybackManager : SingletonBase<PlaybackManager>, ICmdSubscriber {
         private PlaybackManager() {
             DocManager.Inst.AddSubscriber(this);
-            try {
-                Directory.CreateDirectory(PathManager.Inst.CachePath);
-                RenderEngine.ReleaseSourceTemp();
-            } catch (Exception e) {
-                Log.Error(e, "Failed to release source temp.");
-            }
+            _ = Task.Run(() => {
+                try {
+                    if (!FileSystemSafety.IsCloudPlaceholder(PathManager.Inst.CachePath)) {
+                        Directory.CreateDirectory(PathManager.Inst.CachePath);
+                    }
+                    RenderEngine.ReleaseSourceTemp();
+                } catch (Exception e) {
+                    Log.Error(e, "Failed to release source temp.");
+                }
+            });
 
             toneGenerator = new ToneGenerator();
             metronomeEngine = new MetronomeEngine();

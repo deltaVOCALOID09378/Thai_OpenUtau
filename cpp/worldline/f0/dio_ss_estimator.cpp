@@ -1,5 +1,15 @@
+// ============================================================================
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : dio_ss_estimator.cpp
+// Version      : 1.2
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau / Worldline Contributors ]
+// File Location: cpp/worldline/f0/dio_ss_estimator.cpp
+// Description  : Consolidated supersampled DIO F0 estimator with empty-buffer and index bounds protection.
+// ============================================================================
+
 #include "dio_ss_estimator.h"
 
+#include <algorithm>
 #include <cmath>
 #include <vector>
 
@@ -28,17 +38,33 @@ static double avg_f0(double* data, int count) {
 void DioSsEstimator::Estimate(const std::vector<double>& samples, int fs,
                               double frame_ms, std::vector<double>* f0,
                               std::vector<double>* time_axis) {
+  if (samples.empty() || fs <= 0 || frame_ms <= 0.0 || f0 == nullptr ||
+      time_axis == nullptr) {
+    return;
+  }
   const int supersampling = 5;
   DioEstimator::Estimate(samples, fs, frame_ms / supersampling, f0, time_axis);
-  int f0_len = GetSamplesForDIO(fs, samples.size(), frame_ms);
-  for (int i = 0; i < f0_len; ++i) {
-    int index = std::min(i * supersampling, (int)f0->size() - 1);
-    int count = std::min(supersampling, (int)f0->size() - index);
-    f0->data()[i] = avg_f0(f0->data() + index, count);
-    time_axis->data()[i] = time_axis->data()[index];
+  if (f0->empty() || time_axis->empty()) {
+    return;
   }
-  f0->resize(f0_len);
-  time_axis->resize(f0_len);
+  int f0_len =
+      GetSamplesForDIO(fs, static_cast<int>(samples.size()), frame_ms);
+  if (f0_len <= 0) {
+    f0->clear();
+    time_axis->clear();
+    return;
+  }
+  const int f0_size = static_cast<int>(f0->size());
+  const int ts_size = static_cast<int>(time_axis->size());
+  for (int i = 0; i < f0_len; ++i) {
+    int index = std::min(i * supersampling, f0_size - 1);
+    int ts_index = std::min(index, ts_size - 1);
+    int count = std::min(supersampling, f0_size - index);
+    f0->data()[i] = avg_f0(f0->data() + index, count);
+    time_axis->data()[i] = time_axis->data()[ts_index];
+  }
+  f0->resize(static_cast<size_t>(f0_len));
+  time_axis->resize(static_cast<size_t>(f0_len));
 }
 
 }  // namespace worldline

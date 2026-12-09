@@ -1,10 +1,10 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 31 ตุลาคม พ.ศ. 2569 / 31 October 2026
-// 2. ชื่อไฟล์โค้ด: ClassicRenderer.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 3.1
-// 4. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Core/Classic/ClassicRenderer.cs
-// 5. หน้าที่: เรนเดอร์เสียงแบบ Classic UTAU พร้อมระบบ Atomic Cache Locking และ Silence Fallback
-// 6. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Agentic AI | Original by OpenUtau Contributors
+// Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : ClassicRenderer.cs
+// Version      : 3.3
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Contributors ]
+// File Location: OpenUtau.Core/Classic/ClassicRenderer.cs
+// Description  : Classic UTAU renderer with atomic cache locking, silence fallback, and null-safe Moresampler manifest expression lookup.
 // ============================================================================
 
 using System;
@@ -85,7 +85,7 @@ namespace OpenUtau.Classic {
                             bool needsResample = !File.Exists(item.outputFile) || new FileInfo(item.outputFile).Length < 44;
                             if (needsResample) {
                                 if (!(item.resampler is WorldlineResampler)) {
-                                    VoicebankFiles.Inst.CopySourceTemp(item.inputFile, item.inputTemp);
+                                    VoicebankFiles.Inst.CopySourceTemp(item.inputFile, item.inputTemp, item.resampler);
                                 }
                                 if (!item.phone.direct) {
                                     try {
@@ -104,7 +104,7 @@ namespace OpenUtau.Classic {
                                     }
                                 }
                                 if (!(item.resampler is WorldlineResampler)) {
-                                    VoicebankFiles.Inst.CopyBackMetaFiles(item.inputFile, item.inputTemp);
+                                    VoicebankFiles.Inst.CopyBackMetaFiles(item.inputFile, item.inputTemp, item.resampler);
                                 }
                             }
                         }
@@ -145,12 +145,12 @@ namespace OpenUtau.Classic {
                     }
                     if (result.samples == null) {
                         foreach (var item in resamplerItems) {
-                            VoicebankFiles.Inst.CopySourceTemp(item.inputFile, item.inputTemp);
+                            VoicebankFiles.Inst.CopySourceTemp(item.inputFile, item.inputTemp, item.resampler);
                         }
                         var wavtool = ToolsManager.Inst.GetWavtool(phrase.wavtool);
                         result.samples = wavtool.Concatenate(resamplerItems, wavPath, cancellation);
                         foreach (var item in resamplerItems) {
-                            VoicebankFiles.Inst.CopyBackMetaFiles(item.inputFile, item.inputTemp);
+                            VoicebankFiles.Inst.CopyBackMetaFiles(item.inputFile, item.inputTemp, item.resampler);
                         }
                     }
                 }
@@ -168,8 +168,8 @@ namespace OpenUtau.Classic {
         }
 
         public UExpressionDescriptor[] GetSuggestedExpressions(USinger singer, URenderSettings renderSettings) {
-            var manifest = renderSettings.Resampler.Manifest;
-            if (manifest == null) {
+            var manifest = renderSettings?.Resampler?.Manifest;
+            if (manifest == null || manifest.expressions == null) {
                 return Array.Empty<UExpressionDescriptor>();
             }
             return manifest.expressions.Values.ToArray();

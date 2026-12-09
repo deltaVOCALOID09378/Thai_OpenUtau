@@ -1,3 +1,11 @@
+// ============================================================================
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : ArpasingPlusPhonemizer.cs
+// Version      : 1.2
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by Cadlaxa / OpenUtau Contributors ]
+// File Location: OpenUtau.Plugin.Builtin/ArpasingPlusPhonemizer.cs
+// Description  : Arpasing+ syllable-based phonemizer guarded with FileSystemSafety cloud-placeholder fallback to in-memory YAML template.
+// ============================================================================
 #pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
 #pragma warning disable CS8632
@@ -6,12 +14,14 @@ using System.Collections.Generic;
 using System.ComponentModel.Design;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 using Classic;
 using OpenUtau.Api;
 using OpenUtau.Classic;
 using OpenUtau.Core.G2p;
 using OpenUtau.Core.Ustx;
+using OpenUtau.Core.Util;
 using Serilog;
 using YamlDotNet.Core.Tokens;
 
@@ -181,16 +191,10 @@ namespace OpenUtau.Plugin.Builtin {
 
         protected override IG2p LoadBaseDictionary() {
             var g2ps = new List<IG2p>();
-            // LOAD DICTIONARY FROM FOLDER
-            string path = Path.Combine(PluginDir, YamlFileName);
-            if (!File.Exists(path)) {
-                Directory.CreateDirectory(PluginDir);
-                File.WriteAllBytes(path, YamlTemplate);
-            }
-            // LOAD DICTIONARY FROM SINGER FOLDER
-            if (singer != null && singer.Found && singer.Loaded) {
+            // Load dictionary from singer folder if locally hydrated.
+            if (singer != null && singer.Found && singer.Loaded && !string.IsNullOrEmpty(singer.Location)) {
                 string file = Path.Combine(singer.Location, YamlFileName);
-                if (File.Exists(file)) {
+                if (FileSystemSafety.IsReadableLocalFile(file)) {
                     try {
                         g2ps.Add(G2pDictionary.NewBuilder().Load(File.ReadAllText(file)).Build());
                     } catch (Exception e) {
@@ -198,7 +202,26 @@ namespace OpenUtau.Plugin.Builtin {
                     }
                 }
             }
-            g2ps.Add(G2pDictionary.NewBuilder().Load(File.ReadAllText(path)).Build());
+            // Load dictionary from plugin folder if locally hydrated, otherwise fall back to embedded YamlTemplate.
+            bool loadedPluginYaml = false;
+            if (!string.IsNullOrEmpty(PluginDir)) {
+                string path = Path.Combine(PluginDir, YamlFileName);
+                if (!File.Exists(path) && !FileSystemSafety.IsCloudPlaceholder(PluginDir)) {
+                    try {
+                        Directory.CreateDirectory(PluginDir);
+                        File.WriteAllBytes(path, YamlTemplate);
+                    } catch (Exception ex) {
+                        Log.Debug(ex, "[ArpasingPlusPhonemizer] Could not materialize {YamlFileName}; using in-memory template.", YamlFileName);
+                    }
+                }
+                if (FileSystemSafety.IsReadableLocalFile(path)) {
+                    g2ps.Add(G2pDictionary.NewBuilder().Load(File.ReadAllText(path)).Build());
+                    loadedPluginYaml = true;
+                }
+            }
+            if (!loadedPluginYaml) {
+                g2ps.Add(G2pDictionary.NewBuilder().Load(Encoding.UTF8.GetString(YamlTemplate)).Build());
+            }
             g2ps.Add(new ArpabetPlusG2p());
             return new G2pFallbacks(g2ps.ToArray());
         }

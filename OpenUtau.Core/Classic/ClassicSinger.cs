@@ -1,10 +1,12 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 9 พฤศจิกายน พ.ศ. 2569 / 9 November 2026
-// 2. ชื่อไฟล์โค้ด: ClassicSinger.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 1.2
-// 4. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Core/Classic/ClassicSinger.cs
-// 5. หน้าที่: คลาสแสดงผลและจัดการข้อมูลนักร้อง UTAU คลาสสิก พร้อมระบบตรวจสอบความปลอดภัยของ Portrait/Sample
-// 6. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine | Original by OpenUtau Authors
+// 1. Date         : 29/11/2569 (29/11/2026 A.D.)
+// 2. File Name    : ClassicSinger.cs
+// 3. Version      : 1.4
+// 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau.Core\Classic\ClassicSinger.cs
+// 6. Changes      :
+//    - v1.2 (09/11/2026): Classic UTAU singer class with Portrait/Sample safety validation.
+//    - v1.4 (29/11/2026): Supported character.yaml color subbanks with omitted/empty tone_ranges in TryGetMappedOto.
 // ============================================================================
 
 using System;
@@ -203,7 +205,7 @@ namespace OpenUtau.Classic {
 
         public override bool TryGetMappedOto(string phoneme, int tone, string color, out UOto oto) {
             oto = default;
-            var subbank = subbanks.Find(subbank => subbank.Color == color && subbank.toneSet.Contains(tone));
+            var subbank = subbanks.Find(subbank => subbank.Color == color && (subbank.toneSet.Count == 0 || subbank.toneSet.Contains(tone)));
             if (subbank != null && otoMap.TryGetValue($"{subbank.Prefix}{phoneme}{subbank.Suffix}", out oto)) {
                 return true;
             }

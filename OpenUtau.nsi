@@ -1,14 +1,23 @@
 ; ============================================================================
-; Date         : 10/11/2026 (B.E. 2569 / A.D. 2026)
+; Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
 ; File Name    : OpenUtau.nsi
-; Version      : 1.6
-; Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by UTAU THAILAND, stakira, Ferina and Printmov ]
+; Version      : 1.8
+; Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by UTAU THAILAND, stakira, Ferina and Printmov ]
 ; File Location: OpenUtau.nsi
-; Description  : Professional NSIS installer configuration with pre-installation Windows Registry
-;                version checks (Major >= 8) for VC++ Redistributable and .NET Runtime before installing.
+; Description  : Professional NSIS installer configuration aligned to v3.7.0 with Registry checks, MUI_ICON, and clean Uninstaller shortcuts.
 ; ============================================================================
 
 ManifestDPIAware true
+
+!ifndef PRODUCT_VERSION
+  !define PRODUCT_VERSION "3.7.0"
+!endif
+!ifndef ARCH
+  !define ARCH "x64"
+!endif
+!ifndef PUBLISH_DIR
+  !define PUBLISH_DIR "Publish"
+!endif
 
 ; --- ข้อมูลพื้นฐานของโปรแกรม ---
 !define PRODUCT_NAME "Thai OpenUtau"
@@ -65,7 +74,7 @@ LangString UI_FINISH_MSG ${LANG_ENGLISH} "Installation of $(^Name) is complete."
 
 ; --- เริ่มการทำงานของสคริปต์ ---
 Name "${PRODUCT_NAME} ${PRODUCT_VERSION}"
-OutFile "Thai-OpenUtau-win-${ARCH}-v1.2.exe"
+OutFile "Thai-OpenUtau-win-${ARCH}-v${PRODUCT_VERSION}.exe"
 InstallDir "$PROGRAMFILES64\OpenUtau"
 ShowInstDetails show
 ShowUnInstDetails show
@@ -78,7 +87,7 @@ Section "ส่วนหลัก (MainSection)" SEC01
   SetOutPath "$INSTDIR"
   SetOverwrite ifnewer
   ; ทำการคัดลอกไฟล์จากโฟลเดอร์ Build
-  File /r "bin\win-${ARCH}\*"
+  File /r "${PUBLISH_DIR}\*"
 SectionEnd
 
 Section "ทางลัด (Shortcuts)"
@@ -180,8 +189,8 @@ Section Uninstall
   Delete "$INSTDIR\*.*"
   RMDir /r "$INSTDIR"
 
-  Delete "$SMPROGRAMS\OpenUtau.lnk"
-  Delete "$DESKTOP\OpenUtau.lnk"
+  Delete "$SMPROGRAMS\Thai OpenUtau.lnk"
+  Delete "$DESKTOP\Thai OpenUtau.lnk"
 
   DeleteRegKey HKCR ".ustx"
   DeleteRegKey HKCR "OpenUtauFile"

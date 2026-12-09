@@ -1,24 +1,26 @@
 @echo off
 rem ======================================================================
-rem Date         : 27/10/2026 (B.E. 2569 / A.D. 2026)
+rem Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
 rem File Name    : Compile_Full_Program.bat
-rem Version      : 3.5.0 (Full Standalone Release Builder)
+rem Version      : 3.9 (Full Standalone Release Builder)
 rem Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by DELTA SYNTH ]
 rem File Location: Root Directory of the Project (D:\Program Developing\Thai_OpenUtau\)
 rem Description  : Professional full-stack compilation and publishing pipeline for Thai OpenUtau.
 rem                Builds OpenUtau in Release mode and produces a fully consolidated,
 rem                ready-to-run application in the "Publish" folder.
 rem                v3.5.0: env switches SKIP_BUMP=1 and NO_PROMPT=1 added for Release_Cycle.bat.
+rem                v3.7.0: Cleans stale runtime binaries/configs in Publish before publishing and
+rem                verifies self-contained hostfxr/includedFrameworks integrity after publish.
 rem ======================================================================
 
 setlocal enabledelayedexpansion
-title DELTA SYNTH - Thai OpenUtau Full Program Compiler v3.3.0
+title DELTA SYNTH - Thai OpenUtau Full Program Compiler v3.7.0
 color 0B
 chcp 65001 >nul
 set "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1"
 
 echo ======================================================================
-echo       DELTA SYNTH - Thai OpenUtau Full Program Compiler v3.1.0
+echo       DELTA SYNTH - Thai OpenUtau Full Program Compiler v3.7.0
 echo       Compiles the entire solution into a ready-to-run package
 echo       Target Workspace: D:\Program Developing\Thai_OpenUtau\
 echo ======================================================================
@@ -91,18 +93,43 @@ echo.
 
 if not exist "%OUTPUT_DIR%" mkdir "%OUTPUT_DIR%" >nul 2>&1
 
+rem Clean stale root runtime binaries and configs before self-contained publish
+del /f /q "%OUTPUT_DIR%\*.dll" "%OUTPUT_DIR%\*.exe" "%OUTPUT_DIR%\*.json" "%OUTPUT_DIR%\*.pdb" >nul 2>&1
+if exist "%OUTPUT_DIR%\runtimes" rmdir /s /q "%OUTPUT_DIR%\runtimes" >nul 2>&1
+
 rem Execute publish with runtime identifier for Windows x64
-dotnet publish "%TARGET_CSPROJ%" -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -p:RollForward=LatestMajor -o "%OUTPUT_DIR%"
+dotnet publish "%TARGET_CSPROJ%" -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=true -o "%OUTPUT_DIR%"
 
 if !errorlevel! neq 0 (
     echo [*] Retrying publish with default target platform...
-    dotnet publish "%TARGET_CSPROJ%" -c Release -r win-x64 --self-contained true -p:RollForward=LatestMajor -o "%OUTPUT_DIR%"
+    dotnet publish "%TARGET_CSPROJ%" -c Release -r win-x64 --self-contained true -o "%OUTPUT_DIR%"
 )
 
 if !errorlevel! neq 0 (
     color 0C
     echo.
     echo [ERROR] Compilation failed with errors. Please review the build log above.
+    pause
+    exit /b 1
+)
+
+rem Verify self-contained runtime consistency (hostfxr.dll + includedFrameworks)
+if not exist "%OUTPUT_DIR%\OpenUtau.dll" (
+    color 0C
+    echo [ERROR] Self-contained verification failed: missing OpenUtau.dll in Publish.
+    pause
+    exit /b 1
+)
+if not exist "%OUTPUT_DIR%\hostfxr.dll" (
+    color 0C
+    echo [ERROR] Self-contained verification failed: missing hostfxr.dll in Publish.
+    pause
+    exit /b 1
+)
+findstr /c:"includedFrameworks" "%OUTPUT_DIR%\OpenUtau.runtimeconfig.json" >nul 2>&1
+if !errorlevel! neq 0 (
+    color 0C
+    echo [ERROR] Self-contained verification failed: OpenUtau.runtimeconfig.json lacks includedFrameworks.
     pause
     exit /b 1
 )

@@ -1,26 +1,39 @@
-# crowdin.yml
-"project_id": "YOUR_CROWDIN_PROJECT_ID"
-"api_token_env": "CROWDIN_PERSONAL_TOKEN" # ดึง Token จาก GitHub Secrets
-"base_path": "."
-"base_url": "https://api.crowdin.com"
+name: Crowdin Localization Sync
 
-"preserve_hierarchy": true
+on:
+  workflow_dispatch:
 
-"files": [
-  {
-    # 1. ระบุตำแหน่งไฟล์ภาษาต้นฉบับ (ภาษาอังกฤษ)
-    "source": "/OpenUtau/Strings/Strings.en-US.axaml",
-    
-    # 2. ระบุรูปแบบชื่อไฟล์เมื่อนักแปล (หรือคุณ) แปลภาษาไทยเสร็จแล้วให้โปรแกรมดึงกลับมา
-    # %two_letters_code% จะเปลี่ยนเป็น th อัตโนมัติ (เช่น Strings.th-TH.axaml)
-    "translation": "/OpenUtau/Strings/Strings.%osx_locale%.axaml",
-    
-    # 3. กำหนดให้ Crowdin รู้ว่าไฟล์ต้นฉบับคือภาษาอังกฤษ
-    "languages_mapping": {
-      "osx_locale": {
-        "th": "th-TH",
-        "en": "en-US"
-      }
-    }
-  }
-]
+jobs:
+  sync-localization:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Crowdin secrets
+        id: check_secrets
+        shell: bash
+        env:
+          CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}
+        run: |
+          if [ -n "$CROWDIN_PROJECT_ID" ] && [ -n "$CROWDIN_PERSONAL_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Skipping Crowdin sync: CROWDIN_PROJECT_ID or CROWDIN_PERSONAL_TOKEN secret is not configured."
+          fi
+
+      - name: Synchronize Crowdin translations
+        if: steps.check_secrets.outputs.configured == 'true'
+        uses: crowdin/github-action@v2
+        with:
+          config: 'crowdin.yml'
+          upload_sources: true
+          upload_translations: false
+          download_translations: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CROWDIN_PROJECT_ID: ${{ secrets.CROWDIN_PROJECT_ID }}
+          CROWDIN_PERSONAL_TOKEN: ${{ secrets.CROWDIN_PERSONAL_TOKEN }}

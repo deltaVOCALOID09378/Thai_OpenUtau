@@ -1,3 +1,12 @@
+// ============================================================================
+// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : CustomTheme.axaml.cs
+// Version      : 1.2
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau/Colors/CustomTheme.axaml.cs
+// Description  : Custom YAML theme loader guarded with FileSystemSafety to prevent dehydrated cloud-placeholder freezes on startup.
+// ============================================================================
+
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -30,7 +39,9 @@ public class CustomTheme {
     }
 
     public static void Load(string themeName) {
-        if (!string.IsNullOrEmpty(themeName) && Themes.TryGetValue(themeName, out var themePath) && File.Exists(themePath)) {
+        if (!string.IsNullOrEmpty(themeName)
+            && Themes.TryGetValue(themeName, out var themePath)
+            && FileSystemSafety.IsReadableLocalFile(themePath)) {
             Default = ThemeYaml.LoadFromFile(themePath);
             return;
         }
@@ -42,21 +53,29 @@ public class CustomTheme {
     public static void ListThemes() {
         foreach (var key in LocalThemes) Themes.Remove(key);
         LocalThemes.Clear();
-        Directory.CreateDirectory(PathManager.Inst.ThemesPath);
-        foreach (var item in Directory.EnumerateFiles(PathManager.Inst.ThemesPath, "*.yaml")) {
-            try {
-                string baseName = Yaml.DefaultDeserializer.Deserialize<ThemeYaml>(File.ReadAllText(item, Encoding.UTF8)).Name;
-                string resolvedName = baseName;
-                int dupIter = 1;
-                while (Themes.ContainsKey(resolvedName)) {
-                    resolvedName = $"{baseName} ({dupIter})";
-                    dupIter++;
+        try {
+            Directory.CreateDirectory(PathManager.Inst.ThemesPath);
+            foreach (var item in Directory.EnumerateFiles(PathManager.Inst.ThemesPath, "*.yaml", new EnumerationOptions { IgnoreInaccessible = true })) {
+                if (!FileSystemSafety.IsReadableLocalFile(item)) {
+                    Log.Warning("[CustomTheme] Skipped dehydrated cloud-placeholder theme file: {Path}. Suggested action: Pin the Themes folder locally in OneDrive.", item);
+                    continue;
                 }
-                Themes.Add(resolvedName, item);
-                LocalThemes.Add(resolvedName);
-            } catch (Exception exception) {
-                Log.Error(exception, "Failed to parse yaml in {Path}", item);
+                try {
+                    string baseName = Yaml.DefaultDeserializer.Deserialize<ThemeYaml>(File.ReadAllText(item, Encoding.UTF8)).Name;
+                    string resolvedName = baseName;
+                    int dupIter = 1;
+                    while (Themes.ContainsKey(resolvedName)) {
+                        resolvedName = $"{baseName} ({dupIter})";
+                        dupIter++;
+                    }
+                    Themes.Add(resolvedName, item);
+                    LocalThemes.Add(resolvedName);
+                } catch (Exception exception) {
+                    Log.Error(exception, "[CustomTheme] Action failed: Could not parse theme yaml {Path}. Suggested action: Check YAML syntax.", item);
+                }
             }
+        } catch (Exception ex) {
+            Log.Warning(ex, "[CustomTheme] Action failed: Could not enumerate Themes directory. Suggested action: Built-in themes remain active.");
         }
     }
 
