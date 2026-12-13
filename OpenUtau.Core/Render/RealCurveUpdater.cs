@@ -1,12 +1,3 @@
-// ============================================================================
-// Date         : 29/10/2026 (B.E. 2569 / A.D. 2026)
-// File Name    : RealCurveUpdater.cs
-// Version      : 1.0
-// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// File Location: OpenUtau.Core/Render/RealCurveUpdater.cs
-// Description  : High-performance real curve state management preventing excessive memory allocation.
-// ============================================================================
-
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -30,7 +21,8 @@ namespace OpenUtau.Core.Render {
             this.ys = ys;
         }
 
-        public bool IsValid => !string.IsNullOrEmpty(abbr) && endTick >= startTick && xs.Length == ys.Length && xs.Length > 0;
+        public bool IsValid => !string.IsNullOrEmpty(abbr) &&
+            endTick >= startTick && xs.Length == ys.Length && xs.Length > 0;
     }
 
     public static class RealCurveUpdater {
@@ -54,8 +46,6 @@ namespace OpenUtau.Core.Render {
             ulong phraseHash,
             IEnumerable<RenderRealCurveResult> results) {
             var updates = new List<RealCurveUpdate>();
-            
-            // [DELTA SYNTH] Memory optimization for rapid curve evaluations
             foreach (var result in results) {
                 if (string.IsNullOrEmpty(result.abbr) || result.ticks == null || result.values == null) {
                     continue;
@@ -64,26 +54,20 @@ namespace OpenUtau.Core.Render {
                 if (count == 0) {
                     continue;
                 }
-                
-                int[] ticks = new int[count];
-                int[] values = new int[count];
-                int startTick = int.MaxValue;
-                int endTick = int.MinValue;
-                
-                for (int i = 0; i < count; i++) {
-                    int tickVal = phrasePosition - partPosition + (int)result.ticks[i];
-                    ticks[i] = tickVal;
-                    values[i] = (int)(result.values[i] * 1000.0);
-                    
-                    if (tickVal < startTick) startTick = tickVal;
-                    if (tickVal > endTick) endTick = tickVal;
-                }
-                
+                var ticks = result.ticks
+                    .Take(count)
+                    .Select(tick => phrasePosition - partPosition + (int)tick)
+                    .ToArray();
+                var values = result.values
+                    .Take(count)
+                    .Select(value => (int)(value * 1000.0))
+                    .ToArray();
+                int startTick = ticks.Min();
+                int endTick = ticks.Max();
                 var xs = new List<int>(count + 1) { ticks[0] };
                 var ys = new List<int>(count + 1) { -1 };
                 xs.AddRange(ticks);
                 ys.AddRange(values);
-                
                 updates.Add(new RealCurveUpdate(
                     result.abbr,
                     phraseHash,
@@ -103,6 +87,75 @@ namespace OpenUtau.Core.Render {
             return Apply(project, part, updates, phraseHashes);
         }
 
+        // Removes realXs/realYs points outside the union of `ranges` (the tick spans the renderer
+        // actually produced this pass). Clears ghost real curves left behind when a phrase shrinks,
+        // moves, splits, or is deleted. realXs is kept sorted, so a single two-pointer walk decides
+        // each point; a new list is allocated only when a stale point is found (clean case is free).
+        public static bool TrimToCoverage(
+            UProject project, UVoicePart part, IReadOnlyList<(int start, int end)> ranges) {
+            if (!project.parts.Contains(part) || ranges.Count == 0) {
+                return false;
+            }
+            var merged = MergeRanges(ranges);
+            bool changed = false;
+            foreach (var curve in part.curves) {
+                if (TrimCurve(curve, merged)) {
+                    changed = true;
+                }
+            }
+            return changed;
+        }
+
+        static bool TrimCurve(UCurve curve, List<(int start, int end)> merged) {
+            var xs = curve.realXs;
+            var ys = curve.realYs;
+            if (xs.Count == 0) {
+                return false;
+            }
+            List<int>? newXs = null;
+            List<int>? newYs = null;
+            int ri = 0;
+            for (int i = 0; i < xs.Count; ++i) {
+                int x = xs[i];
+                while (ri < merged.Count && merged[ri].end < x) {
+                    ri++;
+                }
+                bool keep = ri < merged.Count && x >= merged[ri].start;
+                if (keep) {
+                    newXs?.Add(x);
+                    newYs?.Add(ys[i]);
+                } else if (newXs == null) {
+                    newXs = new List<int>(xs.Count);
+                    newYs = new List<int>(ys.Count);
+                    for (int j = 0; j < i; ++j) {
+                        newXs.Add(xs[j]);
+                        newYs.Add(ys[j]);
+                    }
+                }
+            }
+            if (newXs == null) {
+                return false;
+            }
+            curve.realXs = newXs;
+            curve.realYs = newYs!;
+            return true;
+        }
+
+        internal static List<(int start, int end)> MergeRanges(IReadOnlyList<(int start, int end)> ranges) {
+            var sorted = ranges.ToList();
+            sorted.Sort((a, b) => a.start.CompareTo(b.start));
+            var merged = new List<(int start, int end)> { sorted[0] };
+            for (int i = 1; i < sorted.Count; ++i) {
+                var last = merged[merged.Count - 1];
+                if (sorted[i].start <= last.end) {
+                    merged[merged.Count - 1] = (last.start, Math.Max(last.end, sorted[i].end));
+                } else {
+                    merged.Add(sorted[i]);
+                }
+            }
+            return merged;
+        }
+
         internal static bool Apply(
             UProject project,
             UVoicePart part,
@@ -119,7 +172,7 @@ namespace OpenUtau.Core.Render {
         }
 
         private static bool ApplyUpdate(UProject project, UVoicePart part, RealCurveUpdate update) {
-            var curve = part.curves.FirstOrDefault(c => c.abbr == update.abbr);
+            var curve = part.curves.FirstOrDefault(curve => curve.abbr == update.abbr);
             if (curve == null) {
                 var track = project.tracks[part.trackNo];
                 if (!track.TryGetExpDescriptor(project, update.abbr, out var descriptor)) {

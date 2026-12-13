@@ -24,28 +24,29 @@ namespace OpenUtau.Core.Enunu {
         public override string Id => voicebank.Id;
         public override string Name => voicebank.Name;
         public override Dictionary<string, string> LocalizedNames => voicebank.LocalizedNames;
+        public override IList<string> SearchTerms => voicebank.SearchTerms;
         public override USingerType SingerType => voicebank.SingerType;
         public override string BasePath => voicebank.BasePath;
-        public override string Author => voicebank.Author;
-        public override string Voice => voicebank.Voice;
-        public override string Location => Path.GetDirectoryName(voicebank.File);
-        public override string Web => voicebank.Web;
-        public override string Version => voicebank.Version;
-        public override string OtherInfo => voicebank.OtherInfo;
+        public override string? Author => voicebank.Author;
+        public override string? Voice => voicebank.Voice;
+        public override string Location => Path.GetDirectoryName(voicebank.File) ?? string.Empty;
+        public override string? Web => voicebank.Web;
+        public override string? Version => voicebank.Version;
+        public override string? OtherInfo => voicebank.OtherInfo;
         public override IList<string> Errors => errors;
-        public override string Avatar => DeltaSingerProfileResolver.ResolveAvatar(Name, Location, voicebank.Image == null ? null : Path.Combine(Location, voicebank.Image)) ?? (voicebank.Image == null ? null : Path.Combine(Location, voicebank.Image));
-        public override byte[] AvatarData => avatarData;
-        public override string Portrait => DeltaSingerProfileResolver.ResolvePortrait(Name, Location, voicebank.Portrait == null ? null : Path.Combine(Location, voicebank.Portrait)) ?? (voicebank.Portrait == null ? null : Path.Combine(Location, voicebank.Portrait));
+        public override string? Avatar => DeltaSingerProfileResolver.ResolveAvatar(Name, Location, voicebank.Image == null ? null : Path.Combine(Location, voicebank.Image)) ?? (voicebank.Image == null ? null : Path.Combine(Location, voicebank.Image));
+        public override byte[]? AvatarData => avatarData;
+        public override string? Portrait => DeltaSingerProfileResolver.ResolvePortrait(Name, Location, voicebank.Portrait == null ? null : Path.Combine(Location, voicebank.Portrait)) ?? (voicebank.Portrait == null ? null : Path.Combine(Location, voicebank.Portrait));
         public override float PortraitOpacity => voicebank.PortraitOpacity;
         public override int PortraitHeight => voicebank.PortraitHeight;
-        public override string Sample => voicebank.Sample == null ? null : Path.Combine(Location, voicebank.Sample);
-        public override string DefaultPhonemizer => voicebank.DefaultPhonemizer;
+        public override string? Sample => voicebank.Sample == null ? null : Path.Combine(Location, voicebank.Sample);
+        public override string? DefaultPhonemizer => voicebank.DefaultPhonemizer;
         public override Encoding TextFileEncoding => voicebank.TextFileEncoding;
         public override IList<USubbank> Subbanks => subbanks;
         public override IList<UOto> Otos => otos;
 
         Voicebank voicebank;
-        EnunuConfig enuconfig;
+        EnunuConfig? enuconfig;
         List<string> errors = new List<string>();
         List<USubbank> subbanks = new List<USubbank>();
         List<UOto> otos = new List<UOto>();
@@ -54,8 +55,10 @@ namespace OpenUtau.Core.Enunu {
         HashSet<string> phonemes = new HashSet<string>();
         HashSet<string> timbres = new HashSet<string>();
         Dictionary<string, string[]> table = new Dictionary<string, string[]>();
+        /// <summary>Phonemes on the right side of the table.</summary>
+        HashSet<string> tablePhonemes = new HashSet<string>();
 
-        public byte[] avatarData;
+        public byte[]? avatarData;
         public ulong voicebankNameHash;
 
         public EnunuSinger(Voicebank voicebank) {
@@ -89,6 +92,7 @@ namespace OpenUtau.Core.Enunu {
             phonemes.Clear();
             timbres.Clear();
             table.Clear();
+            tablePhonemes.Clear();
             otos.Clear();
             try {
                 var hedPath = Path.Join(Location, enuconfig.questionPath);
@@ -154,9 +158,7 @@ namespace OpenUtau.Core.Enunu {
                     }
                     var parts = line.Trim().Split();
                     table[parts[0]] = parts.Skip(1).ToArray();
-                    foreach (var phoneme in table[parts[0]]) {
-                        //phonemes.Add(phoneme);
-                    }
+                    tablePhonemes.UnionWith(table[parts[0]]);
                 }
             } catch (Exception e) {
                 Log.Error(e, $"Failed to load table for {Name}");
@@ -180,33 +182,50 @@ namespace OpenUtau.Core.Enunu {
             }
         }
 
+        /// <summary>
+        /// Whether the server can turn the lyric into phonemes: every space-separated part is a table key
+        /// (kana, R) or a phoneme in the table. The server passes other parts on as phoneme names the model does not know.
+        /// True when the table could not be loaded, since then nothing can be checked.
+        /// </summary>
+        internal bool IsKnownLyric(string lyric) => IsKnownLyric(lyric, table, tablePhonemes);
+
+        internal static bool IsKnownLyric(string lyric, IReadOnlyDictionary<string, string[]> table, IReadOnlySet<string> tablePhonemes) {
+            if (table.Count == 0) {
+                return true;
+            }
+            // Split as utaupy does when it converts the UST (ustnote2htsnote).
+            var parts = lyric.Replace("っ", " っ ").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            return parts.Length > 0 && parts.All(p => table.ContainsKey(p) || tablePhonemes.Contains(p));
+        }
+
         public override bool TryGetOto(string phoneme, out UOto oto) {
             var parts = phoneme.Split();
             if (parts.All(p => phonemes.Contains(p))) {
                 oto = UOto.OfDummy(phoneme);
                 return true;
             }
-            oto = null;
+            oto = null!;
             return false;
         }
 
-        public override IEnumerable<UOto> GetSuggestions(string text) {
-            if (text != null) {
-                text = text.ToLowerInvariant().Replace(" ", "");
-            }
-            bool all = string.IsNullOrEmpty(text);
+        public override Dictionary<string, UOto> GetSuggestions(string? text, bool isAlias) {
+            string query = text?.ToLowerInvariant().Replace(" ", "") ?? string.Empty;
+            bool all = string.IsNullOrEmpty(query);
             return table.Keys
-                .Where(key => all || key.Contains(text))
-                .Select(key => UOto.OfDummy(key));
+                .Where(key => all || key.Contains(query))
+                .ToDictionary(
+                    key => key,
+                    key => UOto.OfDummy(key)
+                );
         }
 
-        public override byte[] LoadPortrait() {
+        public override byte[]? LoadPortrait() {
             return string.IsNullOrEmpty(Portrait) || !File.Exists(Portrait)
                 ? null
                 : File.ReadAllBytes(Portrait);
         }
 
-        public override byte[] LoadSample() {
+        public override byte[]? LoadSample() {
             return string.IsNullOrEmpty(Sample) || !File.Exists(Sample)
                 ? null
                 : File.ReadAllBytes(Sample);
@@ -216,7 +235,7 @@ namespace OpenUtau.Core.Enunu {
             using (var stream = new MemoryStream()) {
                 using (var writer = new BinaryWriter(stream)) {
                     writer.Write(Name);
-                    writer.Write(enuconfig.enunu_type);
+                    writer.Write(enuconfig?.enunu_type ?? string.Empty);
                     return XXH64.DigestOf(stream.ToArray());
                 }
             }

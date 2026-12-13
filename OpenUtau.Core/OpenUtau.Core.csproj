@@ -1,29 +1,38 @@
-﻿<!-- 
+<!--
 ============================================================================
-Date         : 29/10/2026 (B.E. 2569 / A.D. 2026)
+Date         : 12/12/2026 (B.E. 2569 / A.D. 2026)
 File Name    : OpenUtau.Core.csproj
-Version      : 1.2
+Version      : 1.4
 Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-Description  : Project build configuration. Added XML standard header.
+File Location: OpenUtau.Core/OpenUtau.Core.csproj
+Description  : Core engine project configuration upgraded to .NET 10.0 with upstream packages (Hifisampler, Jint, JsonSchema.Net, NetMQ, SDL3-CS) and Thai_OpenUtau custom dependencies.
 ============================================================================
 -->
 <Project Sdk="Microsoft.NET.Sdk">
+
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <RollForward>LatestMajor</RollForward>
     <SatelliteResourceLanguages>none</SatelliteResourceLanguages>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <DebugType>embedded</DebugType>
-    <Nullable>disable</Nullable>
+    <Nullable>enable</Nullable>
     <LangVersion>12</LangVersion>
-    <NoWarn>$(NoWarn);CS8600;CS8601;CS8602;CS8603;CS8604;CS8612;CS8618;CS8619;CS8625;CS8629;CS8714;CS8767;CS8769;CS0108;CS0649;CS0414;CS0618;CS0612;CS0162;CS0219;CS8632</NoWarn>
+  </PropertyGroup>
+  <PropertyGroup>
+    <OnnxRuntimeProvider Condition="'$(OnnxRuntimeProvider)' == ''">DirectML</OnnxRuntimeProvider>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(OnnxRuntimeProvider)' == 'CUDA'">
+    <DefineConstants>$(DefineConstants);ONNXRUNTIME_CUDA</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="BunLabs.NAudio.Flac" Version="2.0.1" />
     <PackageReference Include="Concentus.OggFile" Version="1.0.6" />
     <PackageReference Include="csharp-kana" Version="1.0.2" />
     <PackageReference Include="csharp-pinyin" Version="1.0.0" />
+    <PackageReference Include="FftFlat" Version="1.0.1" />
     <PackageReference Include="Ignore" Version="0.1.50" />
+    <PackageReference Include="Jint" Version="4.17.0" />
     <PackageReference Include="K4os.Hash.xxHash" Version="1.0.8" />
     <PackageReference Include="Melanchall.DryWetMidi.Nativeless" Version="7.2.0" />
     <PackageReference Include="NAudio.Core" Version="2.2.1" />
@@ -44,25 +53,30 @@ Description  : Project build configuration. Added XML standard header.
     <PackageReference Include="System.ComponentModel.Annotations" Version="5.0.0" />
     <PackageReference Include="System.Drawing.Common" Version="10.0.3" />
     <PackageReference Include="System.IO.Packaging" Version="9.0.2" />
-    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.13" />
-    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
-    <PackageReference Include="System.Text.Json" Version="9.0.2" />
+    <PackageReference Include="System.Resources.Extensions" Version="10.0.0" />
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="11.0.0" />
     <PackageReference Include="TextCopy" Version="6.2.1" />
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.94.2" />
     <PackageReference Include="UTF.Unknown" Version="2.5.1" />
     <PackageReference Include="WanaKana-net" Version="1.0.0" />
     <PackageReference Include="YamlDotNet" Version="15.1.2" />
+    <!-- Pinned: 8.0.0 is the last MIT release; later versions use a different license.
+         Compile assets stay private: its root "Json" namespace would hide OpenUtau.Core.Json in referencing projects. -->
+    <PackageReference Include="JsonSchema.Net" Version="8.0.0" PrivateAssets="compile;contentfiles;analyzers;build" />
     <PackageReference Include="NetMQ" Version="4.0.1.13" />
-    <PackageReference Include="System.Resources.Extensions" Version="8.0.0" />
-    <PackageReference Include="System.Text.RegularExpressions" Version="4.3.1" />
   </ItemGroup>
   <ItemGroup Condition="'$([System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform($([System.Runtime.InteropServices.OSPlatform]::Windows)))' == 'true'">
     <PackageReference Include="NAudio" Version="2.2.1" />
-    <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" Version="1.23.0" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.DirectML" Version="1.23.0" Condition="'$(OnnxRuntimeProvider)' != 'CUDA'" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Gpu.Windows" Version="1.24.4" Condition="'$(OnnxRuntimeProvider)' == 'CUDA'" />
   </ItemGroup>
-  <ItemGroup Condition="'$([System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform($([System.Runtime.InteropServices.OSPlatform]::Windows)))' == 'false'">
-    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.23.2" />
-    <PackageReference Include="System.Net.Http" Version="4.3.4" />
+  <ItemGroup Condition="'$([System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform($([System.Runtime.InteropServices.OSPlatform]::Linux)))' == 'true'">
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Gpu.Linux" Version="1.24.4" Condition="'$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'X64'" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.24.4" Condition="'$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'" />
+  </ItemGroup>
+  <ItemGroup Condition="'$([System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform($([System.Runtime.InteropServices.OSPlatform]::OSX)))' == 'true'">
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.31.0" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.EP.WebGpu" Version="0.4.0" />
   </ItemGroup>
   <ItemGroup>
     <Compile Update="Analysis\Crepe\Resources.Designer.cs">
@@ -104,8 +118,9 @@ Description  : Project build configuration. Added XML standard header.
       <LastGenOutput>VogenRes.Designer.cs</LastGenOutput>
     </EmbeddedResource>
     <EmbeddedResource Include="DiffSinger\Data\**" />
+    <EmbeddedResource Include="Js\Template\*" LogicalName="Js.Template.%(Filename)%(Extension)" />
   </ItemGroup>
   <PropertyGroup Condition="'$([System.Runtime.InteropServices.RuntimeInformation]::IsOSPlatform($([System.Runtime.InteropServices.OSPlatform]::Windows)))' == 'true'">
-    <DefineConstants>WINDOWS</DefineConstants>
+    <DefineConstants>$(DefineConstants);WINDOWS</DefineConstants>
   </PropertyGroup>
 </Project>

@@ -13,7 +13,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Reactive.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using OpenUtau.App;
@@ -23,16 +22,16 @@ using OpenUtau.Core;
 using OpenUtau.Core.Util;
 using OpenUtau.Colors;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.Primitives;
+using ReactiveUI.SourceGenerators;
 using OpenUtau.Core.Render;
 using Serilog;
 using Avalonia.Input;
 using System.Collections.ObjectModel;
-using System.Reactive;
 using OpenUtau.Core.Editing;
 
 namespace OpenUtau.App.ViewModels {
-    public class LyricsHelperOption {
+    public partial class LyricsHelperOption {
         public readonly Type klass;
         public LyricsHelperOption(Type klass) {
             this.klass = klass;
@@ -41,14 +40,14 @@ namespace OpenUtau.App.ViewModels {
             return klass.Name;
         }
     }
-    public class ShortcutsRefreshEvent { }
-    public class ShortcutItemViewModel : ViewModelBase {
+    public partial class ShortcutsRefreshEvent { }
+    public partial class ShortcutItemViewModel : ViewModelBase {
         public string ActionName { get; set; } = string.Empty;
         public string ActionId { get; set; } = string.Empty;
         
-        [Reactive] public Key Key { get; set; }
-        [Reactive] public KeyModifiers Modifiers { get; set; }
-        [Reactive] public bool IsListening { get; set; }
+        [Reactive] public partial Key Key { get; set; }
+        [Reactive] public partial KeyModifiers Modifiers { get; set; }
+        [Reactive] public partial bool IsListening { get; set; }
 
         public string DisplayString {
             get {
@@ -67,7 +66,7 @@ namespace OpenUtau.App.ViewModels {
             this.RaisePropertyChanged(nameof(DisplayString));
         }
     }
-    public class PreferencesViewModel : ViewModelBase {
+    public partial class PreferencesViewModel : ViewModelBase {
         // General
         private CultureInfo? language;
         private CultureInfo? sortingOrder;
@@ -82,7 +81,7 @@ namespace OpenUtau.App.ViewModels {
             get => sortingOrder;
             set => this.RaiseAndSetIfChanged(ref sortingOrder, value);
         }
-        [Reactive] public bool Beta { get; set; }
+        [Reactive] public partial bool Beta { get; set; }
 
         // Playback
         private List<AudioOutputDevice>? audioOutputDevices;
@@ -96,17 +95,21 @@ namespace OpenUtau.App.ViewModels {
             get => audioOutputDevice;
             set => this.RaiseAndSetIfChanged(ref audioOutputDevice, value);
         }
-        [Reactive] public bool UseSystemDefaultDevice { get; set; }
-        [Reactive] public int PreferPortAudio { get; set; }
-        [Reactive] public int LockStartTime { get; set; }
-        [Reactive] public int PlaybackAutoScroll { get; set; }
-        [Reactive] public double PlayPosMarkerMargin { get; set; }
-        [Reactive] public bool UseModernPlayhead { get; set; }
-        [Reactive] public bool PlaybackPitchFollowEnabled { get; set; }
-        [Reactive] public int PlaybackPitchFollowSemitoneThreshold { get; set; }
-        [Reactive] public double PlaybackPitchFollowVerticalPosition { get; set; }
-        [Reactive] public double PlaybackPitchFollowFrameSmoothing { get; set; }
-        [Reactive] public bool PlaybackPitchFollowShowPath { get; set; }
+        [Reactive] public partial bool UseSystemDefaultDevice { get; set; }
+        [Reactive] public partial int PreferPortAudio { get; set; }
+        [Reactive] public partial uint AudioBackEnd { get; set; }
+        [Reactive] public partial int MetronomeVolume { get; set; }
+        [Reactive] public partial int MetronomeHighFrequency { get; set; }
+        [Reactive] public partial int MetronomeLowFrequency { get; set; }
+        [Reactive] public partial int LockStartTime { get; set; }
+        [Reactive] public partial int PlaybackAutoScroll { get; set; }
+        [Reactive] public partial double PlayPosMarkerMargin { get; set; }
+        [Reactive] public partial bool UseModernPlayhead { get; set; }
+        [Reactive] public partial bool PlaybackPitchFollowEnabled { get; set; }
+        [Reactive] public partial int PlaybackPitchFollowSemitoneThreshold { get; set; }
+        [Reactive] public partial double PlaybackPitchFollowVerticalPosition { get; set; }
+        [Reactive] public partial double PlaybackPitchFollowFrameSmoothing { get; set; }
+        [Reactive] public partial bool PlaybackPitchFollowShowPath { get; set; }
 
         // Paths
         // DELTA SYNTH: User data path selection & relocation
@@ -114,50 +117,65 @@ namespace OpenUtau.App.ViewModels {
         public bool IsCustomUserDataPath => PathManager.Inst.IsCustomDataPath;
         public string SingerPath => PathManager.Inst.SingersPath;
         public string AdditionalSingersPath => !string.IsNullOrWhiteSpace(PathManager.Inst.AdditionalSingersPath) ? PathManager.Inst.AdditionalSingersPath : "(None)";
-        [Reactive] public bool InstallToAdditionalSingersPath { get; set; }
-        [Reactive] public bool LoadDeepFolders { get; set; }
+        [Reactive] public partial bool InstallToAdditionalSingersPath { get; set; }
+        [Reactive] public partial bool LoadDeepFolders { get; set; }
 
         // Editing
         public List<LyricsHelperOption> LyricsHelpers { get; } =
             ActiveLyricsHelper.Inst.Available
                 .Select(klass => new LyricsHelperOption(klass))
                 .ToList();
-        [Reactive] public LyricsHelperOption? LyricsHelper { get; set; }
-        [Reactive] public bool LyricsHelperBrackets { get; set; }
-        [Reactive] public bool PenPlusDefault { get; set; }
+        [Reactive] public partial LyricsHelperOption? LyricsHelper { get; set; }
+        [Reactive] public partial bool LyricsHelperBrackets { get; set; }
+        [Reactive] public partial bool PenPlusDefault { get; set; }
+        [Reactive] public partial bool RenderStatusInTrackBar { get; set; }
 
         // Render
-        [Reactive] public bool PreRender { get; set; }
-        [Reactive] public int NumRenderThreads { get; set; }
+        [Reactive] public partial bool PreRender { get; set; }
+        [Reactive] public partial int NumRenderThreads { get; set; }
         public int LogicalCoreCount {
             get => Environment.ProcessorCount;
         }
-        [Reactive] public bool HighThreads { get; set; }
+        [Reactive] public partial bool HighThreads { get; set; }
         public int SafeMaxThreadCount {
             get => Math.Min(8, LogicalCoreCount / 2);
         }
-        [Reactive] public bool SkipRenderingMutedTracks { get; set; }
-        [Reactive] public bool ClearCacheOnQuit { get; set; }
+        [Reactive] public partial bool SkipRenderingMutedTracks { get; set; }
+        [Reactive] public partial bool ClearCacheOnQuit { get; set; }
         public List<string> OnnxRunnerOptions { get; set; }
-        [Reactive] public string OnnxRunner { get; set; }
+        [Reactive] public partial string OnnxRunner { get; set; }
         public List<GpuInfo> OnnxGpuOptions { get; set; }
-        [Reactive] public GpuInfo OnnxGpu { get; set; }
-        [Reactive] public bool ShowOnnxGpu { get; set; }
+        [Reactive] public partial GpuInfo OnnxGpu { get; set; }
+        [Reactive] public partial bool ShowOnnxGpu { get; set; }
+        public List<string> MergePhrasesSecs { get; } = new List<string> { "Auto", "2.5", "5", "7.5", "10" };
+        [Reactive] public partial int MergePhrasesSecIndex { get; set; }
+        public List<string> GameBackendOptions { get; } = new() { "ONNX", "GGML" };
+        [Reactive] public partial string GameBackend { get; set; } = "ONNX";
 
         // Appearance
-        [Reactive] public string ThemeName { get; set; }
-        [Reactive] public int DegreeStyle { get; set; }
-        [Reactive] public bool UseTrackColor { get; set; }
-        [Reactive] public bool TintPianoRollBackgroundWithTrackColor { get; set; }
-        [Reactive] public TrackColor DefaultTrackColor { get; set; }
-        [Reactive] public bool ShowPortrait { get; set; }
-        [Reactive] public bool ShowIcon { get; set; }
-        [Reactive] public bool ShowGhostNotes { get; set; }
-        [Reactive] public bool ShowNoteBorder { get; set; }
-        [Reactive] public bool SolidTickGridLines { get; set; }
-        [Reactive] public bool SolidExpPanelGridLines { get; set; }
-        [Reactive] public double NoteCornerRadius { get; set; }
-        [Reactive] public bool ThemeEditable { get; set; }
+        [Reactive] public partial string ThemeName { get; set; }
+        [Reactive] public partial double UiScale { get; set; }
+        [Reactive] public partial string UiFontPath { get; set; } = string.Empty;
+        [Reactive] public partial string UiFontFamily { get; set; } = string.Empty;
+        [Reactive] public partial bool UseUiFontForNotes { get; set; }
+        public List<string> UiFontFamilies { get; private set; } = new();
+        [Reactive] public partial bool NoteHoverGlow { get; set; }
+        [Reactive] public partial bool ReduceAnimations { get; set; }
+        [Reactive] public partial bool ShowPlaybackNoteHighlight { get; set; }
+        [Reactive] public partial bool ShowPlaybackNoteBounce { get; set; }
+        [Reactive] public partial int DegreeStyle { get; set; }
+        [Reactive] public partial bool UseTrackColor { get; set; }
+        [Reactive] public partial bool TintPianoRollBackgroundWithTrackColor { get; set; }
+        public IReadOnlyList<TrackColor> TrackColors => ThemeManager.TrackColors;
+        [Reactive] public partial TrackColor DefaultTrackColor { get; set; }
+        [Reactive] public partial bool ShowPortrait { get; set; }
+        [Reactive] public partial bool ShowIcon { get; set; }
+        [Reactive] public partial bool ShowGhostNotes { get; set; }
+        [Reactive] public partial bool ShowNoteBorder { get; set; }
+        [Reactive] public partial bool SolidTickGridLines { get; set; }
+        [Reactive] public partial bool SolidExpPanelGridLines { get; set; }
+        [Reactive] public partial double NoteCornerRadius { get; set; }
+        [Reactive] public partial bool ThemeEditable { get; set; }
         public List<string> ThemeItems => ThemeManager.GetAvailableThemes();
         public ObservableCollection<ThemePickerItemViewModel> BuiltInThemePickerItems { get; } = new();
         public ObservableCollection<ThemePickerItemViewModel> BuiltInCustomThemePickerItems { get; } = new();
@@ -166,8 +184,8 @@ namespace OpenUtau.App.ViewModels {
 
         // UTAU
         public List<string> DefaultRendererOptions { get; set; }
-        [Reactive] public string DefaultRenderer { get; set; }
-        [Reactive] public int OtoEditor { get; set; }
+        [Reactive] public partial string DefaultRenderer { get; set; }
+        [Reactive] public partial int OtoEditor { get; set; }
         public string VLabelerPath => Preferences.Default.VLabelerPath;
         public string SetParamPath => Preferences.Default.SetParamPath;
 
@@ -178,27 +196,27 @@ namespace OpenUtau.App.ViewModels {
         public List<int> DiffSingerStepsOptions { get; } = DiffSingerStepsChoices;
         public List<int> DiffSingerStepsVarianceOptions { get; } = DiffSingerStepsChoices;
         public List<int> DiffSingerStepsPitchOptions { get; } = DiffSingerStepsChoices;
-        [Reactive] public int DiffSingerSteps { get; set; }
-        [Reactive] public int DiffSingerStepsVariance { get; set; }
-        [Reactive] public int DiffSingerStepsPitch { get; set; }
-        [Reactive] public double DiffSingerDepth { get; set; }
-        [Reactive] public bool DiffSingerTensorCache { get; set; }
-        [Reactive] public bool DiffSingerVarianceLocalPitchPatch { get; set; }
-        [Reactive] public bool DiffSingerUnvoicedConsonantAcousticF0Interpolate { get; set; }
-        [Reactive] public bool DiffSingerShowAcousticF0PatchPreview { get; set; }
-        [Reactive] public bool DiffSingerLangCodeHide { get; set; }
-        [Reactive] public bool DiffSingerPhonemePanelMode { get; set; }
-        [Reactive] public bool DiffSingerLocalRetaking { get; set; }
-        [Reactive] public bool DiffSingerShowRenderPhraseBoundaries { get; set; }
+        [Reactive] public partial int DiffSingerSteps { get; set; }
+        [Reactive] public partial int DiffSingerStepsVariance { get; set; }
+        [Reactive] public partial int DiffSingerStepsPitch { get; set; }
+        [Reactive] public partial double DiffSingerDepth { get; set; }
+        [Reactive] public partial bool DiffSingerTensorCache { get; set; }
+        [Reactive] public partial bool DiffSingerVarianceLocalPitchPatch { get; set; }
+        [Reactive] public partial bool DiffSingerUnvoicedConsonantAcousticF0Interpolate { get; set; }
+        [Reactive] public partial bool DiffSingerShowAcousticF0PatchPreview { get; set; }
+        [Reactive] public partial bool DiffSingerLangCodeHide { get; set; }
+        [Reactive] public partial bool DiffSingerPhonemePanelMode { get; set; }
+        [Reactive] public partial bool DiffSingerLocalRetaking { get; set; }
+        [Reactive] public partial bool DiffSingerShowRenderPhraseBoundaries { get; set; }
 
         // Advanced
-        [Reactive] public bool RememberMid { get; set; }
-        [Reactive] public bool RememberUst { get; set; }
-        [Reactive] public bool RememberVsqx { get; set; }
+        [Reactive] public partial bool RememberMid { get; set; }
+        [Reactive] public partial bool RememberUst { get; set; }
+        [Reactive] public partial bool RememberVsqx { get; set; }
         public string WinePath => Preferences.Default.WinePath;
 
         // Shortcuts
-        [Reactive] public ShortcutItemViewModel? ActiveShortcut { get; set; }
+        [Reactive] public partial ShortcutItemViewModel? ActiveShortcut { get; set; }
         public void ListenForShortcut(ShortcutItemViewModel item) {
             // Cancel any existing listening item
             if (ActiveShortcut != null) {
@@ -294,8 +312,8 @@ namespace OpenUtau.App.ViewModels {
         }
         private List<ShortcutItemViewModel> allShortcuts = new List<ShortcutItemViewModel>();
         public ObservableCollection<ShortcutItemViewModel> FilteredShortcuts { get; } = new ObservableCollection<ShortcutItemViewModel>();
-        [Reactive] public string ShortcutSearchText { get; set; } = string.Empty;
-        public ReactiveCommand<ShortcutItemViewModel, Unit> ListenForShortcutCommand { get; }
+        [Reactive] public partial string ShortcutSearchText { get; set; } = string.Empty;
+        public ReactiveCommand<ShortcutItemViewModel, RxVoid> ListenForShortcutCommand { get; }
 
         // DELTA SYNTH: Multi-Resolution & Split-Path Capture Settings
         public List<string> CaptureResolutions { get; } = new List<string> {
@@ -382,7 +400,7 @@ namespace OpenUtau.App.ViewModels {
             }
         }
 
-        public ReactiveCommand<Unit, Unit> SaveCaptureSettingsCommand { get; }
+        public ReactiveCommand<RxVoid, RxVoid> SaveCaptureSettingsCommand { get; }
 
         public void SetScreenshotPath(string path) {
             CaptureScreenshotPath = path;
@@ -682,7 +700,11 @@ namespace OpenUtau.App.ViewModels {
                 }
             }
             UseSystemDefaultDevice = Preferences.Default.UseSystemDefaultAudioDevice;
-            PreferPortAudio = Preferences.Default.PreferPortAudio ? 1 : 0;
+            AudioBackEnd = Preferences.Default.AudioBackEnd;
+            MetronomeVolume = Preferences.Default.MetronomeVolume;
+            MetronomeHighFrequency = Preferences.Default.MetronomeHighFrequency;
+            MetronomeLowFrequency = Preferences.Default.MetronomeLowFrequency;
+            PreferPortAudio = Preferences.Default.PreferPortAudio == true ? 1 : 0;
             PlaybackAutoScroll = Preferences.Default.PlaybackAutoScroll;
             PlayPosMarkerMargin = Preferences.Default.PlayPosMarkerMargin;
             UseModernPlayhead = Preferences.Default.UseModernPlayhead;
@@ -715,9 +737,26 @@ namespace OpenUtau.App.ViewModels {
             OnnxRunnerOptions = Onnx.getRunnerOptions();
             OnnxRunner = String.IsNullOrEmpty(Preferences.Default.OnnxRunner) ?
                OnnxRunnerOptions[0] : Preferences.Default.OnnxRunner;
+            if (!OnnxRunnerOptions.Contains(OnnxRunner)) {
+                OnnxRunner = OnnxRunnerOptions[0];
+            }
             OnnxGpuOptions = Onnx.getGpuInfo();
-            OnnxGpu = OnnxGpuOptions.FirstOrDefault(x => x.deviceId == Preferences.Default.OnnxGpu, OnnxGpuOptions[0]);
-            ShowOnnxGpu = OnnxRunner == "DirectML";
+            OnnxGpu = OnnxGpuOptions.Count > 0
+                ? OnnxGpuOptions.FirstOrDefault(x => x.deviceId == Preferences.Default.OnnxGpu, OnnxGpuOptions[0])
+                : new GpuInfo();
+            ShowOnnxGpu = OnnxRunner == "DirectML" || OnnxRunner == "CUDA" || OnnxRunner == "WebGPU";
+            MergePhrasesSecIndex = Math.Max(0, MergePhrasesSecs.IndexOf(Preferences.Default.MergePhrasesSec == 0 ? "Auto" : Preferences.Default.MergePhrasesSec.ToString()));
+            GameBackend = Preferences.Default.GameBackend switch { "ggml" => "GGML", _ => "ONNX" };
+            UiScale = Preferences.Default.UiScale;
+            UiFontPath = Preferences.Default.UiFontPath;
+            UiFontFamily = Preferences.Default.UiFontFamily;
+            UseUiFontForNotes = Preferences.Default.UseUiFontForNotes;
+            RefreshUiFontFamilies();
+            NoteHoverGlow = Preferences.Default.NoteHoverGlow;
+            ReduceAnimations = Preferences.Default.ReduceAnimations;
+            ShowPlaybackNoteHighlight = Preferences.Default.ShowPlaybackNoteHighlight;
+            ShowPlaybackNoteBounce = Preferences.Default.ShowPlaybackNoteBounce;
+            RenderStatusInTrackBar = Preferences.Default.RenderStatusInTrackBar;
             DiffSingerDepth = Preferences.Default.DiffSingerDepth * 100;
             DiffSingerSteps = Preferences.Default.DiffSingerSteps;
             DiffSingerStepsVariance = Preferences.Default.DiffSingerStepsVariance;
@@ -756,11 +795,11 @@ namespace OpenUtau.App.ViewModels {
             ClearCacheOnQuit = Preferences.Default.ClearCacheOnQuit;
 
             MessageBus.Current.Listen<ThemeEditorStateChangedEvent>()
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(_ => this.RaisePropertyChanged(nameof(IsThemeEditorOpen)));
 
             MessageBus.Current.Listen<ThemeEditorSavedEvent>()
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(_ => RefreshThemes());
             
             this.WhenAnyValue(vm => vm.UseSystemDefaultDevice)
@@ -788,9 +827,8 @@ namespace OpenUtau.App.ViewModels {
                         }
                     }
                 });
-            this.WhenAnyValue(vm => vm.AudioOutputDevice)
-                .WhereNotNull()
-                .SubscribeOn(RxApp.MainThreadScheduler)
+            ObservableMixins.WhereNotNull(this.WhenAnyValue(vm => vm.AudioOutputDevice))
+                .SubscribeOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(device => {
                     if (isAudioInitializing) {
                         return;
@@ -887,7 +925,7 @@ namespace OpenUtau.App.ViewModels {
                     Preferences.Save();
                 });
             this.WhenAnyValue(vm => vm.Language)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(lang => {
                     Preferences.Default.Language = lang?.Name ?? string.Empty;
                     Preferences.Save();
@@ -902,7 +940,7 @@ namespace OpenUtau.App.ViewModels {
                 .Subscribe(_ => SyncThemePickerSelection());
             this.WhenAnyValue(vm => vm.ThemeName)
                 .Skip(1)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(themeName => {
                     ThemeEditable = !BuiltInThemeLoader.IsBuiltInTheme(themeName) && !CustomTheme.IsPackageTheme(themeName);
                     if (!IsThemeEditorOpen) {
@@ -912,77 +950,76 @@ namespace OpenUtau.App.ViewModels {
                     }
                 });
             this.WhenAnyValue(vm => vm.DegreeStyle)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(degreeStyle => {
                     Preferences.Default.DegreeStyle = degreeStyle;
                     Preferences.Save();
                     MessageBus.Current.SendMessage(new PianorollRefreshEvent("Part"));
                 });
             this.WhenAnyValue(vm => vm.UseTrackColor)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(trackColor => {
                     Preferences.Default.UseTrackColor = trackColor;
                     Preferences.Save();
                     MessageBus.Current.SendMessage(new PianorollRefreshEvent("TrackColor"));
                 });
             this.WhenAnyValue(vm => vm.TintPianoRollBackgroundWithTrackColor)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(tint => {
                     Preferences.Default.TintPianoRollBackgroundWithTrackColor = tint;
                     Preferences.Save();
                     MessageBus.Current.SendMessage(new PianorollRefreshEvent("TrackColor"));
                 });
-            this.WhenAnyValue(vm => vm.DefaultTrackColor)
-                .WhereNotNull()
-                .ObserveOn(RxApp.MainThreadScheduler)
+            ObservableMixins.WhereNotNull(this.WhenAnyValue(vm => vm.DefaultTrackColor))
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(trackColor => {
                     Preferences.Default.DefaultTrackColor = trackColor.Name;
                     Preferences.Save();
                 });
             this.WhenAnyValue(vm => vm.ShowPortrait)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(showPortrait => {
                     Preferences.Default.ShowPortrait = showPortrait;
                     Preferences.Save();
                     MessageBus.Current.SendMessage(new PianorollRefreshEvent("Portrait"));
                 });
             this.WhenAnyValue(vm => vm.ShowIcon)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(showIcon => {
                     Preferences.Default.ShowIcon = showIcon;
                     Preferences.Save();
                     MessageBus.Current.SendMessage(new PianorollRefreshEvent("Portrait"));
                 });
             this.WhenAnyValue(vm => vm.ShowGhostNotes)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(showGhostNotes => {
                     Preferences.Default.ShowGhostNotes = showGhostNotes;
                     Preferences.Save();
                     MessageBus.Current.SendMessage(new PianorollRefreshEvent("Part"));
                 });
             this.WhenAnyValue(vm => vm.ShowNoteBorder)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(showNoteBorder => {
                     Preferences.Default.ShowNoteBorder = showNoteBorder;
                     Preferences.Save();
                     MessageBus.Current.SendMessage(new NotesRefreshEvent());
                 });
             this.WhenAnyValue(vm => vm.SolidTickGridLines)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(solid => {
                     Preferences.Default.SolidTickGridLines = solid;
                     Preferences.Save();
                     MessageBus.Current.SendMessage(new TickGridLinesStyleChangedEvent());
                 });
             this.WhenAnyValue(vm => vm.SolidExpPanelGridLines)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(solid => {
                     Preferences.Default.SolidExpPanelGridLines = solid;
                     Preferences.Save();
                     MessageBus.Current.SendMessage(new ExpressionCurveStyleChangedEvent());
                 });
             this.WhenAnyValue(vm => vm.NoteCornerRadius)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(r => {
                     var c = Math.Clamp(r, 0, 12);
                     Preferences.Default.NoteCornerRadius = c;
@@ -1120,6 +1157,47 @@ namespace OpenUtau.App.ViewModels {
                     Preferences.Default.SkipRenderingMutedTracks = skipRenderingMutedTracks;
                     Preferences.Save();
                 });
+            this.WhenAnyValue(vm => vm.AudioBackEnd).Skip(1).Subscribe(v => { Preferences.Default.AudioBackEnd = v; Preferences.Save(); });
+            this.WhenAnyValue(vm => vm.MetronomeVolume).Skip(1).Subscribe(v => { Preferences.Default.MetronomeVolume = v; Preferences.Save(); });
+            this.WhenAnyValue(vm => vm.MetronomeHighFrequency).Skip(1).Subscribe(v => { Preferences.Default.MetronomeHighFrequency = v; Preferences.Save(); });
+            this.WhenAnyValue(vm => vm.MetronomeLowFrequency).Skip(1).Subscribe(v => { Preferences.Default.MetronomeLowFrequency = v; Preferences.Save(); });
+            this.WhenAnyValue(vm => vm.MergePhrasesSecIndex).Skip(1).Subscribe(index => {
+                if (index < 0 || index >= MergePhrasesSecs.Count) return;
+                string item = MergePhrasesSecs[index];
+                Preferences.Default.MergePhrasesSec = item == "Auto" ? 0 : float.Parse(item);
+                Preferences.Save();
+                DocManager.Inst.ExecuteCmd(new ValidateProjectNotification());
+                DocManager.Inst.ExecuteCmd(new PreRenderNotification());
+            });
+            this.WhenAnyValue(vm => vm.GameBackend).Skip(1).Subscribe(b => { Preferences.Default.GameBackend = b == "GGML" ? "ggml" : "onnx"; Preferences.Save(); });
+            this.WhenAnyValue(vm => vm.UiScale).Skip(1).Subscribe(scale => {
+                scale = Math.Round(scale, 2);
+                Preferences.Default.UiScale = scale;
+                Preferences.Save();
+                App.SetUiScale(scale);
+            });
+            this.WhenAnyValue(vm => vm.UiFontPath).Skip(1).Subscribe(path => {
+                Preferences.Default.UiFontPath = UiFontManager.IsSupportedFontPath(path) ? path : string.Empty;
+                Preferences.Save();
+                UiFontManager.Apply();
+                RefreshUiFontFamilies();
+            });
+            this.WhenAnyValue(vm => vm.UiFontFamily).Skip(1).Subscribe(family => {
+                Preferences.Default.UiFontFamily = family?.Trim() ?? string.Empty;
+                Preferences.Save();
+                UiFontManager.Apply();
+            });
+            this.WhenAnyValue(vm => vm.UseUiFontForNotes).Skip(1).Subscribe(u => {
+                Preferences.Default.UseUiFontForNotes = u;
+                Preferences.Save();
+                OpenUtau.App.Controls.TextLayoutCache.Clear();
+                MessageBus.Current.SendMessage(new NotesRefreshEvent());
+            });
+            this.WhenAnyValue(vm => vm.NoteHoverGlow).Skip(1).Subscribe(v => { Preferences.Default.NoteHoverGlow = v; Preferences.Save(); MessageBus.Current.SendMessage(new NotesRefreshEvent()); });
+            this.WhenAnyValue(vm => vm.ReduceAnimations).Skip(1).Subscribe(v => { Preferences.Default.ReduceAnimations = v; Preferences.Save(); });
+            this.WhenAnyValue(vm => vm.ShowPlaybackNoteHighlight).Skip(1).Subscribe(v => { Preferences.Default.ShowPlaybackNoteHighlight = v; Preferences.Save(); });
+            this.WhenAnyValue(vm => vm.ShowPlaybackNoteBounce).Skip(1).Subscribe(v => { Preferences.Default.ShowPlaybackNoteBounce = v; Preferences.Save(); });
+            this.WhenAnyValue(vm => vm.RenderStatusInTrackBar).Skip(1).Subscribe(v => { Preferences.Default.RenderStatusInTrackBar = v; Preferences.Save(); });
             isAudioInitializing = false;
         }
 
@@ -1139,6 +1217,30 @@ namespace OpenUtau.App.ViewModels {
             } catch (Exception ex) {
                 Log.Warning(ex, "Failed to refresh audio output devices.");
             }
+        }
+
+        public void TestMetronome() {
+            try {
+                PlaybackManager.Inst.PlayMetronomeClick();
+            } catch (Exception e) {
+                Log.Error(e, "Failed to play metronome preview.");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification("Failed to play metronome preview.", e));
+            }
+        }
+        public void ResetMetronomeVolume() => MetronomeVolume = new Preferences.SerializablePreferences().MetronomeVolume;
+        public void ResetMetronomeHighFrequency() => MetronomeHighFrequency = new Preferences.SerializablePreferences().MetronomeHighFrequency;
+        public void ResetMetronomeLowFrequency() => MetronomeLowFrequency = new Preferences.SerializablePreferences().MetronomeLowFrequency;
+        public void DecreaseUiScale() => UiScale = Math.Max(0.75, Math.Round(UiScale - 0.05, 2));
+        public void IncreaseUiScale() => UiScale = Math.Min(2.0, Math.Round(UiScale + 0.05, 2));
+        public void ResetUiScale() => UiScale = 1.0;
+        public void SetUiFontPath(string path) { UiFontPath = path; UiFontFamily = UiFontManager.GetSuggestedFamilyName(path); }
+        public void ResetUiFont() { UiFontPath = string.Empty; UiFontFamily = string.Empty; }
+        private void RefreshUiFontFamilies() {
+            UiFontFamilies = UiFontManager.GetAvailableFontFamilies();
+            if (!string.IsNullOrWhiteSpace(UiFontFamily) && !UiFontFamilies.Contains(UiFontFamily, StringComparer.OrdinalIgnoreCase)) {
+                UiFontFamilies.Insert(0, UiFontFamily);
+            }
+            this.RaisePropertyChanged(nameof(UiFontFamilies));
         }
 
         public void TestAudioOutputDevice() {
@@ -1224,6 +1326,7 @@ namespace OpenUtau.App.ViewModels {
 
         public void RefreshThemes() {
             Colors.CustomTheme.ListThemes();
+            _ = OudepLoaderRegistry.LoadAllAsync();
             _ = OudepLoaderRegistry.LoadAllAsync();
             this.RaisePropertyChanged(nameof(ThemeItems));
             RefreshThemePickerItems();

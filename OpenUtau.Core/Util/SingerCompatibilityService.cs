@@ -104,16 +104,16 @@ namespace OpenUtau.Core.Util {
                     if (hasThai) {
                         systems.Add("Thai VCCV / CVVC");
                     }
-                    if (hasVcv || classic.Name.Contains("VCV", StringComparison.OrdinalIgnoreCase)) {
+                    if (hasVcv || classic.Name?.Contains("VCV", StringComparison.OrdinalIgnoreCase) == true) {
                         systems.Add("UTAU VCV");
                     }
-                    if (hasCvvc || classic.Name.Contains("CVVC", StringComparison.OrdinalIgnoreCase)) {
+                    if (hasCvvc || classic.Name?.Contains("CVVC", StringComparison.OrdinalIgnoreCase) == true) {
                         systems.Add("UTAU CVVC");
                     }
-                    if (hasVccv || classic.Name.Contains("VCCV", StringComparison.OrdinalIgnoreCase)) {
+                    if (hasVccv || classic.Name?.Contains("VCCV", StringComparison.OrdinalIgnoreCase) == true) {
                         systems.Add("UTAU VCCV");
                     }
-                    if (hasArpa || classic.Name.Contains("Arpasing", StringComparison.OrdinalIgnoreCase)) {
+                    if (hasArpa || classic.Name?.Contains("Arpasing", StringComparison.OrdinalIgnoreCase) == true) {
                         systems.Add("English Arpasing");
                     }
                     if (hasCv && !hasVcv) {

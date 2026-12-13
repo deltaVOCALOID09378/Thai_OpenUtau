@@ -50,14 +50,14 @@ namespace OpenUtau.Classic {
         }
 
         public float[] Concatenate(List<ResamplerItem> resamplerItems, string tempPath, CancellationTokenSource cancellation) {
-            if (cancellation.IsCancellationRequested) {
-                return null;
-            }
-            if (resamplerItems == null || resamplerItems.Count == 0) {
+            if (cancellation.IsCancellationRequested || resamplerItems == null || resamplerItems.Count == 0) {
                 return Array.Empty<float>();
             }
             foreach (var item in resamplerItems) {
-                if (!(item.resampler is ExeResampler) && !cancellation.IsCancellationRequested && !File.Exists(item.outputFile)) {
+                if (cancellation.IsCancellationRequested) {
+                    return Array.Empty<float>();
+                }
+                if (item.resampler != null && (item.resampler.NoWrapperScript || !(item.resampler is ExeResampler)) && !File.Exists(item.outputFile)) {
                     lock (Renderers.GetCacheLock(item.outputFile)) {
                         item.resampler.DoResamplerReturnsFile(item, Log.Logger);
                     }
@@ -78,7 +78,7 @@ namespace OpenUtau.Classic {
                 }
 
                 if (useWine) {
-                    ProcessRunner.Run(winePath, batPath, Log.Logger, workDir: PathManager.Inst.CachePath, timeoutMs: 5 * 60 * 1000);
+                    WineRunner.Run(winePath, batPath, "", Log.Logger, workDir: PathManager.Inst.CachePath, timeoutMs: 5 * 60 * 1000);
                 } else {
                     ProcessRunner.Run(batPath, "", Log.Logger, workDir: PathManager.Inst.CachePath, timeoutMs: 5 * 60 * 1000);
                 }
@@ -135,7 +135,7 @@ namespace OpenUtau.Classic {
         }
 
         void WriteItem(StreamWriter writer, ResamplerItem item, int index, int total) {
-            writer.WriteLine($"@set resamp={ConvertIfNeeded(item.resampler.FilePath)}");
+            writer.WriteLine($"@set resamp={ConvertIfNeeded(item.resampler?.FilePath ?? string.Empty)}");
             writer.WriteLine($"@set params={item.volume} {item.modulation} !{item.tempo:G999} {Base64.Base64EncodeInt12(item.pitches)}");
             writer.WriteLine($"@set flag=\"{EscapeFlags(item.GetFlagsString())}\"");
             writer.WriteLine($"@set env={GetEnvelope(item)}");
@@ -229,16 +229,7 @@ namespace OpenUtau.Classic {
             return windowsPath;
         }
 
-        [DllImport("libc", SetLastError = true)]
-        private static extern int chmod(string pathname, int mode);
-
-        public void CheckPermissions() {
-            if (OS.IsWindows() || !File.Exists(filePath)) {
-                return;
-            }
-            int mode = (7 << 6) | (5 << 3) | 5;
-            chmod(filePath, mode);
-        }
+        public void CheckPermissions() { }
 
         public override string ToString() => name;
     }

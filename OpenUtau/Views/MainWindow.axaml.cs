@@ -11,8 +11,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
-using System.Reactive;
-using System.Reactive.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
@@ -27,12 +25,14 @@ using OpenUtau.App.Controls;
 using OpenUtau.App.ViewModels;
 using OpenUtau.Classic;
 using OpenUtau.Core;
+using OpenUtau.Core.DawIntegration;
 using OpenUtau.Core.Analysis;
 using OpenUtau.Core.DiffSinger;
 using OpenUtau.Core.Format;
 using OpenUtau.Core.Ustx;
 using OpenUtau.Core.Util;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using Serilog;
 using SharpCompress;
 using Point = Avalonia.Point;
@@ -74,12 +74,12 @@ namespace OpenUtau.App.Views {
 
         private bool shouldOpenPartsContextMenu;
 
-        private readonly ReactiveCommand<UPart, Unit> PartRenameCommand;
-        private readonly ReactiveCommand<UPart, Unit> PartGotoFileCommand;
-        private readonly ReactiveCommand<UPart, Unit> PartReplaceAudioCommand;
-        private readonly ReactiveCommand<UPart, Unit> PartTranscribeCommand;
-        private readonly ReactiveCommand<UPart, Unit> PartMergeCommand;
-        private readonly ReactiveCommand<UPart, Unit> PartSplitCommand;
+        private readonly ReactiveCommand<UPart, RxVoid> PartRenameCommand;
+        private readonly ReactiveCommand<UPart, RxVoid> PartGotoFileCommand;
+        private readonly ReactiveCommand<UPart, RxVoid> PartReplaceAudioCommand;
+        private readonly ReactiveCommand<UPart, RxVoid> PartTranscribeCommand;
+        private readonly ReactiveCommand<UPart, RxVoid> PartMergeCommand;
+        private readonly ReactiveCommand<UPart, RxVoid> PartSplitCommand;
 
         public MainWindow() {
             Log.Information("Creating main window.");
@@ -90,7 +90,7 @@ namespace OpenUtau.App.Views {
                 AskIfSaveAndContinue = AskIfSaveAndContinue
             };
 
-            viewModel.NewProject();
+            DocManager.Inst.RequestFrame = action => RequestAnimationFrame(_ => action());
             viewModel.AddTempoChangeCmd = ReactiveCommand.Create<int>(tick => AddTempoChange(tick));
             viewModel.DelTempoChangeCmd = ReactiveCommand.Create<int>(tick => DelTempoChange(tick));
             viewModel.AddTimeSigChangeCmd = ReactiveCommand.Create<int>(bar => AddTimeSigChange(bar));
@@ -783,16 +783,23 @@ namespace OpenUtau.App.Views {
             });
         }
 
-        void OnMenuDebugWindow(object sender, RoutedEventArgs args) {
+        void OnMenuDeveloperWindow(object sender, RoutedEventArgs args) {
             var desktop = Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime;
             if (desktop == null) {
                 return;
             }
-            var window = desktop.Windows.FirstOrDefault(w => w is DebugWindow);
+            var window = desktop.Windows.FirstOrDefault(w => w is DeveloperWindow);
             if (window == null) {
-                window = new DebugWindow();
+                window = new DeveloperWindow();
             }
             window.Show();
+        }
+
+        void OnMenuDawIntegration(object sender, RoutedEventArgs args) {
+            var dialog = new DawIntegrationDialog() {
+                DataContext = new DawIntegrationViewModel(),
+            };
+            dialog.ShowDialog(this);
         }
 
         void OnMenuPhoneticAssistant(object sender, RoutedEventArgs args) {
@@ -1016,7 +1023,7 @@ namespace OpenUtau.App.Views {
                 .Append(Core.Vogen.VogenSingerInstaller.FileExt)
                 .Append(PackageManager.OudepExt)
                 .ToArray();
-            var files = args.Data?.GetFiles()?.Where(i => i != null).Select(i => i.Path.LocalPath).ToArray() ?? new string[] { };
+            var files = args.DataTransfer.TryGetFiles()?.Where(i => i != null).Select(i => i.Path.LocalPath).ToArray() ?? new string[] { };
             if (files.Length == 0) {
                 return;
             }
@@ -2377,6 +2384,11 @@ namespace OpenUtau.App.Views {
             if (cmd is SingersRefreshedNotification) {
                 TrackHeaderViewModel.ClearAvatarCache();
             }
+            var missingPackages = MissingPackageException.Collect((cmd as ErrorMessageNotification)?.e ?? (cmd as ToastNotification)?.e);
+            if (missingPackages.Count > 0) {
+                _ = PackageInstallPrompt.EnsureInstalledAsync(this, missingPackages, afterFailure: true);
+                return;
+            }
             if (cmd is ErrorMessageNotification notif) {
                 switch (notif.e) {
                     case Core.Render.NoResamplerException:
@@ -2399,7 +2411,7 @@ namespace OpenUtau.App.Views {
                     UTrack track = DocManager.Inst.Project.tracks[voicecolorNotif.TrackNo];
                     if (!voicecolorNotif.Validate) {
                         // When the user intentionally invokes remapping
-                        if (track.VoiceColorExp.options.Length == 0) {
+                        if (track.VoiceColorExp == null || track.VoiceColorExp.options.Length == 0) {
                             MessageBox.Show(this, ThemeManager.GetString("dialogs.voicecolorremapping.error"), ThemeManager.GetString("errors.caption"), MessageBox.MessageBoxButtons.Ok);
                         } else {
                             VoiceColorRemapping(track, track.VoiceColorNames, track.VoiceColorExp.options, true);

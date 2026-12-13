@@ -26,7 +26,7 @@ namespace OpenUtau.Core {
     public class SingerManager : SingletonBase<SingerManager> {
         private readonly ConcurrentQueue<USinger> reloadQueue = new ConcurrentQueue<USinger>();
         private readonly object searchLock = new object();
-        private CancellationTokenSource reloadCancellation;
+        private CancellationTokenSource? reloadCancellation;
         private HashSet<USinger> singersUsed = new HashSet<USinger>();
 
         static SingerManager() {
@@ -52,26 +52,12 @@ namespace OpenUtau.Core {
             }
 
             var stopWatch = Stopwatch.StartNew();
-
-            IEnumerable<USinger> classicSingers = Array.Empty<USinger>();
-            IEnumerable<USinger> vogenSingers = Array.Empty<USinger>();
-
-            try {
-                classicSingers = ClassicSingerLoader.FindAllSingers() ?? Array.Empty<USinger>();
-            } catch (Exception e) {
-                Log.Error(e, "Failed while scanning classic/AI singers.");
-            }
-
-            try {
-                vogenSingers = VogenSingerLoader.FindAllSingers() ?? Array.Empty<USinger>();
-            } catch (Exception e) {
-                Log.Error(e, "Failed while scanning Vogen singers.");
-            }
-
-            var validSingers = classicSingers
-                .Concat(vogenSingers)
-                .Where(s => s != null && !string.IsNullOrWhiteSpace(s.Id))
-                .Distinct()
+            var oldSingers = Singers.Values.ToList();
+            var found = ClassicSingerLoader.FindAllSingers()
+                .Concat(Vogen.VogenSingerLoader.FindAllSingers())
+                .ToList();
+            var validSingers = found
+                .Where(s => s != null && !string.IsNullOrEmpty(s.Id))
                 .ToList();
 
             var singerDict = new Dictionary<string, USinger>(StringComparer.Ordinal);
@@ -103,10 +89,24 @@ namespace OpenUtau.Core {
                 SingerGroups = newSingerGroups;
                 DeltaSynthSingers = newDeltaSynthSingers;
             }
+            foreach (var old in oldSingers) {
+                if (!singerDict.ContainsValue(old)) {
+                    (old as IDisposable)?.Dispose();
+                }
+            }
 
             stopWatch.Stop();
             Log.Information("Search all singers: {Elapsed} (Total: {Total}, DELTA SYNTH: {DeltaCount})",
                 stopWatch.Elapsed, Singers.Count, DeltaSynthSingers.Count);
+            foreach (var duplicates in found.GroupBy(s => s.Id).Where(g => g.Count() > 1)) {
+                DocManager.Inst.ExecuteCmd(new WarningNotification(
+                    $"singers.duplicate:{duplicates.Key}",
+                    "warnings.singers.duplicate",
+                    "warnings.singers.duplicate.detail",
+                    duplicates.Key,
+                    duplicates.First().Location,
+                    string.Join("\n", duplicates.Skip(1).Select(s => s.Location))));
+            }
         }
 
         public async Task SearchAllSingersAsync(CancellationToken cancellationToken = default) {
@@ -119,7 +119,7 @@ namespace OpenUtau.Core {
             }
         }
 
-        public USinger GetSinger(string name) {
+        public USinger? GetSinger(string name) {
             if (string.IsNullOrWhiteSpace(name)) {
                 return null;
             }
@@ -217,13 +217,16 @@ namespace OpenUtau.Core {
         }
 
         public void ReleaseSingersNotInUse(UProject project) {
+            Util.ThreadGuard.AssertUi();
             if (project?.tracks == null) {
                 return;
             }
+
             var singersInUse = new HashSet<USinger>(
                 project.tracks
                     .Select(t => t?.Singer)
-                    .Where(s => s != null && s.Found));
+                    .OfType<USinger>()
+                    .Where(s => s.Found));
 
             foreach (var singer in singersUsed.Where(s => s != null && !singersInUse.Contains(s))) {
                 try {

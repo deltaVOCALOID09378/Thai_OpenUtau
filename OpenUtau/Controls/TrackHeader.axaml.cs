@@ -238,17 +238,42 @@ namespace OpenUtau.App.Controls {
         }
 
         void SingerButtonClicked(object sender, RoutedEventArgs args) {
-            try {
-                ViewModel?.RefreshSingers();
-                SingersMenu.Open((Control)sender);
-            } catch (Exception e) {
-                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(e));
-            }
             args.Handled = true;
+            ShowSingerFlyout(sender);
         }
 
         void SingerButtonContextRequested(object sender, ContextRequestedEventArgs args) {
             args.Handled = true;
+            ShowSingerFlyout(sender);
+        }
+
+        void ShowSingerFlyout(object sender) {
+            if (ViewModel == null) {
+                return;
+            }
+            try {
+                Control anchor = SingerButton;
+                if (sender != SingerButton) {
+                    // Opened from the "⋯" flyout: close it and anchor to its button instead of stacking flyouts.
+                    MoreButton.Flyout?.Hide();
+                    anchor = MoreButton;
+                }
+                var viewModel = new SingerFlyoutViewModel(() => ViewModel.Singer, ViewModel.SelectSingerCommand);
+                var content = new SingerFlyout() { DataContext = viewModel };
+                var flyout = new Flyout() {
+                    Content = content,
+                    Placement = PlacementMode.BottomEdgeAlignedLeft,
+                    ShowMode = FlyoutShowMode.Standard,
+                };
+                flyout.FlyoutPresenterClasses.Add("singerFlyout");
+                viewModel.CloseRequested += flyout.Hide;
+                flyout.Opened += (_, _) => DocManager.Inst.AddSubscriber(viewModel);
+                flyout.Closed += (_, _) => DocManager.Inst.RemoveSubscriber(viewModel);
+                content.FitToScreen(anchor);
+                flyout.ShowAt(anchor);
+            } catch (Exception e) {
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(e));
+            }
         }
 
         void PhonemizerButtonClicked(object sender, RoutedEventArgs args) {
@@ -339,6 +364,8 @@ namespace OpenUtau.App.Controls {
             textBox.IsEnabled = true;
             textBox.IsVisible = true;
             textBox.Focus();
+            // The caret would otherwise sit before the old value, so typing inserted into it.
+            textBox.SelectAll();
         }
         private void FinishVolumeOrPanInput(object sender, bool commit) {
             if (sender == VolumeTextBox) {

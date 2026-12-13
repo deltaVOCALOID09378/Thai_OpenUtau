@@ -69,7 +69,7 @@ dotnet build "Thai OpenUtau.sln" -c Release --no-incremental
 if ($LASTEXITCODE -ne 0) { throw "Build failed" }
 
 $env:DOTNET_SYSTEM_GLOBALIZATION_INVARIANT = "0"
-dotnet test "OpenUtau.Test\OpenUtau.Test.csproj" -c Release --no-build
+dotnet test --project "OpenUtau.Test\OpenUtau.Test.csproj" -c Release --no-build
 if ($LASTEXITCODE -ne 0) { throw "Tests failed" }
 
 cmd /c Release_Cycle.bat

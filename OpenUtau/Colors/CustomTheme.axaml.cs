@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using Avalonia;
+using Avalonia.Controls;
 using OpenUtau.Core;
 using OpenUtau.Core.Util;
 using Serilog;
@@ -77,6 +78,42 @@ public class CustomTheme {
         } catch (Exception ex) {
             Log.Warning(ex, "[CustomTheme] Action failed: Could not enumerate Themes directory. Suggested action: Built-in themes remain active.");
         }
+    }
+
+    private static readonly IReadOnlyList<WindowTransparencyLevel> NoneHint = new[] { WindowTransparencyLevel.None };
+    private static readonly IReadOnlyList<WindowTransparencyLevel> TransparentHint = new[] { WindowTransparencyLevel.Transparent };
+    private static readonly IReadOnlyList<WindowTransparencyLevel> BlurHint = new[] { WindowTransparencyLevel.Blur, WindowTransparencyLevel.Transparent };
+    private static readonly IReadOnlyList<WindowTransparencyLevel> AcrylicHint = new[] { WindowTransparencyLevel.AcrylicBlur, WindowTransparencyLevel.Transparent };
+    private static readonly IReadOnlyList<WindowTransparencyLevel> MicaHint = new[] { WindowTransparencyLevel.Mica, WindowTransparencyLevel.Transparent };
+
+    public static IReadOnlyList<WindowTransparencyLevel> ParseTransparency(string? value) {
+        switch ((value ?? "").Trim().ToLowerInvariant()) {
+            case "transparent":
+                return TransparentHint;
+            case "":
+                return HasTransparentColors(Default) ? TransparentHint : NoneHint;
+            case "blur":
+                return BlurHint;
+            case "acrylicblur":
+                return AcrylicHint;
+            case "mica":
+                return MicaHint;
+            case "none":
+                return NoneHint;
+            default:
+                Log.Error($"Unknown TransparencyLevel \"{value}\" in {Default.Name} custom theme");
+                return TransparentHint;
+        }
+    }
+
+    private static bool HasTransparentColors(ThemeYaml theme) {
+        string[] colors = [theme.BackgroundColor, theme.TrackBackgroundAltColor];
+        foreach (var c in colors) {
+            if (Avalonia.Media.Color.TryParse(c, out var color) && color.A < 255) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static void ApplyTheme(string themeName) {

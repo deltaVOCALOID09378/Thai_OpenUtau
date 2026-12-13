@@ -174,7 +174,7 @@ namespace OpenUtau.App.Views {
 
         void DetectWinePath(object sender, RoutedEventArgs e) {
             string[] wineNames = { "wine", "wine64", "wine32", "wine32on64" };
-            string winePath = string.Empty;
+            string? winePath = string.Empty;
 
             foreach (string wineName in wineNames) {
                 winePath = OS.WhereIs(wineName);

@@ -13,7 +13,7 @@ namespace OpenUtau.Core.DiffSinger {
         #region Base Class Overrides
 
         protected override string GetDictionaryName() => "dsdict-brapa.yaml";
-        protected override string GetLangCode() => "pt";
+        public override string GetLangCode() => "pt";
         protected override IG2p LoadBaseG2p() => new BrapaG2p();
 
         protected override string[] GetBaseG2pVowels() => new string[] {
@@ -147,7 +147,7 @@ namespace OpenUtau.Core.DiffSinger {
             var nextWordFirstPhoneme = GetFirstPhonemeFromWord(nextWordPhonemes);
             if (nextWordFirstPhoneme == null) return phoneme;
 
-            string transformedPhoneme = null;
+            string? transformedPhoneme = null;
 
             // Apply Sandhi rule: "s9" to "z" if current phoneme is "s9" and next word's first phoneme is vowel
             if (phoneme.Symbol == GetReplacement("s9") && IsVowel(nextWordFirstPhoneme.Value.Symbol)) {

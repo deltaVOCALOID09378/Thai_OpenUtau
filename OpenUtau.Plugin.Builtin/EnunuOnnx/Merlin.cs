@@ -1,6 +1,4 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
-#pragma warning disable CS8632
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,7 +7,7 @@ using OpenUtau.Plugin.Builtin.EnunuOnnx.nnmnkwii.io.hts;
 //reference: https://github.com/r9y9/nnmnkwii/blob/master/nnmnkwii/frontend/merlin.py
 
 namespace OpenUtau.Plugin.Builtin.EnunuOnnx.nnmnkwii.frontend {
-    public class merlin {
+    public class Merlin {
         //TODO:Should subphone_features be an enum?
         static Dictionary<string, int> frame_feature_size_dict = new Dictionary<string, int>
         {
@@ -21,7 +19,7 @@ namespace OpenUtau.Plugin.Builtin.EnunuOnnx.nnmnkwii.frontend {
             {"coarse_coding",4 },
         };
 
-        public static int get_frame_feature_size(string subphone_features = "full") {
+        public static int get_frame_feature_size(string? subphone_features = "full") {
             if (subphone_features == null) {
                 return 0;
             }
@@ -104,7 +102,7 @@ namespace OpenUtau.Plugin.Builtin.EnunuOnnx.nnmnkwii.frontend {
             HTSLabelFile hts_labels,
             Dictionary<int, Tuple<string, List<Regex>>> binary_dict,
             Dictionary<int, Tuple<string, Regex>> numeric_dict,
-            string subphone_features = null,
+            string? subphone_features = null,
             bool add_frame_features = false,
             int frame_shift = 50000
             ) {
@@ -117,7 +115,6 @@ namespace OpenUtau.Plugin.Builtin.EnunuOnnx.nnmnkwii.frontend {
             } else {
                 dimx = hts_labels.num_phones();
             }
-            int label_feature_index = 0;
 
             //matrix size: dimx*dimension
             var label_feature_matrix = new List<List<float>>();
@@ -166,7 +163,7 @@ namespace OpenUtau.Plugin.Builtin.EnunuOnnx.nnmnkwii.frontend {
             HTSLabelFile hts_labels,
             Dictionary<int, Tuple<string, List<Regex>>> binary_dict,
             Dictionary<int, Tuple<string, Regex>> numeric_dict,
-            string subphone_features = null,
+            string? subphone_features = null,
             bool add_frame_features = false,
             int frame_shift = 50000
             ) {

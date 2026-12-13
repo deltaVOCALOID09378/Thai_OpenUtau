@@ -7,10 +7,9 @@
         Title="Thai OpenUtau Loading" MinWidth="380" MinHeight="200"
         Icon="/Assets/Thai OpenUtau Logo.ico" 
         WindowStartupLocation="CenterScreen"
-        ExtendClientAreaChromeHints="NoChrome"
         ExtendClientAreaTitleBarHeightHint="-1"
         ExtendClientAreaToDecorationsHint="True"
-        SystemDecorations="BorderOnly"
+        WindowDecorations="BorderOnly"
         Background="Transparent"
         FontFamily="Leelawadee UI, Leelawadee, sans-serif">
 

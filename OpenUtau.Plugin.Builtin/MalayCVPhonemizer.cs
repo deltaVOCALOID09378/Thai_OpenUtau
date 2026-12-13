@@ -1,4 +1,3 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,9 +9,9 @@ namespace OpenUtau.Plugin.Builtin {
     public class MalayCVPhonemizer : SyllableBasedPhonemizer {
 
         // Vowels for Malay / Indonesian
-        private readonly string[] vowels = "a,e,i,o,u".Split(',');
-        private readonly string[] consonants = "b,c,d,f,g,h,j,k,l,m,n,p,q,r,s,t,v,w,x,y,z,ng,ny,sy,kh".Split(',');
-        private readonly Dictionary<string, string> dictionaryReplacements = ("a=a;e=e;i=i;o=o;u=u").Split(';').ToDictionary(entry => entry.Split('=')[0], entry => entry.Split('=')[1]);
+        private new readonly string[] vowels = "a,e,i,o,u".Split(',');
+        private new readonly string[] consonants = "b,c,d,f,g,h,j,k,l,m,n,p,q,r,s,t,v,w,x,y,z,ng,ny,sy,kh".Split(',');
+        private new readonly Dictionary<string, string> dictionaryReplacements = ("a=a;e=e;i=i;o=o;u=u").Split(';').ToDictionary(entry => entry.Split('=')[0], entry => entry.Split('=')[1]);
 
         protected override string[] GetVowels() => vowels;
         protected override string[] GetConsonants() => consonants;
@@ -26,7 +25,6 @@ namespace OpenUtau.Plugin.Builtin {
 
             var phonemes = new List<string>();
             var lastC = cc.Length - 1;
-            var firstC = 0;
 
             if (syllable.IsStartingV) {
                 phonemes.Add($"- {v}");

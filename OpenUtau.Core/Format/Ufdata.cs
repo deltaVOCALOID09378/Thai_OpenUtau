@@ -1,8 +1,6 @@
 using System.IO;
 using System.Linq;
 using System.Text;
-using Newtonsoft.Json;
-
 using OpenUtau.Core.Ustx;
 
 //reference: https://github.com/sdercolin/utaformatix-data/blob/main/lib/csharp/UtaFormatix.Data
@@ -118,14 +116,14 @@ namespace OpenUtau.Core.Format
             Ustx.AddDefaultExpressions(project);
             project.FilePath = file;
 
-            var ufProject = JsonConvert.DeserializeObject<UfFile>(File.ReadAllText(file,Encoding.UTF8)).project;
+            var ufProject = Json.Deserialize<UfFile>(File.ReadAllText(file,Encoding.UTF8)).project;
             
             //parse tempo
             project.tempos=ufProject.tempos
                 .Select(t => new UTempo(t.tickPosition, t.bpm))
                 .ToList();
             //parse timeSignature
-            project.timeSignatures=ufProject.timeSignatures
+            project.timeSignatures = (ufProject.timeSignatures ?? Enumerable.Empty<UfTimeSignature>())
                 .Select(t => new UTimeSignature(t.measurePosition, t.numerator, t.denominator))
                 .ToList();
             //parse tracks

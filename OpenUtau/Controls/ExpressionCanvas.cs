@@ -36,6 +36,9 @@ namespace OpenUtau.App.Controls {
                 nameof(Key),
                 o => o.Key,
                 (o, v) => o.Key = v);
+        public static readonly DirectProperty<ExpressionCanvas, ExpDisMode> DisplayModeProperty =
+            AvaloniaProperty.RegisterDirect<ExpressionCanvas, ExpDisMode>(
+                nameof(DisplayMode), o => o.DisplayMode, (o, v) => o.DisplayMode = v);
         public static readonly DirectProperty<ExpressionCanvas, bool> ShowRealCurveProperty =
             AvaloniaProperty.RegisterDirect<ExpressionCanvas, bool>(
                 nameof(ShowRealCurve),
@@ -57,6 +60,11 @@ namespace OpenUtau.App.Controls {
         public string Key {
             get => key;
             set => SetAndRaise(KeyProperty, ref key, value);
+        }
+        private ExpDisMode displayMode = ExpDisMode.Visible;
+        public ExpDisMode DisplayMode {
+            get => displayMode;
+            set => SetAndRaise(DisplayModeProperty, ref displayMode, value);
         }
         public bool ShowRealCurve {
             get => showRealCurve;
@@ -132,6 +140,9 @@ namespace OpenUtau.App.Controls {
             }
             if (descriptor.max <= descriptor.min) {
                 return;
+            }
+            if (DisplayMode != ExpDisMode.Shadow) {
+                context.DrawRectangle(Brushes.Transparent, null, Bounds.WithX(0).WithY(0));
             }
             bool useTrackColor = Preferences.Default.UseTrackColor;
             var tcolor = ThemeManager.GetTrackColor(track.TrackColor);

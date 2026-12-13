@@ -72,13 +72,13 @@ pause
 exit /b 1
 
 :launch
-:: Prevent framework-dependent builds from rolling forward to .NET 11 when .NET 8 Desktop runtime is present
+:: Prevent framework-dependent builds from rolling forward unexpectedly when .NET 10 Desktop runtime is present
 if not exist "%APP_DIR%\hostfxr.dll" (
     if not defined DOTNET_ROLL_FORWARD (
-        dotnet --list-runtimes 2>nul | findstr /b /c:"Microsoft.WindowsDesktop.App 8." >nul 2>&1
+        dotnet --list-runtimes 2>nul | findstr /b /c:"Microsoft.WindowsDesktop.App 10." >nul 2>&1
         if !errorlevel! equ 0 (
             set "DOTNET_ROLL_FORWARD=Minor"
-            echo [%DATE% %TIME%] [INFO] Pinned DOTNET_ROLL_FORWARD=Minor ^(.NET 8.x runtime detected^). >> "%LOG_FILE%"
+            echo [%DATE% %TIME%] [INFO] Pinned DOTNET_ROLL_FORWARD=Minor ^(.NET 10.x runtime detected^). >> "%LOG_FILE%"
         )
     )
 )

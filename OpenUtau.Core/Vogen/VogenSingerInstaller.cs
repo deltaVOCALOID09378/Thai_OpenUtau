@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Threading.Tasks;
 
 namespace OpenUtau.Core.Vogen {
@@ -15,7 +15,7 @@ namespace OpenUtau.Core.Vogen {
             new Task(() => {
                 DocManager.Inst.ExecuteCmd(new SingersChangedNotification());
                 DocManager.Inst.ExecuteCmd(new ProgressBarNotification(0, $"Installed {fileName}"));
-            }).Start(DocManager.Inst.MainScheduler);
+            }).Start(DocManager.Inst.MainScheduler ?? TaskScheduler.Default);
         }
     }
 }

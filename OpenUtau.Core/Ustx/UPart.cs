@@ -1,23 +1,11 @@
-﻿// ============================================================================
-// 1. วัน/เดือน/ปี: 27 ตุลาคม พ.ศ. 2569 / 27 October 2026
-// 2. ชื่อไฟล์โค้ด: UPart.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 1.0
-// 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// 5. ตำแหน่งที่จัดวางไฟล์: D:\Program Developing\Thai_OpenUtau\OpenUtau.Core\Ustx\UPart.cs
-// 6. รายละเอียดการแก้ไข: เพิ่มการตรวจสอบ UExpressionType.MaskedCurve ป้องกันการนำไปใช้เป็น phoneme expression
-// ============================================================================
-
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using NWaves.Operations;
-using NWaves.Signals;
 using OpenUtau.Api;
 using OpenUtau.Core.Render;
-using OpenUtau.Core.SignalChain;
 using Serilog;
 using SharpCompress;
 using YamlDotNet.Serialization;
@@ -29,7 +17,12 @@ namespace OpenUtau.Core.Ustx {
         public int trackNo;
         public int position = 0;
 
-        [YamlIgnore] public virtual string DisplayName { get; }
+        /// <summary>
+        /// Stable identity that survives clone / cut-paste / reload.
+        /// </summary>
+        [YamlIgnore] public Pipeline.PartId Id { get; internal set; } = Pipeline.PartId.New();
+
+        [YamlIgnore] public virtual string DisplayName => name;
         [YamlIgnore] public virtual int Duration { set; get; }
         [YamlIgnore] public int End { get { return position + Duration; } }
 
@@ -53,22 +46,19 @@ namespace OpenUtau.Core.Ustx {
         public SortedSet<UNote> notes = new SortedSet<UNote>();
         [YamlMember(Order = 101)]
         public List<UCurve> curves = new List<UCurve>();
+        [YamlMember(Order = 102)]
+        public List<UMaskedCurve> maskedCurves = new List<UMaskedCurve>();
 
         [YamlIgnore] public List<UPhoneme> phonemes = new List<UPhoneme>();
         [YamlIgnore] public int phonemesRevision = 0;
         [YamlIgnore] public List<RenderPhrase> renderPhrases = new List<RenderPhrase>();
 
-        [YamlIgnore] private PhonemizerResponse phonemizerResponse;
+        [YamlIgnore] private PhonemizerResponse? phonemizerResponse;
         [YamlIgnore] private Dictionary<string, Phonemizer> overridePhonemizers = new Dictionary<string, Phonemizer>();
         [YamlIgnore] private long notesTimestamp;
         [YamlIgnore] private long phonemesTimestamp;
 
-        [YamlIgnore] private ISignalSource mix;
-        [YamlIgnore] private bool renderMixComplete = true;
-
         [YamlIgnore] public bool PhonemesUpToDate => notesTimestamp == phonemesTimestamp;
-        [YamlIgnore] public ISignalSource Mix => mix;
-        [YamlIgnore] public bool RenderMixComplete => renderMixComplete;
 
         public override string DisplayName => name;
         public override int Duration { get => duration; set => duration = value; }
@@ -78,6 +68,35 @@ namespace OpenUtau.Core.Ustx {
             project.timeAxis.TickPosToBarBeat(endTicks, out int bar, out int beat, out int remainingTicks);
             return project.timeAxis.BarBeatToTickPos(bar, beat + 1) - position;
         }
+        /// <summary>
+        /// Limits a line of curve values from (x0, y0) to (x1, y1) to the ticks of the part, from its
+        /// start to its end, cutting the line where it crosses them. False when the line lies wholly
+        /// outside the part, where values would have no effect.
+        /// </summary>
+        public bool ClipToPart(ref int x0, ref double y0, ref int x1, ref double y1) {
+            int start = 0;
+            int end = Duration;
+            if (Math.Max(x0, x1) < start || Math.Min(x0, x1) > end) {
+                return false;
+            }
+            (int ax, double ay, int bx, double by) = (x0, y0, x1, y1);
+            double At(int x) => ax == bx ? ay : ay + (by - ay) * (x - ax) / (bx - ax);
+            if (x0 < start) {
+                (x0, y0) = (start, At(start));
+            } else if (x0 > end) {
+                (x0, y0) = (end, At(end));
+            }
+            if (x1 < start) {
+                (x1, y1) = (start, At(start));
+            } else if (x1 > end) {
+                (x1, y1) = (end, At(end));
+            }
+            return true;
+        }
+
+        /// <summary>Whether a tick of the part lies within it.</summary>
+        public bool ContainsTick(int x) => 0 <= x && x <= Duration;
+
         public int GetMinDurTickForNoteEdit(UProject project, int noteEnd) {
             project.timeAxis.TickPosToBarBeat(position + noteEnd - 1, out int bar, out int beat, out int remainingTicks);
             return project.timeAxis.BarBeatToTickPos(bar + 2, 0) - position;
@@ -101,14 +120,33 @@ namespace OpenUtau.Core.Ustx {
             }
             Duration = Math.Max(Duration, GetMinDurTick(project));
             foreach (var curve in curves) {
-                if (project.expressions.TryGetValue(curve.abbr, out var descriptor)) {
+                // Curves may belong to track expressions, so resolve through the track.
+                // Keep the existing descriptor when not found, so that undoing an expression
+                // configuration change does not lose curves.
+                if (track.TryGetExpDescriptor(project, curve.abbr, out var descriptor)) {
                     curve.descriptor = descriptor;
                 }
             }
+            // Same as UNote.AfterLoad: drop data whose expression no longer exists.
+            foreach (var curve in curves.Where(curve => curve.descriptor == null)) {
+                Log.Warning($"Removed curve \"{curve.abbr}\" with unknown expression from part \"{name}\".");
+            }
+            curves.RemoveAll(curve => curve.descriptor == null);
+        }
+
+        [YamlIgnore] internal long phraseGeneration;
+        [YamlIgnore] internal long phraseAppliedGeneration;
+        [YamlIgnore] internal readonly Pipeline.PhraseBuildGate phraseGate = new Pipeline.PhraseBuildGate();
+
+        /// <summary>
+        /// Drops the phonemizers made for notes' phonemizer overrides, so the next validate makes new ones.
+        /// </summary>
+        internal void ResetOverridePhonemizers() {
+            overridePhonemizers.Clear();
         }
 
         public override void Validate(ValidateOptions options, UProject project, UTrack track) {
-            UNote lastNote = null;
+            UNote? lastNote = null;
             foreach (UNote note in notes) {
                 note.Prev = lastNote;
                 note.Next = null;
@@ -200,9 +238,15 @@ namespace OpenUtau.Core.Ustx {
                             note.phonemizerExpressions.Clear();
                         }
 
+                        // Duplicate indexes only matter per note; a set keeps this linear
+                        // instead of rescanning every phoneme added so far.
+                        var seenIndexes = new HashSet<(UNote, int)>();
                         for (int i = 0; i < resp.phonemes.Length; ++i) {
                             var indexes = new List<int>();
                             var note = notes.ElementAtOrDefault(resp.noteIndexes[i]);
+                            if (note == null) {
+                                continue;
+                            }
                             for (int j = 0; j < resp.phonemes[i].Length; ++j) {
                                 var phoneme = new UPhoneme() {
                                     rawPosition = resp.phonemes[i][j].position - position,
@@ -212,7 +256,7 @@ namespace OpenUtau.Core.Ustx {
                                     ErrorException = resp.phonemes[i][j].error
                                 };
                                 // Check for duplicate indexes
-                                if (phonemes.Any(p => p.Parent == phoneme.Parent && p.index == phoneme.index)) {
+                                if (!seenIndexes.Add((note, phoneme.index))) {
                                     try {
                                         throw new ArgumentException("Duplicate phoneme index.");
                                     } catch (Exception e) {
@@ -222,11 +266,12 @@ namespace OpenUtau.Core.Ustx {
                                 }
                                 phonemes.Add(phoneme);
                                 indexes.Add(phoneme.index);
-                                if (resp.phonemes[i][j].expressions != null && resp.phonemes[i][j].expressions.Any()) {
-                                    resp.phonemes[i][j].expressions.ForEach(exp => {
+                                if (resp.phonemes[i][j].expressions is { Count: > 0 } expressions) {
+                                    var targetNote = note;
+                                    expressions.ForEach(exp => {
                                         if (track.TryGetExpDescriptor(project, exp.abbr, out var descriptor)) {
-                                            if (descriptor.type != UExpressionType.Curve && descriptor.type != UExpressionType.MaskedCurve && descriptor.min <= exp.value && exp.value <= descriptor.max) {
-                                                note.phonemizerExpressions.Add(new UExpression(descriptor) {
+                                            if (descriptor.type != UExpressionType.Curve && descriptor.min <= exp.value && exp.value <= descriptor.max) {
+                                                targetNote.phonemizerExpressions.Add(new UExpression(descriptor) {
                                                     index = phoneme.index,
                                                     value = exp.value
                                                 });
@@ -244,7 +289,7 @@ namespace OpenUtau.Core.Ustx {
                 }
             }
             if (!options.SkipPhoneme) {
-                UPhoneme lastPhoneme = null;
+                UPhoneme? lastPhoneme = null;
                 foreach (var phoneme in phonemes) {
                     phoneme.Prev = lastPhoneme;
                     phoneme.Next = null;
@@ -281,6 +326,18 @@ namespace OpenUtau.Core.Ustx {
                         phoneme.releaseTimeDelta = o.releaseTimeDelta;
                     }
                 }
+                // A phonemizer is expected to return positions in order. Report it when that did
+                // not happen, instead of letting the safety treatment below repair it silently.
+                // rawPosition is the phonemizer output before user phoneme overrides are applied,
+                // so this only fires for the phonemizer itself, not for edited offsets.
+                for (int i = 0; i < phonemes.Count - 1; ++i) {
+                    if (phonemes[i].rawPosition > phonemes[i + 1].rawPosition) {
+                        Log.Warning("Out-of-order phonemes in part {Part}: {Phoneme} at {Position} comes after {Next} at {NextPosition}.",
+                            name, phonemes[i].rawPhoneme, phonemes[i].rawPosition,
+                            phonemes[i + 1].rawPhoneme, phonemes[i + 1].rawPosition);
+                        break;
+                    }
+                }
                 // Safety treatment after phonemizer output and phoneme overrides.
                 for (int i = phonemes.Count - 2; i >= 0; --i) {
                     phonemes[i].position = Math.Min(phonemes[i].position, phonemes[i + 1].position - 10);
@@ -293,10 +350,65 @@ namespace OpenUtau.Core.Ustx {
                     phoneme.Validate(options, project, track, this, note);
                 }
             }
-            if (PhonemesUpToDate) {
-                renderPhrases.Clear();
-                renderPhrases.AddRange(RenderPhrase.FromPart(project, track, this));
+        // Snapshot on the UI thread; the heavy phrase build runs off-thread
+        // and fills renderPhrases when it lands.
+            if (!PhonemesUpToDate) {
+                lock (this) {
+                    renderPhrases.Clear();
+                }
+                return;
             }
+            long generation = ++phraseGeneration;
+            var source = Pipeline.PhraseSource.FromPart(project, track, this, generation);
+            if (source == null) {
+                lock (this) {
+                    renderPhrases.Clear();
+                }
+                return;
+            }
+            Pipeline.DocumentSnapshotStore.Inst.SetPart(this, source);
+            phraseGate.MarkPending(generation);
+            var builder = Pipeline.PhraseSourceBuilder.Current;
+            if (builder != null && builder.Push(source, this)) {
+                return;
+            }
+            // No worker (test hosts): build inline.
+            try {
+                ApplyPhraseSourceResult(source, source.BuildPhrases());
+            } catch (Exception e) {
+                Log.Error(e, "Failed to build phrase source {part}", Id);
+                lock (this) {
+                    renderPhrases.Clear();
+                }
+                phraseGate.MarkCompleted(generation);
+            }
+        }
+
+        internal void ApplyPhraseSourceResult(Pipeline.PhraseSource source, RenderPhrase[] phrases) {
+            bool applied;
+            lock (this) {
+                applied = source.Generation > phraseAppliedGeneration;
+                if (applied) {
+                    phraseAppliedGeneration = source.Generation;
+                    renderPhrases.Clear();
+                    renderPhrases.AddRange(phrases);
+                }
+            }
+            if (!applied) {
+                return;
+            }
+            phraseGate.MarkCompleted(source.Generation);
+            if (DocManager.Inst.MainScheduler != null) {
+                RenderView.Inst.InvalidateAll();
+            }
+        }
+
+        /// <summary>
+        /// Bounded wait for the latest phrase-source build to land. Must not
+        /// be called while holding the project lock.
+        /// </summary>
+        internal bool WaitPhraseSource(TimeSpan timeout) {
+            return phraseGate.WaitFor(phraseGeneration, timeout);
         }
 
         internal void SetPhonemizerResponse(PhonemizerResponse response) {
@@ -316,33 +428,23 @@ namespace OpenUtau.Core.Ustx {
             }
         }
 
-        internal void SetMix(ISignalSource mix) {
-            lock (this) {
-                this.mix = mix;
-            }
-        }
-
-        internal void SetRenderMixComplete(bool complete) {
-            lock (this) {
-                renderMixComplete = complete;
-            }
-        }
-
         public override UPart Clone() {
             return new UVoicePart() {
+                Id = Id,
                 name = name,
                 comment = comment,
                 trackNo = trackNo,
                 position = position,
                 notes = new SortedSet<UNote>(notes.Select(note => note.Clone())),
                 curves = curves.Select(c => c.Clone()).ToList(),
+                maskedCurves = maskedCurves.Select(c => c.Clone()).ToList(),
                 Duration = Duration,
             };
         }
     }
 
     public class UWavePart : UPart {
-        string _filePath;
+        string _filePath = string.Empty;
 
         [YamlIgnore]
         public string FilePath {
@@ -353,7 +455,7 @@ namespace OpenUtau.Core.Ustx {
             get { return _filePath; }
         }
 
-        [YamlMember(Order = 100)] public string relativePath;
+        [YamlMember(Order = 100)] public string relativePath = string.Empty;
         [YamlMember(Order = 101)] public double fileDurationMs;
         [YamlMember(Order = 102)] public int skip;
         [YamlMember(Order = 103)] public int trim;
@@ -368,12 +470,11 @@ namespace OpenUtau.Core.Ustx {
             set { }
         }
         [YamlIgnore] bool Missing { get; set; }
-        [YamlIgnore] public float[] Samples { get; private set; }
-        [YamlIgnore] public Task<DiscreteSignal[]> Peaks { get; set; }
+        [YamlIgnore] public float[]? Samples { get; private set; }
+        [YamlIgnore] public Task<Format.WavePeaks?> Peaks { get; set; } = Task.FromResult<Format.WavePeaks?>(null);
 
         [YamlIgnore] public int channels;
         [YamlIgnore] public int sampleRate;
-        [YamlIgnore] public int peaksSampleRate;
 
         private int duration;
 
@@ -395,6 +496,7 @@ namespace OpenUtau.Core.Ustx {
 
         public override UPart Clone() {
             var part = new UWavePart() {
+                Id = Id,
                 _filePath = _filePath,
                 relativePath = relativePath,
                 skip = skip,
@@ -406,26 +508,33 @@ namespace OpenUtau.Core.Ustx {
 
         private readonly object loadLockObj = new object();
         public void Load(UProject project) {
-            try {
-                using (var waveStream = Format.Wave.OpenFile(FilePath)) {
-                    fileDurationMs = waveStream.TotalTime.TotalMilliseconds;
-                    channels = waveStream.WaveFormat.Channels;
-                }
-            } catch (Exception e) {
-                Log.Error(e, $"Failed to load wave part {FilePath}");
+            if (string.IsNullOrWhiteSpace(FilePath) || !Util.FileSystemSafety.IsReadableLocalFile(FilePath)) {
                 Missing = true;
                 if (fileDurationMs == 0) {
                     fileDurationMs = 10000;
                 }
-            }
-            lock (loadLockObj) {
-                if (Samples != null || Missing) {
-                    Peaks = Task.FromResult<DiscreteSignal[]>(null);
-                    return;
+            } else {
+                try {
+                    using (var waveStream = Format.Wave.OpenFile(FilePath)) {
+                        fileDurationMs = waveStream.TotalTime.TotalMilliseconds;
+                        channels = waveStream.WaveFormat.Channels;
+                    }
+                } catch (Exception e) {
+                    Log.Error(e, $"Failed to load wave part {FilePath}");
+                    Missing = true;
+                    if (fileDurationMs == 0) {
+                        fileDurationMs = 10000;
+                    }
                 }
             }
             UpdateDuration(project);
-            Peaks = Task.Run(() => {
+            lock (loadLockObj) {
+                if (Samples != null || Missing) {
+                    Peaks = Task.FromResult<Format.WavePeaks?>(null);
+                    return;
+                }
+            }
+            Peaks = Task.Run<Format.WavePeaks?>(() => {
                 var stopwatch = Stopwatch.StartNew();
                 using (var waveStream = Format.Wave.OpenFile(FilePath)) {
                     var samples = Format.Wave.GetStereoSamples(waveStream);
@@ -438,27 +547,7 @@ namespace OpenUtau.Core.Ustx {
                 Log.Information($"Loaded {FilePath} {stopwatch.Elapsed}");
 
                 stopwatch.Restart();
-                float[][] channelSamples = new float[channels][];
-                int length = Samples.Length / channels;
-                for (int i = 0; i < channels; ++i) {
-                    channelSamples[i] = new float[length];
-                }
-                int pos = 0;
-                for (int i = 0; i < length; ++i) {
-                    for (int j = 0; j < channels; ++j) {
-                        channelSamples[j][i] = Samples[pos++];
-                    }
-                }
-                DiscreteSignal[] peaks = new DiscreteSignal[channels];
-                var resampler = new Resampler();
-                for (int i = 0; i < channels; ++i) {
-                    peaks[i] = new DiscreteSignal(sampleRate, channelSamples[i], false);
-                    peaks[i] = resampler.Decimate(peaks[i], 10);
-                    for (int j = 0; j < peaks[i].Samples.Length; ++j) {
-                        peaks[i].Samples[j] = Math.Clamp(peaks[i].Samples[j], -1, 1);
-                    }
-                }
-                peaksSampleRate = sampleRate / 10;
+                var peaks = new Format.WavePeaks(Samples!, channels, sampleRate);
                 stopwatch.Stop();
                 Log.Information($"Built peaks {FilePath} {stopwatch.Elapsed}");
                 return peaks;
@@ -476,12 +565,12 @@ namespace OpenUtau.Core.Ustx {
         }
 
         public override void BeforeSave(UProject project, UTrack track) {
-            relativePath = Path.GetRelativePath(Path.GetDirectoryName(project.FilePath), FilePath);
+            relativePath = Path.GetRelativePath(Path.GetDirectoryName(project.FilePath) ?? string.Empty, FilePath);
         }
 
         public override void AfterLoad(UProject project, UTrack track) {
             try {
-                FilePath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(project.FilePath), relativePath ?? ""));
+                FilePath = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(project.FilePath) ?? string.Empty, relativePath ?? ""));
             } catch {
                 if (string.IsNullOrWhiteSpace(FilePath)) {
                     throw;
@@ -490,19 +579,22 @@ namespace OpenUtau.Core.Ustx {
             Load(project);
         }
 
-        public ISignalSource TrimSamples(UProject project) {
+        /// <summary>
+        /// The wave part's placement and trimmed pcm (fades applied to a copy; the
+        /// document's <see cref="Samples"/> is never mutated). Used by the slot-based
+        /// transport (playback and export).
+        /// </summary>
+        public (double offsetMs, double estimatedLengthMs, int channels, float[] pcm) GetTrimmedSamples(UProject project) {
             double offsetMs = project.timeAxis.TickPosToMsPos(position);
             double estimatedLengthMs = project.timeAxis.TickPosToMsPos(End) - offsetMs;
-            var waveSource = new WaveSource(
-                offsetMs,
-                estimatedLengthMs,
-                0, channels);
             int skipCount = (int)(GetSkipMs(project) * sampleRate / 1000) * channels;
             int trimCount = (int)(GetTrimMs(project) * sampleRate / 1000) * channels;
+            if (Samples == null) {
+                return (offsetMs, estimatedLengthMs, channels, Array.Empty<float>());
+            }
             int remainingCount = Samples.Length - skipCount - trimCount;
             if (remainingCount <= 0) {
-                waveSource.SetSamples(new float[0]);
-                return waveSource;
+                return (offsetMs, estimatedLengthMs, channels, new float[0]);
             }
             float[] trimmedSamples = new float[remainingCount];
             Array.Copy(Samples, skipCount, trimmedSamples, 0, remainingCount);
@@ -524,8 +616,8 @@ namespace OpenUtau.Core.Ustx {
                     }
                 }
             }
-            waveSource.SetSamples(trimmedSamples);
-            return waveSource;
+            return (offsetMs, estimatedLengthMs, channels, trimmedSamples);
         }
+
     }
 }

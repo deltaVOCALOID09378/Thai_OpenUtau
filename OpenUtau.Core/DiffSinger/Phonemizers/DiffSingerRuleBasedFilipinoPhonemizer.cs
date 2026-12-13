@@ -31,7 +31,7 @@ namespace OpenUtau.Core.G2p {
                 .ToArray();
         }
 
-        public string[] Query(string grapheme) {
+        public string[]? Query(string grapheme) {
             if (string.IsNullOrEmpty(grapheme) || kAllPunct.IsMatch(grapheme)) {
                 return null;
             }
@@ -79,7 +79,7 @@ namespace OpenUtau.Core.G2p {
                                 phonemes[^1] = "ty";
                                 break;
                             case "s":
-                                phonemes[^1] = "sh";
+                                phonemes[^1] = "sy";
                                 break;
                             default:
                                 phonemes.Add("h");
@@ -146,7 +146,7 @@ namespace OpenUtau.Core.DiffSinger {
     public class DiffSingerRuleBasedFilipinoPhonemizer : DiffSingerG2pPhonemizer {
         protected override string GetDictionaryName() => "dsdict-fil.yaml";
 
-        protected override string GetLangCode() => "fil";
+        public override string GetLangCode() => "fil";
 
         protected override IG2p LoadBaseG2p() => new RuleBasedFilipinoG2p();
 

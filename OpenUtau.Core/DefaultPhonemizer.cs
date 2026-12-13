@@ -11,14 +11,21 @@ using OpenUtau.Core.Ustx;
 using System.Linq;
 
 namespace OpenUtau.Core {
-    [Phonemizer("Default UTAU Phonemizer", "Default UTAU", language: "UTAU")]
+    /// <summary>
+    /// The simplest Phonemizer possible. Simply pass the lyric as phoneme.
+    /// </summary>
+    [Phonemizer("Default Phonemizer", "Select Phonemizer")]
     public class DefaultPhonemizer : Phonemizer {
-        private USinger singer;
+        private USinger? singer;
         public override void SetSinger(USinger singer) => this.singer = singer;
         public override Result Process(Note[] notes, Note? prev, Note? next, Note? prevNeighbour, Note? nextNeighbour, Note[] prevNeighbours) {
             string alias = notes[0].lyric;
             var attr0 = notes[0].phonemeAttributes?.FirstOrDefault(attr => attr.index == 0) ?? default;
-            if (singer.TryGetMappedOto(notes[0].lyric, notes[0].tone + attr0.toneShift, attr0.voiceColor, out var oto)) {
+            string color = attr0.voiceColor ?? GetParentVoiceColor();
+            int shift = attr0.toneShift ?? GetParentToneShift();
+            int? alt = attr0.alternate ?? GetParentAlternate();
+
+            if (singer != null && singer.TryGetMappedOto(notes[0].lyric + alt, notes[0].tone + shift, color, out var oto)) {
                 alias = oto.Alias;
             }
             return new Result {

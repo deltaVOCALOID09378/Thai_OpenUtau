@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
@@ -13,8 +13,8 @@ namespace OpenUtau.Core.Enunu {
     [Phonemizer("Enunu Korean Phonemizer", "Korean", "EX3", language: "ENUNU")]
     public class EnunuKoreanPhonemizer : EnunuPhonemizer {
         readonly string PhonemizerType = "ENUNU KO";
-        public string semivowelSep;
-        private KoreanENUNUSetting koreanENUNUSetting; // Manages Settings
+        public string semivowelSep = string.Empty;
+        private KoreanENUNUSetting? koreanENUNUSetting; // Manages Settings
         private bool isSeparateSemiVowels; // Nanages n y a or ny a
         
         /// <summary>
@@ -168,13 +168,15 @@ namespace OpenUtau.Core.Enunu {
             };
     
         struct TimingResult {
-            public string path_full_timing;
-            public string path_mono_timing;
+            public string path_full_timing = string.Empty;
+            public string path_mono_timing = string.Empty;
+            public TimingResult() { }
         }
 
         struct TimingResponse {
-            public string error;
-            public TimingResult result;
+            public string? error = null;
+            public TimingResult result = new TimingResult();
+            public TimingResponse() { }
         }
         public override void SetSinger(USinger singer) {
             if (singer.SingerType != USingerType.Enunu) {return;}
@@ -288,7 +290,7 @@ namespace OpenUtau.Core.Enunu {
             // uses KO-ENUNU.ini, jamo_dict.yaml
             public bool isSeparateSemiVowels;
             public string yamlFileName;
-            private KoreanPhonemizerUtil.JamoDictionary jamoDict;
+            private KoreanPhonemizerUtil.JamoDictionary jamoDict = new KoreanPhonemizerUtil.JamoDictionary();
             public KoreanENUNUSetting(string yamlFileName) {
                 this.yamlFileName = yamlFileName;
             }
@@ -296,19 +298,20 @@ namespace OpenUtau.Core.Enunu {
                 // ko-ENUNU.ini + jamo_dict.yaml
                 SetOrReadThisValue("SETTING", "Separate semivowels, like 'n y a'(otherwise 'ny a')", false, out var resultValue); // 반자음 떼기 유무 - 기본값 false
                 isSeparateSemiVowels = resultValue;
-                
+                var singerLocation = singer?.Location ?? string.Empty;
                 try {
-                    jamoDict = Yaml.DefaultDeserializer.Deserialize<KoreanPhonemizerUtil.JamoDictionary>(File.ReadAllText(Path.Combine(singer.Location, yamlFileName)));
-                    if (jamoDict == null) {
+                    var deserialized = Yaml.DefaultDeserializer.Deserialize<KoreanPhonemizerUtil.JamoDictionary>(File.ReadAllText(Path.Combine(singerLocation, yamlFileName)));
+                    if (deserialized == null) {
                         throw new IOException("yaml file is null");
                     }
+                    jamoDict = deserialized;
                 }
                 catch (IOException e) {
-                    Log.Error(e, $"Failed to read {Path.Combine(singer.Location, yamlFileName)}");
+                    Log.Error(e, $"Failed to read {Path.Combine(singerLocation, yamlFileName)}");
 
                     jamoDict = new KoreanPhonemizerUtil.JamoDictionary(firstDefaultConsonants.ToArray(), plainDefaultVowels.ToArray(), semiDefaultVowels.ToArray(), finalDefaultConsonants.ToArray());
 
-                    File.WriteAllText(Path.Combine(singer.Location, yamlFileName), Yaml.DefaultSerializer.Serialize(jamoDict));
+                    File.WriteAllText(Path.Combine(singerLocation, yamlFileName), Yaml.DefaultSerializer.Serialize(jamoDict));
                 }
                 
             }
@@ -395,6 +398,7 @@ namespace OpenUtau.Core.Enunu {
         Dictionary<Note[], Phoneme[]> partResult = new Dictionary<Note[], Phoneme[]>();
         
         public override void SetUp(Note[][] notes, UProject project, UTrack track) {
+            base.SetUp(notes, project, track);
             partResult.Clear();
             if (notes.Length == 0 || singer == null || !singer.Found) {
                 return;
@@ -431,7 +435,7 @@ namespace OpenUtau.Core.Enunu {
             using (var stream = new MemoryStream()) {
                 using (var writer = new BinaryWriter(stream)) {
                     writer.Write(this.PhonemizerType);
-                    writer.Write(this.singer.Location);
+                    writer.Write(this.singer?.Location ?? string.Empty);
                     writer.Write(bpm);
                     foreach (var ns in notes) {
                         foreach (var n in ns) {
@@ -469,6 +473,9 @@ namespace OpenUtau.Core.Enunu {
             using (var reader = new StreamReader(path, Encoding.UTF8)) {
                 while (!reader.EndOfStream) {
                     var line = reader.ReadLine();
+                    if (line == null) {
+                        continue;
+                    }
                     var parts = line.Split();
                     if (parts.Length == 3 &&
                         long.TryParse(parts[0], out long pos) &&
@@ -517,7 +524,7 @@ namespace OpenUtau.Core.Enunu {
             if (partResult.TryGetValue(notes, out var phonemes)) {
                 var phonemes_ = phonemes.Select(p => {
                         double posMs = p.position * 0.1;
-                        p.position = MsToTick(posMs) - notes[0].position;
+                        p.position = timeAxis.MsPosToTickPos(posMs) - notes[0].position;
                         return p;
                     }).ToArray();
 

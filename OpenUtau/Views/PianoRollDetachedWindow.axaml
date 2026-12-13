@@ -6,7 +6,7 @@
 <!-- 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau\Views\PianoRollDetachedWindow.axaml -->
 <!-- 6. Changes      :                                                            -->
 <!--    - v1.0 (21/10/2026): Floating Modern Dark Card detached Piano Roll window. -->
-<!--    - v1.2 (29/11/2026): Restored SystemDecorations="Full" and standard OS title bar with Minimize, Maximize, and Close buttons matching MainWindow. -->
+<!--    - v1.2 (29/11/2026): Restored WindowDecorations="Full" and standard OS title bar with Minimize, Maximize, and Close buttons matching MainWindow. -->
 <!-- ============================================================================ -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -25,7 +25,7 @@
         MinWidth="400" MinHeight="300"
         Width="1200" Height="650"
         CanResize="True"
-        SystemDecorations="Full"
+        WindowDecorations="Full"
         Focusable="True" GotFocus="WindowGotFocus"
         TransparencyLevelHint="None"
         Background="{DynamicResource WorkspaceCanvasBrush}"

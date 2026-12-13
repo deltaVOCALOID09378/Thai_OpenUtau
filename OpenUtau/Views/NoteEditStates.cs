@@ -100,11 +100,11 @@ namespace OpenUtau.App.Views {
             if (point.X > control.Bounds.Width - edgeMargin) {
                 double panPixels = Math.Min(24.0, (point.X - (control.Bounds.Width - edgeMargin)) * 0.35 + 4.0);
                 double panTicks = panPixels / notesVm.TickWidth;
-                notesVm.TickOffset = Math.Max(0, notesVm.TickOffset + panTicks);
-            } else if (point.X < edgeMargin && notesVm.TickOffset > 0) {
+                notesVm.TickOffset = notesVm.ClampTickOffset(notesVm.TickOffset + panTicks);
+            } else if (point.X < edgeMargin && notesVm.TickOffset > notesVm.HScrollBarMin) {
                 double panPixels = Math.Min(24.0, (edgeMargin - point.X) * 0.35 + 4.0);
                 double panTicks = panPixels / notesVm.TickWidth;
-                notesVm.TickOffset = Math.Max(0, notesVm.TickOffset - panTicks);
+                notesVm.TickOffset = notesVm.ClampTickOffset(notesVm.TickOffset - panTicks);
             }
         }
         public static void Swap<T>(ref T a, ref T b) {
@@ -684,7 +684,7 @@ namespace OpenUtau.App.Views {
             double deltaX = (point.X - startPoint.X) / notesVm.TickWidth;
             double deltaY = (point.Y - startPoint.Y) / notesVm.TrackHeight;
             startPoint = point;
-            notesVm.TickOffset = Math.Max(0, notesVm.TickOffset - deltaX);
+            notesVm.TickOffset = notesVm.ClampTickOffset(notesVm.TickOffset - deltaX);
             notesVm.TrackOffset = Math.Max(0, notesVm.TrackOffset - deltaY);
         }
     }

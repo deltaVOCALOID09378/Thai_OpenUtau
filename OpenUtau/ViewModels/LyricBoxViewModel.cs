@@ -8,33 +8,32 @@
 // ============================================================================
 using System;
 using System.Linq;
-using System.Reactive.Linq;
 using System.Threading.Tasks;
 using DynamicData.Binding;
 using OpenUtau.Core;
 using OpenUtau.Core.Ustx;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.SourceGenerators;
 
 namespace OpenUtau.App.ViewModels {
-    class LyricBoxViewModel : ViewModelBase {
-        public class SuggestionItem {
+    partial class LyricBoxViewModel : ViewModelBase {
+        public partial class SuggestionItem {
             public string Alias { get; set; } = string.Empty;
             public string Source { get; set; } = string.Empty;
         }
 
-        [Reactive] public UVoicePart? Part { get; set; }
-        [Reactive] public LyricBoxNoteOrPhoneme? NoteOrPhoneme { get; set; }
-        [Reactive] public bool IsVisible { get; set; }
-        [Reactive] public string? Text { get; set; }
+        [Reactive] public partial UVoicePart? Part { get; set; }
+        [Reactive] public partial LyricBoxNoteOrPhoneme? NoteOrPhoneme { get; set; }
+        [Reactive] public partial bool IsVisible { get; set; }
+        [Reactive] public partial string? Text { get; set; }
         /// <summary>When editing phoneme: true = editing only tag; commit builds full = Text + "/" + PhonemeOtherPart.</summary>
-        [Reactive] public bool EditPhonemeTagOnly { get; set; }
+        [Reactive] public partial bool EditPhonemeTagOnly { get; set; }
         /// <summary>When editing phoneme: true = editing only phoneme part; commit builds full = (PhonemeOtherPart + "/") + Text.</summary>
-        [Reactive] public bool EditPhonemePhonemeOnly { get; set; }
+        [Reactive] public partial bool EditPhonemePhonemeOnly { get; set; }
         /// <summary>The other part (phoneme-only when EditPhonemeTagOnly, tag when EditPhonemePhonemeOnly).</summary>
-        [Reactive] public string? PhonemeOtherPart { get; set; }
-        [Reactive] public SuggestionItem? SelectedSuggestion { get; set; }
-        [Reactive] public ObservableCollectionExtended<SuggestionItem> Suggestions { get; set; }
+        [Reactive] public partial string? PhonemeOtherPart { get; set; }
+        [Reactive] public partial SuggestionItem? SelectedSuggestion { get; set; }
+        [Reactive] public partial ObservableCollectionExtended<SuggestionItem> Suggestions { get; set; }
 
         public bool IsAliasBox => isAliasBox.Value;
         private readonly ObservableAsPropertyHelper<bool> isAliasBox;
@@ -45,8 +44,7 @@ namespace OpenUtau.App.ViewModels {
 
             this.WhenAnyValue(x => x.Text, x => x.IsVisible)
                 .Subscribe(_ => UpdateSuggestion());
-            this.WhenAnyValue(x => x.SelectedSuggestion)
-                .WhereNotNull()
+            ObservableMixins.WhereNotNull(this.WhenAnyValue(x => x.SelectedSuggestion))
                 .Subscribe(ss => Serilog.Log.Information(ss.Alias));
 
             isAliasBox = this.WhenAnyValue(x => x.NoteOrPhoneme)
@@ -68,9 +66,13 @@ namespace OpenUtau.App.ViewModels {
                 return;
             }
             var scheduler = TaskScheduler.FromCurrentSynchronizationContext();
-            Task.Run(() => singer.GetSuggestions(Text ?? "").Select(oto => new SuggestionItem() {
-                Alias = oto.Alias,
-                Source = string.IsNullOrEmpty(oto.Set) ? singer.Id : $"{oto.Set}",
+            Task.Run(() => singer.GetSuggestions(Text ?? "", IsAliasBox).Select(oto => new SuggestionItem() {
+                Alias = oto.Key,
+                Source = string.IsNullOrEmpty(oto.Value.Set)
+                    ? singer.Id
+                    : oto.Key == oto.Value.Alias
+                        ? $"{oto.Value.Set}"
+                        : ThemeManager.GetString("oto.phonetic"),
             }).Take(32).ToList()).ContinueWith(task => {
                 Suggestions.Clear();
                 if (!string.IsNullOrEmpty(Text) && Core.Util.ActiveLyricsHelper.Inst.Current != null) {
@@ -135,12 +137,12 @@ namespace OpenUtau.App.ViewModels {
     }
 
     public abstract class LyricBoxNoteOrPhoneme { }
-    public class LyricBoxNote : LyricBoxNoteOrPhoneme {
+    public partial class LyricBoxNote : LyricBoxNoteOrPhoneme {
         public UNote note;
         public LyricBoxNote(UNote note) { this.note = note; }
         public UNote Unwrap() => note;
     }
-    public class LyricBoxPhoneme : LyricBoxNoteOrPhoneme {
+    public partial class LyricBoxPhoneme : LyricBoxNoteOrPhoneme {
         public UPhoneme phoneme;
         public LyricBoxPhoneme(UPhoneme phoneme) { this.phoneme = phoneme; }
         public UPhoneme Unwrap() => phoneme;

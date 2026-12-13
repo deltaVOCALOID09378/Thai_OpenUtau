@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -54,7 +54,7 @@ namespace OpenUtau.Classic {
                 return;
             }
             foreach (var otoSet in voicebank.OtoSets) {
-                string dir = Path.Combine(path, Path.GetDirectoryName(otoSet.File));
+                string dir = Path.Combine(path, Path.GetDirectoryName(otoSet.File) ?? string.Empty);
                 foreach (var oto in otoSet.Otos) {
                     if (string.IsNullOrEmpty(oto.FileTrace?.line) || oto.FileTrace.line.StartsWith("#Charset:")) {
                         continue;
@@ -264,7 +264,7 @@ namespace OpenUtau.Classic {
                 }
                 if (group.Key != fileTraceLine.Split('=')[0].Trim() && !group.Key.IsNormalized()) {
                     Errors.Add(new VoicebankError() {
-                        soundFile = Path.Combine(Path.GetDirectoryName(otoSet.File), group.Key),
+                        soundFile = Path.Combine(Path.GetDirectoryName(otoSet.File) ?? string.Empty, group.Key),
                         messageKey = "singererror.wavisnfd",
                     });
                 }
@@ -289,7 +289,7 @@ namespace OpenUtau.Classic {
         /// <returns></returns>
         bool CheckCaseMatchForFileReference(OtoSet otoSet) {
             return CheckCaseMatchForFileReference(
-                Directory.GetParent(otoSet.File).FullName,
+                Directory.GetParent(otoSet.File)?.FullName ?? Path.GetDirectoryName(otoSet.File) ?? string.Empty,
                 otoSet.Otos
                     .Select(oto => oto.Wav)
                     .Append(otoSet.File)//oto.ini itself
@@ -300,6 +300,7 @@ namespace OpenUtau.Classic {
             bool valid = true;
             Dictionary<string, string> fileNamesLowerToActual = Directory.GetFiles(folder)
                 .Select(Path.GetFileName)
+                .OfType<string>()
                 .ToDictionary(x => x.ToLower(), x => x);
             foreach (string fileName in correctFileNames) {
                 if (string.IsNullOrWhiteSpace(fileName) || !fileNamesLowerToActual.ContainsKey(fileName.ToLower())) {

@@ -230,7 +230,7 @@ namespace OpenUtau.UiTest {
                     HeadlessUi.Flush();
                     HeadlessUi.Flush();
                     Assert.True(dialog.FindControl<Control>("OtoPlot")!.IsEffectivelyVisible);
-                    Assert.Empty(HeadlessUi.Errors.Snapshot().Where(e => !e.Contains("Binding")));
+                    Assert.DoesNotContain(HeadlessUi.Errors.Snapshot(), e => !e.Contains("Binding"));
                 } finally {
                     dialog.Close();
                 }

@@ -23,24 +23,24 @@ namespace OpenUtau.Api {
 
         protected readonly static Regex kAllPunct = new Regex(@"^[\p{P}]$");
 
-        protected Dictionary<string, int> GraphemeIndexes { get; set; }
-        protected string[] Phonemes { get; set; }
-        protected IG2p Dict { get; set; }
-        protected InferenceSession Session { get; set; }
-        protected Dictionary<string, string[]> PredCache { get; set; }
+        protected Dictionary<string, int> GraphemeIndexes { get; set; } = new Dictionary<string, int>();
+        protected string[] Phonemes { get; set; } = Array.Empty<string>();
+        protected IG2p Dict { get; set; } = G2pDictionary.NewBuilder().Build();
+        protected InferenceSession? Session { get; set; }
+        protected Dictionary<string, string[]> PredCache { get; set; } = new Dictionary<string, string[]>();
 
-        protected Tuple<IG2p, InferenceSession> LoadPack(
+        protected Tuple<IG2p, InferenceSession?> LoadPack(
             byte[] data,
-            Func<string, string> prepGrapheme = null,
-            Func<string, string> prepPhoneme = null) {
+            Func<string, string>? prepGrapheme = null,
+            Func<string, string>? prepPhoneme = null) {
             if (data == null || data.Length == 0) {
-                return Tuple.Create((IG2p)G2pDictionary.NewBuilder().Build(), (InferenceSession)null);
+                return Tuple.Create((IG2p)G2pDictionary.NewBuilder().Build(), (InferenceSession?)null);
             }
             prepGrapheme = prepGrapheme ?? ((string s) => s);
             prepPhoneme = prepPhoneme ?? ((string s) => s);
-            string[] dictTxt = Zip.ExtractText(data, "dict.txt");
-            string[] phonesTxt = Zip.ExtractText(data, "phones.txt");
-            byte[] g2pData = Zip.ExtractBytes(data, "g2p.onnx");
+            string[]? dictTxt = Zip.ExtractText(data, "dict.txt");
+            string[]? phonesTxt = Zip.ExtractText(data, "phones.txt");
+            byte[]? g2pData = Zip.ExtractBytes(data, "g2p.onnx");
             var builder = G2pDictionary.NewBuilder();
             if (phonesTxt != null) {
                 phonesTxt.Select(line => line.Trim())
@@ -50,23 +50,17 @@ namespace OpenUtau.Api {
                     .ForEach(parts => builder.AddSymbol(prepPhoneme(parts[0]), parts[1]));
             }
             if (dictTxt != null) {
-                var loadedWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 dictTxt.Where(line => !line.StartsWith(";;;"))
                     .Select(line => line.Trim())
                     .Select(line => line.Split(new string[] { "  " }, StringSplitOptions.None))
                     .Where(parts => parts.Length == 2)
                     .ToList()
-                    .ForEach(parts => {
-                        string word = prepGrapheme(parts[0]);
-                        if (loadedWords.Add(word)) {
-                            builder.AddEntry(word, parts[1].Split().Select(symbol => prepPhoneme(symbol)));
-                        }
-                    });
-
-
+                    .ForEach(parts => builder.AddEntry(
+                        prepGrapheme(parts[0]),
+                        parts[1].Split().Select(symbol => prepPhoneme(symbol))));
             }
             var dict = builder.Build();
-            InferenceSession session = null;
+            InferenceSession? session = null;
             if (g2pData != null && g2pData.Length > 0) {
                 try {
                     session = new InferenceSession(g2pData);
@@ -96,7 +90,7 @@ namespace OpenUtau.Api {
             return Dict.IsGlide(symbol);
         }
 
-        public string[] Query(string grapheme) {
+        public string[]? Query(string grapheme) {
             if (grapheme.Length == 0 || kAllPunct.IsMatch(grapheme)) {
                 return null;
             }

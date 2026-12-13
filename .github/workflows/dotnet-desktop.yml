@@ -15,10 +15,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup .NET 8.0 SDK
+      - name: Setup .NET 10.0 SDK
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
 
       - name: Restore dependencies
         env:
@@ -31,4 +31,7 @@ jobs:
         run: dotnet build "Thai OpenUtau.sln" -c Release --no-restore
 
       - name: Run unit tests
-        run: dotnet test OpenUtau.Test/OpenUtau.Test.csproj -c Release --no-build --filter "FullyQualifiedName~WorldlineInteropTest|FullyQualifiedName~ToolsAndPluginSafetyTest|FullyQualifiedName~DeltaSingerProfileResolverTest" -- xUnit.PreEnumerateTheories=false xUnit.ParallelizeTestCollections=false
+        run: dotnet test --project OpenUtau.Test/OpenUtau.Test.csproj -c Release --no-build --filter-class "*WorldlineInteropTest*" --filter-class "*ToolsAndPluginSafetyTest*" --filter-class "*DeltaSingerProfileResolverTest*"
+
+      - name: Run UI tests
+        run: dotnet test --project OpenUtau.UiTest/OpenUtau.UiTest.csproj -c Release --no-build

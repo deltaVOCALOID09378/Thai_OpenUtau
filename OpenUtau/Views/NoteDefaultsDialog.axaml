@@ -14,6 +14,7 @@
         xmlns:c="using:OpenUtau.Controls"
         xmlns:ac="using:OpenUtau.App.Controls"
         mc:Ignorable="d" d:DesignWidth="600" d:DesignHeight="560"
+        x:DataType="vm:NoteDefaultsViewModel"
         x:Class="OpenUtau.App.Views.NoteDefaultsDialog"
         Icon="/Assets/Thai OpenUtau Logo.ico"
         Title="{DynamicResource pianoroll.menu.notedefaults}"

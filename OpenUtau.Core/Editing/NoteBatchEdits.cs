@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
-using OpenUtau.Core.Render;
 using OpenUtau.Core.Ustx;
 using OpenUtau.Core.Format;
+using OpenUtau.Core.DiffSinger;
 
 namespace OpenUtau.Core.Editing {
     public class AddTailNote : BatchEdit {
@@ -67,38 +67,6 @@ namespace OpenUtau.Core.Editing {
             docManager.StartUndoGroup("command.batch.note", true);
             foreach (var note in toRemove) {
                 note.lyric = lyric;
-                docManager.ExecuteCmd(new RemoveNoteCommand(part, note));
-            }
-            docManager.EndUndoGroup();
-        }
-    }
-
-    // Made And Checked By DELTA SYNTH & Gemini AI
-    // Original by DELTA
-    // Removes tail "R" notes and simultaneously cleans "cl" and "っ" suffix notes
-    public class RemoveTailRestAndSuffixes : BatchEdit {
-        public string Name => "pianoroll.menu.notes.removetailrestandsuffixes";
-
-        // Set of lyrics that should be removed as "rest/suffix" notes
-        private static readonly HashSet<string> RemovableSet = new HashSet<string> {
-            "R", "cl", "っ"
-        };
-
-        bool NeedToBeRemoved(UNote note) {
-            // Remove if the lyric is in the removable set AND the note is at the tail
-            // (i.e., it's not followed by another note immediately)
-            return RemovableSet.Contains(note.lyric)
-                && (note.Next == null || note.Next.position > note.End);
-        }
-
-        public void Run(UProject project, UVoicePart part, List<UNote> selectedNotes, DocManager docManager) {
-            var notes = selectedNotes.Count > 0 ? selectedNotes : part.notes.ToList();
-            List<UNote> toRemove = notes.Where(NeedToBeRemoved).ToList();
-            if (toRemove.Count == 0) {
-                return;
-            }
-            docManager.StartUndoGroup("command.batch.note", true);
-            foreach (var note in toRemove) {
                 docManager.ExecuteCmd(new RemoveNoteCommand(part, note));
             }
             docManager.EndUndoGroup();
@@ -346,10 +314,13 @@ namespace OpenUtau.Core.Editing {
             foreach (var note in notes) {
                 foreach (UPhoneme phoneme in part.phonemes) {
                     if (phoneme.Parent == note && phoneme.Prev != null && phoneme.PositionMs == phoneme.Prev.EndMs) {
-                        docManager.ExecuteCmd(new PhonemePreutterCommand(part, note, phoneme.index, phoneme, (float)phoneme.maxOtoPreutter));
-                        var overlap = phoneme.preutter * ratio;
-                        if (overlap > phoneme.autoOverlap) {
-                            docManager.ExecuteCmd(new PhonemeOverlapCommand(part, note, phoneme.index, phoneme, (float)(overlap - phoneme.autoOverlap)));
+                        var max = Math.Min(phoneme.maxOtoPreutter, phoneme.Prev.DurationMs - 5);
+                        docManager.ExecuteCmd(new PhonemePreutterCommand(part, note, phoneme.index, phoneme, (float)(max - phoneme.autoPreutter)));
+                        if (phoneme.autoOverlap > 0) {
+                            var overlap = max * ratio;
+                            if (overlap > phoneme.autoOverlap) {
+                                docManager.ExecuteCmd(new PhonemeOverlapCommand(part, note, phoneme.index, phoneme, (float)(overlap - phoneme.autoOverlap)));
+                            }
                         }
                     }
                 }
@@ -466,6 +437,39 @@ namespace OpenUtau.Core.Editing {
         }
     }
 
+    // Made And Checked By DELTA SYNTH & Gemini AI
+    // Original by DELTA
+    // Removes tail "R" notes and simultaneously cleans "cl" and "っ" suffix notes
+    public class RemoveTailRestAndSuffixes : BatchEdit {
+        public string Name => "pianoroll.menu.notes.removetailrestandsuffixes";
+
+        // Set of lyrics that should be removed as "rest/suffix" notes
+        private static readonly HashSet<string> RemovableSet = new HashSet<string> {
+            "R", "cl", "っ"
+        };
+
+        bool NeedToBeRemoved(UNote note) {
+            // Remove if the lyric is in the removable set AND the note is at the tail
+            // (i.e., it's not followed by another note immediately)
+            return RemovableSet.Contains(note.lyric)
+                && (note.Next == null || note.Next.position > note.End);
+        }
+
+        public void Run(UProject project, UVoicePart part, List<UNote> selectedNotes, DocManager docManager) {
+            var notes = selectedNotes.Count > 0 ? selectedNotes : part.notes.ToList();
+            List<UNote> toRemove = notes.Where(NeedToBeRemoved).ToList();
+            if (toRemove.Count == 0) {
+                return;
+            }
+            docManager.StartUndoGroup("command.batch.note", true);
+            foreach (var note in toRemove) {
+                docManager.ExecuteCmd(new RemoveNoteCommand(part, note));
+            }
+            docManager.EndUndoGroup();
+        }
+    }
+
+
     public class LoadRenderedPitch : BatchEdit {
         public virtual string Name => name;
 
@@ -486,6 +490,9 @@ namespace OpenUtau.Core.Editing {
         public void RunAsync(
             UProject project, UVoicePart part, List<UNote> selectedNotes, DocManager docManager,
             Action<int, int> setProgressCallback, CancellationToken cancellationToken) {
+            // The pre-render pass holds the same ONNX locks for whole audio phrases, which
+            // would cost one audio render per phrase of this edit.
+            using var preRenderHold = PlaybackManager.Inst.HoldPreRender();
             RunInternal(
                 project, part, selectedNotes, docManager,
                 setProgressCallback, cancellationToken);
@@ -513,7 +520,7 @@ namespace OpenUtau.Core.Editing {
             if (renderer == null || !renderer.SupportsRenderPitch) {
                 if (showUnsupportedError) {
                     var e = new MessageCustomizableException(
-                        "Current renderer doesn't support generating pitch curve",
+                        "Current renderer doesn't support generating pitch curve", 
                         $"<translate:errors.editing.autopitch.unsupported>",
                         new Exception());
                     DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(e));
@@ -524,17 +531,27 @@ namespace OpenUtau.Core.Editing {
             var positions = notes.Select(n => n.position + part.position).ToHashSet();
             var phrases = part.renderPhrases.Where(phrase => phrase.notes.Any(n => positions.Contains(phrase.position + n.position))).ToArray();
             float minPitD = -1200;
+            UExpressionDescriptor? pitdDescriptor = null;
             if (project.expressions.TryGetValue(Format.Ustx.PITD, out var descriptor)) {
                 minPitD = descriptor.min;
+                pitdDescriptor = descriptor;
             }
 
             int finished = 0;
             setProgressCallback(0, phrases.Length);
-            var commands = new List<SetCurveCommand>();
+            // Points, not commands: one command per point meant a publish, a snapshot
+            // invalidation and a validate merge each, tens of thousands of times.
+            var points = new List<(int x, int y, int lastX, int lastY)>();
+            // The model's own pitch goes into the rendered pitch masked curve too, for expression graphs to read.
+            var cleared = new List<(int from, int to)>();
+            var rendered = new List<(int x, float y)>();
+            // A track whose graph prefers the pitch override keeps PITD as the user's own.
+            bool prefersOverride = ExpressionGraph.ExpressionGraphProgram
+                .PrefersPitchOverride(project, project.tracks[part.trackNo]);
             for (int ph_i = phrases.Count() - 1; ph_i >= 0; ph_i--) {
                 var phrase = phrases[ph_i];
-                RenderPitchResult result;
-                if (pitchSteps.HasValue && renderer is DiffSinger.DiffSingerRenderer diffSingerRenderer) {
+                Render.RenderPitchResult? result;
+                if (pitchSteps.HasValue && renderer is DiffSingerRenderer diffSingerRenderer) {
                     result = diffSingerRenderer.LoadRenderedPitchLive(
                         phrase, positions, pitchSteps.Value, fastRealtime);
                 } else {
@@ -543,44 +560,60 @@ namespace OpenUtau.Core.Editing {
                 if (result == null) {
                     continue;
                 }
-                int? lastX = null;
-                int? lastY = null;
-                // TODO: Optimize interpolation and command.
+                int clearedBefore = cleared.Count;
+                int phraseStart = phrase.position - part.position;
+                CollectRenderedPitch(result, phraseStart, phrase.duration, cleared, rendered);
+                // The result's padding (1 s for Voicevox) overlaps the neighbouring phrases; only clear the
+                // phrase's own span, so their rendered pitch is not erased.
+                ClampRanges(cleared, clearedBefore, phraseStart - phrase.leading, phraseStart + phrase.duration);
+                // TODO: Optimize interpolation.
                 if (cancellationToken.IsCancellationRequested) break;
+                if (prefersOverride) {
+                    finished += 1;
+                    setProgressCallback(finished, phrases.Length);
+                    continue;
+                }
                 // Take the first negative tick before start and the first tick after end for each segment;
                 // Reverse traversal, so that when the score slices are too close, priority is given to covering the consonant pitch of the next segment, reducing the impact on vowels.
-                for (int i = 0; i < result.tones.Length; i++) {
-                    if (result.tones[i] < 0) {
-                        continue;
-                    }
-                    if (result.retakeMask != null && i < result.retakeMask.Length && !result.retakeMask[i]) {
-                        continue;
-                    }
-                    int x = phrase.position - part.position + (int)result.ticks[i];
-                    if (result.ticks[i] < 0) {
-                        if (i + 1 < result.ticks.Length && result.ticks[i + 1] > 0) { } else
+                foreach (var (start, end) in DiffSingerRetake.GetRetakeFrameRanges(
+                    result.retakeMask, result.tones.Length)) {
+                    int? lastX = null;
+                    int? lastY = null;
+                    for (int i = start; i < end; i++) {
+                        if (result.tones[i] < 0) {
                             continue;
+                        }
+                        // Padding and inter-phoneme gap frames are silence: the
+                        // pitch model's output there is an artifact, and writing
+                        // it back produces a spike at the phrase/gap boundary.
+                        if (result.voiced != null && i < result.voiced.Length && !result.voiced[i]) {
+                            continue;
+                        }
+                        int x = phrase.position - part.position + (int)result.ticks[i];
+                        if (result.ticks[i] < 0) {
+                            if (i + 1 < result.ticks.Length && result.ticks[i + 1] > 0) { } else
+                                continue;
+                        }
+                        if (x >= phrase.position + phrase.duration) {
+                            i = end - 1;
+                        }
+                        int pitchIndex = Math.Clamp((x - (phrase.position - part.position - phrase.leading)) / 5, 0, phrase.pitches.Length - 1);
+                        float basePitch = phrase.pitchesBeforeDeviation[pitchIndex];
+                        int y = (int)(result.tones[i] * 100 - basePitch);
+                        lastX ??= x;
+                        lastY ??= y;
+                        if (y > minPitD) {
+                            points.Add((x, y, lastX.Value, lastY.Value));
+                        }
+                        lastX = x;
+                        lastY = y;
                     }
-                    if (x >= phrase.position + phrase.duration) {
-                        i = result.tones.Length - 1;
-                    }
-                    int pitchIndex = Math.Clamp((x - (phrase.position - part.position - phrase.leading)) / 5, 0, phrase.pitches.Length - 1);
-                    float basePitch = phrase.pitchesBeforeDeviation[pitchIndex];
-                    int y = (int)(result.tones[i] * 100 - basePitch);
-                    lastX ??= x;
-                    lastY ??= y;
-                    if (y > minPitD) {
-                        commands.Add(new SetCurveCommand(
-                            project, part, Format.Ustx.PITD, x, y, lastX.Value, lastY.Value));
-                    }
-                    lastX = x;
-                    lastY = y;
                 }
                 finished += 1;
                 setProgressCallback(finished, phrases.Length);
             }
 
-            if (commands.Count == 0) {
+            if (points.Count == 0 && cleared.Count == 0) {
                 return;
             }
             var validateOptions = new ValidateOptions {
@@ -590,14 +623,101 @@ namespace OpenUtau.Core.Editing {
                 SkipPhoneme = true,
             };
             DocManager.Inst.PostOnUIThread(() => {
+                var all = new List<UCommand>();
+                if (points.Count > 0 && pitdDescriptor != null) {
+                    // Same curve as one command per point, but one undo step and one publish.
+                    // part.curves is only touched here, on the UI thread.
+                    var curve = part.curves.FirstOrDefault(c => c.abbr == Format.Ustx.PITD);
+                    var oldXs = curve?.xs.ToArray() ?? Array.Empty<int>();
+                    var oldYs = curve?.ys.ToArray() ?? Array.Empty<int>();
+                    var edited = curve?.Clone() ?? new UCurve(pitdDescriptor);
+                    foreach (var (x, y, lastX, lastY) in points) {
+                        edited.Set(x,
+                            (int)Math.Clamp(y, pitdDescriptor.min, pitdDescriptor.max),
+                            lastX,
+                            (int)Math.Clamp(lastY, pitdDescriptor.min, pitdDescriptor.max));
+                    }
+                    all.Add(new MergedSetCurveCommand(project, part, Format.Ustx.PITD,
+                        oldXs, oldYs, edited.xs.ToArray(), edited.ys.ToArray()));
+                }
+                if (cleared.Count > 0 && project.expressions.ContainsKey(Format.Ustx.RPIT)) {
+                    var curve = part.maskedCurves.FirstOrDefault(c => c.abbr == Format.Ustx.RPIT)?.Clone()
+                        ?? new UMaskedCurve(Format.Ustx.RPIT);
+                    // Every retaken range first, so neighbouring phrases don't clear each other's values.
+                    foreach (var (from, to) in cleared) {
+                        curve.Clear(from, to);
+                    }
+                    curve.SetValues(rendered);
+                    all.Add(new ReplaceMaskedCurveCommand(part, Format.Ustx.RPIT, curve));
+                }
                 if (recordUndo) {
                     docManager.StartUndoGroup("command.batch.note", true);
-                    commands.ForEach(docManager.ExecuteCmd);
+                    all.ForEach(docManager.ExecuteCmd);
                     docManager.EndUndoGroup();
                 } else {
-                    docManager.ApplyTransient(commands, validateOptions, preRender: !fastRealtime);
+                    docManager.ApplyTransient(all, validateOptions, preRender: !fastRealtime);
                 }
             });
+        }
+
+        /// <summary>
+        /// Limits the ranges from <paramref name="startIndex"/> on to [<paramref name="min"/>, <paramref name="max"/>],
+        /// dropping those left empty. A phrase's result also covers its silent padding, which overlaps the
+        /// neighbouring phrases; clearing the pitch stored there would erase pitch the phrase does not own.
+        /// </summary>
+        internal static void ClampRanges(List<(int from, int to)> ranges, int startIndex, int min, int max) {
+            for (int i = ranges.Count - 1; i >= startIndex; i--) {
+                var (from, to) = ranges[i];
+                from = Math.Max(from, min);
+                to = Math.Min(to, max);
+                if (from >= to) {
+                    ranges.RemoveAt(i);
+                } else {
+                    ranges[i] = (from, to);
+                }
+            }
+        }
+
+        /// <summary>
+        /// A result's pitch resampled onto the masked curve grid, in absolute cents: the part-relative tick ranges it
+        /// retakes, and values on the grid between voiced frames, linear from frame to frame. Padding, unvoiced
+        /// frames and rests leave gaps.
+        /// </summary>
+        /// <param name="offset">The part-relative tick of the result's tick 0, i.e. of the phrase.</param>
+        /// <param name="limit">The last tick of the phrase, relative to it; frames after it are padding.</param>
+        internal static void CollectRenderedPitch(Render.RenderPitchResult result, int offset, int limit,
+                List<(int from, int to)> cleared, List<(int x, float y)> values) {
+            bool Voiced(int i) => result.tones[i] >= 0 && result.ticks[i] <= limit
+                && (result.voiced == null || i >= result.voiced.Length || result.voiced[i]);
+            foreach (var (start, end) in DiffSingerRetake.GetRetakeFrameRanges(result.retakeMask, result.tones.Length)) {
+                cleared.Add((offset + (int)Math.Floor(result.ticks[start]), offset + (int)Math.Ceiling(result.ticks[end - 1])));
+                int i = start;
+                while (i < end) {
+                    if (!Voiced(i)) {
+                        i++;
+                        continue;
+                    }
+                    int last = i;
+                    while (last + 1 < end && Voiced(last + 1)) {
+                        last++;
+                    }
+                    // Grid ticks from the first voiced frame to the last, linear between the frames around each.
+                    int k = i;
+                    int first = (int)Math.Ceiling((offset + result.ticks[i]) / UMaskedCurve.interval) * UMaskedCurve.interval;
+                    for (int x = first; x <= offset + result.ticks[last]; x += UMaskedCurve.interval) {
+                        double tick = x - offset;
+                        while (k < last && result.ticks[k + 1] <= tick) {
+                            k++;
+                        }
+                        float y = k == last || result.ticks[k + 1] == result.ticks[k]
+                            ? result.tones[k]
+                            : (float)(result.tones[k] + (tick - result.ticks[k]) / (result.ticks[k + 1] - result.ticks[k])
+                                * (result.tones[k + 1] - result.tones[k]));
+                        values.Add((x, y * 100));
+                    }
+                    i = last + 1;
+                }
+            }
         }
     }
 
@@ -869,6 +989,9 @@ namespace OpenUtau.Core.Editing {
                 return;
             }
 
+            // Same reason as LoadRenderedPitch: the variance runs need the locks the
+            // pre-render pass holds for whole audio phrases.
+            using var preRenderHold = PlaybackManager.Inst.HoldPreRender();
             int finished = 0;
             setProgressCallback(0, part.renderPhrases.Count);
             var curveDict = new Dictionary<string, UCurve?>();
@@ -906,17 +1029,17 @@ namespace OpenUtau.Core.Editing {
                 finished += 1;
                 setProgressCallback(finished, part.renderPhrases.Count);
             }
-            var commands = curveDict
-                .Select(kv => new MergedSetCurveCommand(
-                    project, part, kv.Key,
-                    kv.Value?.realXs.ToArray() ?? Array.Empty<int>(),
-                    kv.Value?.realYs.ToArray() ?? Array.Empty<int>(),
-                    newXsDict[kv.Key].ToArray(),
-                    newYsDict[kv.Key].ToArray(),
-                    true))
-                .ToList();
 
             DocManager.Inst.PostOnUIThread(() => {
+                var commands = curveDict
+                    .Select(kv => new MergedSetCurveCommand(
+                        project, part, kv.Key,
+                        kv.Value?.realXs.ToArray() ?? Array.Empty<int>(),
+                        kv.Value?.realYs.ToArray() ?? Array.Empty<int>(),
+                        newXsDict[kv.Key].ToArray(),
+                        newYsDict[kv.Key].ToArray(),
+                        true))
+                    .ToList();
                 docManager.StartUndoGroup("command.batch.note", true);
                 commands.ForEach(docManager.ExecuteCmd);
                 docManager.EndUndoGroup();
@@ -924,11 +1047,6 @@ namespace OpenUtau.Core.Editing {
         }
     }
 
-    // ==========================================
-    // Made And Checked By DELTA SYNTH & Gemini AI
-    // Original by Patiphat Wongyai (Delta)
-    // Version: v1.0
-    // ==========================================
     public class RemoveBreathNote : BatchEdit {
         public string Name => "pianoroll.menu.notes.removebreath";
 
@@ -942,9 +1060,7 @@ namespace OpenUtau.Core.Editing {
         public void Run(UProject project, UVoicePart part, List<UNote> selectedNotes, DocManager docManager) {
             var notes = selectedNotes.Count > 0 ? selectedNotes : part.notes.ToList();
             var toRemove = notes.Where(n => BreathLyrics.Contains(n.lyric.Trim())).ToList();
-            if (toRemove.Count == 0) {
-                return;
-            }
+            if (toRemove.Count == 0) return;
             docManager.StartUndoGroup("command.batch.note", true);
             foreach (var note in toRemove) {
                 docManager.ExecuteCmd(new RemoveNoteCommand(part, note));
@@ -953,20 +1069,12 @@ namespace OpenUtau.Core.Editing {
         }
     }
 
-    // ==========================================
-    // Made And Checked By DELTA SYNTH & Gemini AI
-    // Original by Patiphat Wongyai (Delta)
-    // Version: v1.1
-    // Converted from Python AutoPitch & Vibrato Inputting script to C# BatchEdit
-    // ==========================================
     public class AutoPitchVibrato : BatchEdit {
         public string Name => name;
-
         private readonly string name;
         private readonly string shapeMode;
 
         public AutoPitchVibrato() : this("Random Mix", "pianoroll.menu.notes.autopitchvibrato") { }
-
         public AutoPitchVibrato(string shapeMode, string name) {
             this.shapeMode = shapeMode;
             this.name = name;
@@ -974,9 +1082,7 @@ namespace OpenUtau.Core.Editing {
 
         public void Run(UProject project, UVoicePart part, List<UNote> selectedNotes, DocManager docManager) {
             var notes = selectedNotes.Count > 0 ? selectedNotes : part.notes.ToList();
-            if (notes.Count == 0) {
-                return;
-            }
+            if (notes.Count == 0) return;
             docManager.StartUndoGroup("command.batch.note", true);
             int totalNotes = notes.Count;
             int count = 0;
@@ -984,11 +1090,7 @@ namespace OpenUtau.Core.Editing {
             string[] availableShapes = { "W-shape", "Thunderbolt", "Pitch-drop/Rise", "Slope", "U pitch-drop", "Pitchdent" };
 
             foreach (var note in notes) {
-                string currentShape = shapeMode;
-                if (shapeMode == "Random Mix") {
-                    currentShape = availableShapes[random.Next(availableShapes.Length)];
-                }
-
+                string currentShape = shapeMode == "Random Mix" ? availableShapes[random.Next(availableShapes.Length)] : shapeMode;
                 var newPitch = CreatePitchForShape(currentShape, random);
                 docManager.ExecuteCmd(new ResetPitchPointsCommand(part, note));
                 int index = 0;
@@ -996,14 +1098,12 @@ namespace OpenUtau.Core.Editing {
                     docManager.ExecuteCmd(new AddPitchPointCommand(part, note, point, index));
                     index++;
                 }
-                // Remove the two default pitch points added by ResetPitchPointsCommand
                 docManager.ExecuteCmd(new DeletePitchPointCommand(part, note, index));
                 docManager.ExecuteCmd(new DeletePitchPointCommand(part, note, index));
 
                 var vibrato = CreateVibratoForShape(currentShape);
                 docManager.ExecuteCmd(new SetVibratoCommand(part, note, vibrato));
                 docManager.ExecuteCmd(new VibratoLengthCommand(part, note, vibrato.length));
-                
                 count++;
                 docManager.ExecuteCmd(new ProgressBarNotification(count * 100.0 / totalNotes, "AutoPitch..."));
             }
@@ -1015,10 +1115,7 @@ namespace OpenUtau.Core.Editing {
         private static UPitch CreatePitchForShape(string shape, Random random) {
             var pitch = new UPitch();
             pitch.snapFirst = true;
-            
-            // Subtle micro-intonation jitter (-2 to +2 cents)
             float jitter() => (float)(random.NextDouble() * 0.4 - 0.2);
-
             switch (shape) {
                 case "W-shape":
                     pitch.data.Add(new PitchPoint(-40, 0, PitchPointShape.io));

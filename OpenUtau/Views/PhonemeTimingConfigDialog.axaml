@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:OpenUtau.App.ViewModels"
+        x:DataType="vm:PhonemeTimingConfigViewModel"
         x:Class="OpenUtau.App.Views.PhonemeTimingConfigDialog"
         Title="DELTA SYNTH - Phoneme Timing &amp; Ratio Balancer"
         Width="700" Height="680"

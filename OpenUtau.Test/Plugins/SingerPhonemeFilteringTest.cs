@@ -92,8 +92,8 @@ namespace OpenUtau.Plugins {
             var thaiSinger = CreateThaiSinger();
             var factories = PhonemizerFactory.EnumerateForSinger(thaiSinger).ToList();
 
-            // Default UTAU phonemizer is always present
-            Assert.Contains(factories, f => f.language == "UTAU");
+            // Default phonemizer is always present
+            Assert.Contains(factories, f => f.type == typeof(OpenUtau.Core.DefaultPhonemizer));
 
             // Thai VCCV phonemizer is supported
             Assert.Contains(factories, f => f.type == typeof(ThaiVCCVPhonemizer));

@@ -8,7 +8,6 @@
 // 6. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Agentic AI | Original by OpenUtau Contributors
 // ============================================================================
 
-#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
 
 using System;

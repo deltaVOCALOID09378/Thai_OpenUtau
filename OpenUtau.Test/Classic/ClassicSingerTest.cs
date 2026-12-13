@@ -37,7 +37,7 @@ namespace OpenUtau.Classic {
                         Assert.True(singer.TryGetMappedOto(alias, 60, out _), alias);
                     }
                 }
-            });
+            }, TestContext.Current.CancellationToken);
 
             for (int i = 0; i < 20 && !reader.IsCompleted; i++) {
                 singer.Reload();

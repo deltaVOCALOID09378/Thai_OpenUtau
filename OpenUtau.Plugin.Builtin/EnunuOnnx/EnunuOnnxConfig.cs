@@ -1,6 +1,4 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
-#pragma warning disable CS8632
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -19,9 +17,9 @@ namespace OpenUtau.Plugin.Builtin.EnunuOnnx {
 
     class EnunuOnnxConfig {
 
-        public RedirectionData[] redirections;
+        public RedirectionData[] redirections = Array.Empty<RedirectionData>();
 
-        public static EnunuOnnxConfig Load(string configPath, Encoding encoding = null) {
+        public static EnunuOnnxConfig Load(string configPath, Encoding? encoding = null) {
             encoding = encoding ?? Encoding.UTF8;
             var configTxt = File.ReadAllText(configPath, encoding);
             EnunuOnnxConfig config = Yaml.DefaultDeserializer.Deserialize<EnunuOnnxConfig>(configTxt);

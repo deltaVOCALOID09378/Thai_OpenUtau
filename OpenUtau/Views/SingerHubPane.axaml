@@ -13,6 +13,7 @@
              xmlns:vm="using:OpenUtau.App.ViewModels"
              xmlns:c="using:OpenUtau.App.Controls"
              mc:Ignorable="d"
+             x:DataType="vm:SingerHubViewModel"
              x:Class="OpenUtau.App.Views.SingerHubPane"
              FontFamily="Leelawadee UI, sans-serif"
              Background="#1A1A1A" Foreground="#F0F0F0">
@@ -65,7 +66,7 @@
     </TabControl>
 
     <c:WorkspacePanelTextBox Grid.Row="1" Classes="workspacePanelTextBox" HorizontalAlignment="Stretch" Margin="0,0,0,10"
-                             Watermark="{DynamicResource lunai.search}" Text="{Binding SearchText}"/>
+                             PlaceholderText="{DynamicResource lunai.search}" Text="{Binding SearchText}"/>
 
     <ScrollViewer x:Name="ContentScroll" Grid.Row="2" Classes="workspaceScroll singerHubScroll" VerticalScrollBarVisibility="Auto"
                   HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Padding="0">

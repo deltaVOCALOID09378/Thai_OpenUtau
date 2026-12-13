@@ -5,6 +5,7 @@
              xmlns:controls="clr-namespace:OpenUtau.App.Controls"
              xmlns:vm="using:OpenUtau.App.ViewModels"
              mc:Ignorable="d" d:DesignWidth="340" d:DesignHeight="84"
+             x:DataType="vm:TrackHeaderViewModel"
              x:Class="OpenUtau.App.Controls.TrackHeader" MinWidth="320" UseLayoutRounding="True" TrackNo="{Binding TrackNo}">
   <Design.DataContext>
     <vm:TrackHeaderViewModel/>
@@ -36,6 +37,12 @@
     <Style Selector="FlyoutPresenter">
       <Setter Property="Padding" Value="5"/>
       <Setter Property="MinHeight" Value="0"/>
+    </Style>
+    <Style Selector="FlyoutPresenter.singerFlyout">
+      <Setter Property="MaxWidth" Value="10000"/>
+      <Setter Property="MaxHeight" Value="10000"/>
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource MenuFlyoutPresenterBorderBrush}"/>
     </Style>
     <Style Selector="controls|FavouriteToggleButton.singerMenuFavourite">
       <Setter Property="Width" Value="14"/>
@@ -198,7 +205,7 @@
     <ContextMenu x:Key="PhonemizersMenuRes" Classes="context" Name="PhonemizersMenu" Placement="BottomEdgeAlignedLeft"
                  HorizontalOffset="-3" ItemsSource="{Binding PhonemizerMenuItems}">
       <ContextMenu.Styles>
-        <Style Selector="MenuItem">
+        <Style Selector="MenuItem" x:DataType="vm:MenuItemViewModel">
           <Setter Property="Header" Value="{Binding Header}"/>
           <Setter Property="Command" Value="{Binding Command}"/>
           <Setter Property="CommandParameter" Value="{Binding CommandParameter}"/>
@@ -225,7 +232,7 @@
                  MinWidth="220"
                  HorizontalOffset="-3" ItemsSource="{Binding SingerMenuItems}">
       <ContextMenu.Styles>
-        <Style Selector="MenuItem">
+        <Style Selector="MenuItem" x:DataType="vm:SingerMenuItemViewModel">
           <Setter Property="Header" Value="{Binding HeaderViewModel}"/>
           <Setter Property="Command" Value="{Binding Command}"/>
           <Setter Property="CommandParameter" Value="{Binding CommandParameter}"/>
@@ -274,7 +281,7 @@
                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Focusable="False"
                   Content="{Binding TrackName}" Click="TrackNameButtonClicked"/>
           <StackPanel x:Name="SingerPhonemizerPanel">
-          <Button Classes="clear trackHeaderTextButton" Classes.muted="{Binding Muted}" Margin="1" Padding="2,1,0,0" Height="17" IsVisible="{Binding IsSingerVisible}"
+          <Button Name="SingerButton" Classes="clear trackHeaderTextButton" Classes.muted="{Binding Muted}" Margin="1" Padding="2,1,0,0" Height="17" IsVisible="{Binding IsSingerVisible}"
                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Focusable="False"
                   Content="{Binding Singer, TargetNullValue={StaticResource tracks.selectsinger}}" Click="SingerButtonClicked"
                   ContextRequested="SingerButtonContextRequested" ToolTip.Tip="{Binding SingerTooltip}" ContextMenu="{StaticResource SingersMenuRes}"/>
@@ -296,17 +303,19 @@
                   PointerPressed="VolumeFaderPointerPressed" ValueChanged="VolumeOrPanSliderValueChanged"
                   ContextRequested="VolumeFaderContextRequested" IsEnabled="{Binding !Muted}"/>
           <TextBlock Grid.Column="3" Classes="trackHeaderFaderLabel" Classes.muted="{Binding Muted}"
-                    HorizontalAlignment="Left" Background="Transparent"
-                    TextAlignment="Center" FontSize="9" FontFamily="monospace" PointerPressed="VolumePointerPressed">
+                    HorizontalAlignment="Stretch" Background="Transparent"
+                    TextAlignment="Left" FontSize="9" FontFamily="monospace" PointerPressed="VolumePointerPressed">
             <TextBlock.Text>
               <MultiBinding StringFormat="{}{0:+#00.0;-#00.0}">
                 <Binding Path="Volume"/>
               </MultiBinding>
             </TextBlock.Text>
           </TextBlock>
-          <TextBox Grid.Column="3" Name="VolumeTextBox" MinWidth="28"
-                  HorizontalAlignment="Left" BorderThickness="0" IsVisible="False" IsEnabled="False"
-                  TextAlignment="Right" FontSize="9" FontFamily="monospace"
+          <TextBox Grid.Column="3" Name="VolumeTextBox" MinWidth="0"
+                  HorizontalAlignment="Stretch" VerticalContentAlignment="Center"
+                  BorderThickness="0" IsVisible="False" IsEnabled="False"
+                  Padding="0" Margin="0"
+                  TextAlignment="Left" FontSize="9" FontFamily="monospace"
                   KeyDown="VolumeOrPanTextBoxKeyDown" LostFocus="VolumeOrPanTextBoxLostFocus"/>
           <Slider Grid.Column="5" Name="PanSlider" HorizontalAlignment="Stretch"
                   Classes="fader" Minimum="-100" Maximum="100" Value="{Binding Pan}"
@@ -314,18 +323,19 @@
                   ContextRequested="PanFaderContextRequested" IsEnabled="{Binding !Muted}"/>
           <TextBlock Grid.Column="7" Classes="trackHeaderFaderLabel" Classes.muted="{Binding Muted}"
                     HorizontalAlignment="Stretch" Background="Transparent"
-                    TextAlignment="Center" FontSize="9" FontFamily="monospace" PointerPressed="PanPointerPressed">
+                    TextAlignment="Left" FontSize="9" FontFamily="monospace" PointerPressed="PanPointerPressed">
             <TextBlock.Text>
               <MultiBinding StringFormat="{}{0:00R;00L;C}">
                 <Binding Path="Pan"/>
               </MultiBinding>
             </TextBlock.Text>
           </TextBlock>
-          <TextBox Grid.Column="7" Name="PanTextBox" MinWidth="26" HorizontalAlignment="Center"
-                  BorderThickness="0" IsVisible="False" IsEnabled="False" TextAlignment="Center" FontSize="9"
+          <TextBox Grid.Column="7" Name="PanTextBox" MinWidth="0" HorizontalAlignment="Stretch" VerticalContentAlignment="Center"
+                  BorderThickness="0" IsVisible="False" IsEnabled="False" Padding="0" Margin="0"
+                  TextAlignment="Left" FontSize="9"
                   FontFamily="monospace" KeyDown="VolumeOrPanTextBoxKeyDown" LostFocus="VolumeOrPanTextBoxLostFocus"/>
         </Grid>
-        <Button Grid.Column="1" Grid.Row="0" Classes="clear" Height="17" Width="17" Margin="1" Padding="0"
+        <Button x:Name="MoreButton" Grid.Column="1" Grid.Row="0" Classes="clear" Height="17" Width="17" Margin="1" Padding="0"
                 VerticalAlignment="Center" Content="⋯" IsVisible="{Binding !IsPhonemizerVisible}">
           <Button.Flyout>
             <Flyout>

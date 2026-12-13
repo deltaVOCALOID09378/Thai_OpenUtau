@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -257,7 +257,7 @@ namespace OpenUtau.Core.Lib
         /// </summary>
         /// <param name="item">The item to test.</param>
         /// <returns><c>true</c> if the item is appropriate to store in this container; otherwise, <c>false</c>.</returns>
-        private bool ObjectIsT(object item)
+        private bool ObjectIsT(object? item)
         {
             if (item is T)
             {
@@ -278,33 +278,33 @@ namespace OpenUtau.Core.Lib
             return false;
         }
 
-        int System.Collections.IList.Add(object value)
+        int System.Collections.IList.Add(object? value)
         {
             if (!ObjectIsT(value))
                 throw new ArgumentException("Item is not of the correct type.", "value");
-            AddToBack((T)value);
+            AddToBack((T)value!);
             return Count - 1;
         }
 
-        bool System.Collections.IList.Contains(object value)
+        bool System.Collections.IList.Contains(object? value)
         {
             if (!ObjectIsT(value))
                 throw new ArgumentException("Item is not of the correct type.", "value");
-            return this.Contains((T)value);
+            return this.Contains((T)value!);
         }
 
-        int System.Collections.IList.IndexOf(object value)
+        int System.Collections.IList.IndexOf(object? value)
         {
             if (!ObjectIsT(value))
                 throw new ArgumentException("Item is not of the correct type.", "value");
-            return IndexOf((T)value);
+            return IndexOf((T)value!);
         }
 
-        void System.Collections.IList.Insert(int index, object value)
+        void System.Collections.IList.Insert(int index, object? value)
         {
             if (!ObjectIsT(value))
                 throw new ArgumentException("Item is not of the correct type.", "value");
-            Insert(index, (T)value);
+            Insert(index, (T)value!);
         }
 
         bool System.Collections.IList.IsFixedSize
@@ -317,14 +317,14 @@ namespace OpenUtau.Core.Lib
             get { return false; }
         }
 
-        void System.Collections.IList.Remove(object value)
+        void System.Collections.IList.Remove(object? value)
         {
             if (!ObjectIsT(value))
                 throw new ArgumentException("Item is not of the correct type.", "value");
-            Remove((T)value);
+            Remove((T)value!);
         }
 
-        object System.Collections.IList.this[int index]
+        object? System.Collections.IList.this[int index]
         {
             get
             {
@@ -335,7 +335,7 @@ namespace OpenUtau.Core.Lib
             {
                 if (!ObjectIsT(value))
                     throw new ArgumentException("Item is not of the correct type.", "value");
-                this[index] = (T)value;
+                this[index] = (T)value!;
             }
         }
 

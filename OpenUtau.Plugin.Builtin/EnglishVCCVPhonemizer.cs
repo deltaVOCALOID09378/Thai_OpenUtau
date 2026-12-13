@@ -1,14 +1,13 @@
-#pragma warning disable CS0618, CS0649, CS8632, CS0108
-#nullable enable
-#pragma warning disable CS8632
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.Design;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Classic;
 using OpenUtau.Api;
 using OpenUtau.Classic;
+using OpenUtau.Core;
 using OpenUtau.Core.G2p;
 using OpenUtau.Core.Ustx;
 using Serilog;
@@ -17,14 +16,13 @@ using YamlDotNet.Serialization;
 using YamlDotNet.Serialization.NamingConventions;
 
 namespace OpenUtau.Plugin.Builtin {
-    [Phonemizer("English VCCV Phonemizer", "EN VCCV", "cubialpha & Mim", language: "UTAU")]
+    [Phonemizer("English VCCV Phonemizer", "EN VCCV", "cubialpha & Mim", language: "EN")]
     // V3 of the phonemizer
     // This is a temporary solution until Cz's comes out with their own.
     // Feel free to use the Lyric Parser plugin for more accurate pronunciations & support of ConVel.
 
     // Thanks to cubialpha, Cz, Halo/BagelHero, nago, and Anjo for their help.
     // cadlaxa here ^_^
-    // Version: v
     public class EnglishVCCVPhonemizer : SyllableBasedPhonemizer {
         protected override string YamlFileName => "envccv.yaml";
         protected override byte[] YamlTemplate => Data.Resources.envccv_template;
@@ -40,8 +38,8 @@ namespace OpenUtau.Plugin.Builtin {
                 .Where(parts => parts[0] != parts[1])
                 .ToDictionary(parts => parts[0], parts => parts[1]);
         }
-
-        private bool isYamlFallbacks = false;
+        private bool useConvel = true;
+        private uint baseBpm = 120;
 
         private readonly Dictionary<string, string> vcExceptions =
             new Dictionary<string, string>() {
@@ -72,7 +70,8 @@ namespace OpenUtau.Plugin.Builtin {
                 //{"i r","Er"},
                 {"ir","Er"},
                 {"ir-","Er-"},
-                {"6 r","or-"},
+                {"6r-","or-"},
+                {"6r","or"},
             };
 
         private readonly Dictionary<string, string> vvExceptions =
@@ -105,7 +104,7 @@ namespace OpenUtau.Plugin.Builtin {
         private readonly string[] ccExceptions = { "th", "ch", "dh", "zh", "sh", "ng" };
         private readonly string[] cccExceptions = { "spr", "spl", "skr", "str", "skw", "sky", "spy", "skt" };
         private Dictionary<string, string> vcVowels = new Dictionary<string, string>();
-
+        
         private readonly Dictionary<string, string> vcccExceptions =
             new Dictionary<string, string>() {
                 {"spr","sp"},
@@ -120,48 +119,31 @@ namespace OpenUtau.Plugin.Builtin {
         //spl, shr, skr, spr, str, thr, skw, thw, sky, spy
         private readonly string[] ccNoParsing = { "sk", "sm", "sn", "sp", "st", "hy" };
         private readonly string[] stopCs = { "b", "d", "g", "k", "p", "t" };
-        private readonly string[] ucvCs = { "r", "l", "w", "y", "f" };
-        private readonly string[] starlightccs = { "rl", "ll", "nn", "mm", "rf", "mf", "lf" };
+        private readonly string[] ucvCs = { "r", "l", "w", "y", "f"};
+        private readonly string[] starlightccs = { "rl", "ll", "nn", "mm" };
 
         protected override string[] GetVowels() => vowels;
         protected override string[] GetConsonants() => consonants;
         protected override string GetDictionaryName() => "";
-        protected override IG2p LoadBaseDictionary() {
-            var g2ps = new List<IG2p>();
-
-            // Load dictionary from plugin folder.
-            string path = Path.Combine(PluginDir, YamlFileName);
-            if (!File.Exists(path)) {
-                Directory.CreateDirectory(PluginDir);
-                File.WriteAllBytes(path, YamlTemplate);
-            }
-            g2ps.Add(G2pDictionary.NewBuilder().Load(File.ReadAllText(path)).Build());
-
-            // Load dictionary from singer folder.
-            if (singer != null && singer.Found && singer.Loaded) {
-                string file = Path.Combine(singer.Location, YamlFileName);
-                if (File.Exists(file)) {
-                    try {
-                        g2ps.Add(G2pDictionary.NewBuilder().Load(File.ReadAllText(file)).Build());
-                    } catch (Exception e) {
-                        Log.Error(e, $"Failed to load {file}");
-                    }
-                }
-            }
-            g2ps.Add(new ArpabetG2p());
-            return new G2pFallbacks(g2ps.ToArray());
+        protected override IG2p[] GetBaseG2ps() {
+            return new IG2p[] { new ArpabetG2p() };
         }
 
-        protected override string[] GetSymbols(Note note) {
-            string[] original = base.GetSymbols(note);
+        protected override string[]? GetSymbols(Note note) {
+            string[]? original = base.GetSymbols(note);
             if (tails.Contains(note.lyric)) {
                 return new string[] { note.lyric };
             }
             if (original == null) {
                 return null;
             }
+            for (int i = 0; i < original.Length; i++) {
+                if (dictionaryReplacements.TryGetValue(original[i], out string? replaced)) {
+                    original[i] = replaced;
+                }
+            }
             List<string> finalProcessedPhonemes = new List<string>();
-            string[] tr_dr = new[] { "tr", "dr" };
+            string[] tr_dr = new[] { "tr", "dr"};
             foreach (string s in original) {
                 switch (s) {
                     case var str when tr_dr.Contains(str) && !HasOto(str, note.tone) && !HasOto($"A {str}", note.tone):
@@ -176,12 +158,12 @@ namespace OpenUtau.Plugin.Builtin {
         }
 
         // We have a custom property in the YAML, so we have to load it twice
-        public override void SetSinger(USinger singer) {
+        public override void SetSinger(USinger? singer) {
             base.SetSinger(singer);
 
-            if (this.singer == null) return;
+            if (this.singer == null || !this.singer.Loaded) return;
 
-            string file = null;
+            string? file = null;
             if (singer != null && singer.Found && singer.Loaded && !string.IsNullOrEmpty(singer.Location)) {
                 file = Path.Combine(singer.Location, YamlFileName);
             } else if (!string.IsNullOrEmpty(PluginDir)) {
@@ -191,7 +173,7 @@ namespace OpenUtau.Plugin.Builtin {
             if (string.IsNullOrEmpty(file) || !File.Exists(file)) return;
 
             try {
-                var data = Core.Yaml.DefaultDeserializer.Deserialize<VcVowelYAMLData>(File.ReadAllText(file));
+                var data = Core.Yaml.DefaultDeserializer.Deserialize<VCCVYAMLData>(File.ReadAllText(file));
                 if (data?.vcvowels != null) {
                     vcVowels.Clear();
                     foreach (var kvp in data.vcvowels) {
@@ -200,58 +182,225 @@ namespace OpenUtau.Plugin.Builtin {
                         }
                     }
                 }
-            } catch (Exception ex) {
-                Log.Error($"Failed to load vcvowels from {YamlFileName}: {ex.Message}");
-            }
 
-            // Load custom words_EN dictionary
-            try {
-                string dictPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Dictionary", "words_EN.txt");
-                if (File.Exists(dictPath)) {
-                    var lines = File.ReadAllLines(dictPath, System.Text.Encoding.UTF8);
-                    foreach (var line in lines) {
-                        if (line.StartsWith("#") || string.IsNullOrWhiteSpace(line)) continue;
-                        var parts = line.Split(new[] { '=', '\t' }, StringSplitOptions.RemoveEmptyEntries);
-                        if (parts.Length >= 2) {
-                            dictionaryReplacements[parts[0].Trim()] = parts[1].Trim();
-                        }
+                if (data?.useconvel != null) {
+                    useConvel = data.useconvel.Value;
+                }
+                if (data?.basebpm != null) {
+                    baseBpm = data.basebpm.Value;
+                }
+            } catch (Exception ex) {
+                Log.Error($"Failed to load vccv specific features from {YamlFileName}: {ex.Message}");
+            }
+        }
+
+        private class VCCVYAMLData {
+            public Dictionary<string, string> vcvowels { get; set; } = new Dictionary<string, string>();
+            public bool? useconvel { get; set; }
+            public uint? basebpm { get; set; }
+        }
+        
+        // this lets us get the unotes and utrack for convel
+        private List<UNote> unotes = new();
+        private UTrack? utrack;
+        private int partPos = 0;
+
+        public override void SetUp(Note[][] notes, UProject project, UTrack track) {
+            base.SetUp(notes, project, track);
+            utrack = track;
+
+            var firstNote = notes.FirstOrDefault(n => n.Length > 0)?[0];
+            int firstNotePos = firstNote?.position ?? 0;
+
+            int trackNo = project.tracks.IndexOf(track);
+            var parts = project.parts.OfType<UVoicePart>()
+                .Where(p => trackNo < 0 || p.trackNo == trackNo)
+                .ToList();
+
+            var part = parts.FirstOrDefault(p => firstNotePos >= p.position && firstNotePos < (p.position + p.Duration))
+                       ?? parts.FirstOrDefault();
+
+            if (part != null && part.notes.Count > 0) {
+                partPos = part.position;
+                unotes = part.notes.OrderBy(n => n.position).ToList();
+                return;
+            }
+            // Test fixture fallback: create synthetic UNotes from the passed Note[][]
+            partPos = 0;
+            unotes = notes.SelectMany(group => group)
+                            .Select(n => new UNote {
+                                position = n.position,
+                                duration = n.duration,
+                                tone = n.tone,
+                                lyric = n.lyric
+                            })
+                            .OrderBy(n => n.position)
+                            .ToList();
+        }
+        private (Regex pattern, string type)[]? patterns;
+
+        private (Regex pattern, string type)[] InitPatterns() {
+            if (patterns != null) return patterns;
+            string Alt(IEnumerable<string> symbols) =>
+                $"({string.Join("|", symbols.Select(Regex.Escape).OrderByDescending(s => s.Length))})";
+
+            string V  = Alt(vowels);
+            string C  = Alt(consonants);
+            string C2 = Alt(ucvCs);
+
+            patterns = new (Regex pattern, string type)[] {
+                (new Regex($@"^-{V}$"),       "-V"),
+                (new Regex($@"^_{V}$"),       "_V"),
+                (new Regex($@"^{V}-$"),       "V-"),
+                (new Regex($@"^-{C}{V}$"),    "-CV"),
+                (new Regex($@"^-{C}{C2}$"),   "-CC"),
+                (new Regex($@"^_{C}{V}$"),    "_CV"),
+                (new Regex($@"^{V}{C}{C}-$"), "VCC-"),
+                (new Regex($@"^{V}{C}{C}$"),  "VCC"),
+                (new Regex($@"^{V}{C}-$"),    "VC-"),
+                (new Regex($@"^{C}{C}-$"),    "CC-"),
+                (new Regex($@"^{V} {C}$"),    "V C"),
+                (new Regex($@"^{C} {C}$"),    "C C"),
+                (new Regex($@"^{V}{C} {C}$"), "VC C"),
+                (new Regex($@"^{V}{C}$"),     "VC"),
+                (new Regex($@"^{C}{C2}$"),    "onsetCC"),
+                (new Regex($@"^{C}{C}$"),     "codaCC"),
+                (new Regex($@"^{C}{V}$"),     "CV"),
+                (new Regex($@"^{V}$"),        "V"),
+            };
+            return patterns;
+        }
+
+        private readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> classifyCache = new();
+        
+        private string Classify(string alias) {
+            return classifyCache.GetOrAdd(alias, a => {
+                if (starlightccs.Contains(a)) return "codaCC";
+                foreach (var (pattern, type) in InitPatterns())
+                    if (pattern.IsMatch(a)) return type;
+                return "Unknown";
+            });
+        }
+
+        float CalcConvel(UNote? note) {
+            if (note == null) return 100f;
+            int absTick = partPos + note.position;
+            float bpm = timeAxis != null ? (float)timeAxis.GetBpmAtTick(absTick) : 120f;
+            float baseConvel = 100 * (bpm / baseBpm);
+            float finalConvel;
+            var trackVel = utrack?.TrackExpressions?.FirstOrDefault(e => e.abbr == "vel");
+            float velMin = trackVel?.min ?? 0f;
+            float velMax = trackVel?.max ?? 200f;
+            
+            if (note.duration >= 480)
+                finalConvel = baseConvel + (50 - 100 * ((float)note.duration / 960));
+            else
+                finalConvel = baseConvel + (100 - (100 * ((float)note.duration / 480)));
+            
+            return Math.Clamp(finalConvel, velMin, velMax);
+        }
+
+        private (UNote? un, UNote? unNext) UNoteAt(int absPos) {
+            if (unotes.Count == 0) return (null, null);
+            int relPos = absPos - partPos;
+            var un = unotes.LastOrDefault(n => n.position <= relPos) ?? unotes[0];
+            int idx = unotes.IndexOf(un);
+            return (un, idx + 1 < unotes.Count ? unotes[idx + 1] : null);
+        }
+                
+        // Automatic convel
+        public override Result Process(Note[] notes, Note? prev, Note? next, Note? prevNeighbour, Note? nextNeighbour, Note[] prevs) {
+            var result = base.Process(notes, prev, next, prevNeighbour, nextNeighbour, prevs);
+            if (unotes.Count == 0 || !useConvel || result.phonemes == null) return result;
+
+            Note GetNoteForPhoneme(Phoneme phoneme, Note[] currentNotes) {
+                int absPos = currentNotes[0].position + phoneme.position;
+                return currentNotes.FirstOrDefault(
+                    n => n.position <= absPos && absPos < n.position + n.duration,
+                    currentNotes[0]);
+            }
+            
+            var (curUN, nextUN) = UNoteAt(notes[0].position);
+            int curIdx = curUN != null ? unotes.IndexOf(curUN) : -1;
+            var prevUN = curIdx > 0 ? unotes[curIdx - 1] : null;
+
+            var prevVel = prevUN != null ? (float?)CalcConvel(prevUN) : null;
+            var nextVel = nextUN != null ? (float?)CalcConvel(nextUN) : null;
+
+            for (int i = 0; i < result.phonemes.Length; i++) {
+                var phoneme = result.phonemes[i];
+                if (phoneme.phoneme == null) continue;
+
+                int absPos = notes[0].position + phoneme.position;
+                var (phonemeUN, _) = UNoteAt(absPos);
+                float noteVel = CalcConvel(phonemeUN);
+
+                if (i < result.phonemes.Length - 1 && result.phonemes[i + 1].phoneme != null) {
+                    var nextPhoneme = result.phonemes[i + 1];
+                    int nextAbsPos = notes[0].position + nextPhoneme.position;
+                    var (nextPhonemeUN, _) = UNoteAt(nextAbsPos);
+                    if (nextPhonemeUN != null) {
+                        nextVel = CalcConvel(nextPhonemeUN);
                     }
                 }
-            } catch (Exception e) {
-                Log.Error(e, "Failed to load words_EN.txt");
-            }
-        }
 
-        protected override Phoneme[] AssignAllAffixes(List<Phoneme> phonemes, Note[] notes, Note[] prevs) {
-            var result = base.AssignAllAffixes(phonemes, notes, prevs);
-            int spacing = notes != null && notes.Length > 0 ? (int)(notes[0].duration * 0.05) : 10;
-            for (int i = 1; i < result.Length; i++) {
-                int prevPos = result[i - 1].position;
-                if (result[i].position <= prevPos) {
-                    result[i].position = prevPos + spacing;
+                // Check for manual user override
+                bool isManualOverride = false;
+                float vel = noteVel;
+
+                if (curUN?.phonemeExpressions != null && curUN.phonemeExpressions.Count > 0) {
+                    var userExp = curUN.phonemeExpressions.FirstOrDefault(e =>
+                        (e.abbr == "vel" || e.descriptor?.abbr == "vel") && e.index == i);
+                    if (userExp != null) {
+                        vel = userExp.value;
+                        isManualOverride = true;
+                    }
                 }
+
+                if (isManualOverride) {
+                    phoneme.expressions = new List<PhonemeExpression> {
+                        new PhonemeExpression { abbr = "vel", value = vel }
+                    };
+                    result.phonemes[i] = phoneme;
+
+                    // Transitions inherit this phoneme's velocity as their preceding anchor
+                    prevVel = vel;
+                    continue;    
+                }
+
+                // Automatic ConVel assignment
+                string type = Classify(phoneme.phoneme);
+                switch (type) {
+                    case "V C": case "VC": case "VC-":
+                    case "VCC": case "VCC-": case "codaCC": case "C C":
+                    case "VC C": case "V-": case "CC-": 
+                        var n = GetNoteForPhoneme(phoneme, notes);
+                        if (n.lyric == "+" || n.lyric == "+~" || n.lyric.StartsWith("+")) {
+                            vel = noteVel;
+                            break;
+                        }
+                        vel = prevVel ?? noteVel;
+                        break;
+
+                    case "onsetCC": case "-CC":
+                        vel = nextVel ?? noteVel;
+                        break;
+
+                    default:
+                        vel = noteVel;
+                        break;
+                }
+
+                phoneme.expressions = new List<PhonemeExpression> {
+                    new PhonemeExpression { abbr = "vel", value = vel }
+                };
+                result.phonemes[i] = phoneme;
+
+                // Transitions inherit this phoneme's velocity as their preceding anchor
+                prevVel = vel;
             }
+
             return result;
-        }
-
-        protected override double GetTransitionBasicLengthMs(string alias = "") {
-            return base.GetTransitionBasicLengthMs() * 1.5;
-        }
-
-        private class VcVowelYAMLData {
-            public Dictionary<string, string> vcvowels { get; set; } = new Dictionary<string, string>();
-        }
-        // prioritize yaml replacements over dictionary replacements
-        private string ReplacePhoneme(string phoneme, int tone) {
-            // If the original phoneme has an OTO, use it directly.
-            if (HasOto(phoneme, tone) || HasOto(ValidateAlias(phoneme), tone)) {
-                return phoneme;
-            }
-            // Otherwise, try to apply the dictionary replacement.
-            if (dictionaryReplacements.TryGetValue(phoneme, out var replaced)) {
-                return replaced;
-            }
-            return phoneme;
         }
 
         protected override List<string> ProcessSyllable(Syllable syllable) {
@@ -262,20 +411,14 @@ namespace OpenUtau.Plugin.Builtin {
             string v = ReplacePhoneme(syllable.v, syllable.vowelTone);
             List<string> vowels = new List<string> { v };
             var lastC = cc.Length - 1;
-            var firstC = 0;
             string[] CurrentWordCc = syllable.CurrentWordCc.Select(c => ReplacePhoneme(c, syllable.tone)).ToArray();
             string[] PreviousWordCc = syllable.PreviousWordCc.Select(c => ReplacePhoneme(c, syllable.tone)).ToArray();
             int prevWordConsonantsCount = syllable.prevWordConsonantsCount;
             int lastCPrevWord = syllable.prevWordConsonantsCount;
 
-            foreach (var entry in yamlFallbacks) {
-                if (!HasOto(entry.Key, syllable.tone) && !HasOto(entry.Key, syllable.tone)) {
-                    isYamlFallbacks = true;
-                    break;
-                }
-            }
-            string basePhoneme = null;
+            string? basePhoneme = null;
             var phonemes = new List<string>();
+            
             // --------------------------- STARTING V ------------------------------- //
             if (syllable.IsStartingV) {
                 // if starting V -> -V
@@ -353,6 +496,10 @@ namespace OpenUtau.Plugin.Builtin {
                             basePhoneme = ccv;
                         }
                     }
+                    if (liquid.Contains(cc[2]) || semivowel.Contains(cc[2])
+                        || liquid.Contains(ValidateAlias(cc[2])) || semivowel.Contains(ValidateAlias(cc[2]))) {
+                        glides(ccv);
+                    }
                 }
 
                 // if there still is no match, add [-CC] + [CC] etc.
@@ -366,6 +513,10 @@ namespace OpenUtau.Plugin.Builtin {
                         }
                         if (HasOto(currentCc, syllable.tone)) {
                             phonemes.Add(currentCc);
+                        }
+                        if (liquid.Contains(cc[i + 1]) || semivowel.Contains(cc[i + 1])
+                            || liquid.Contains(ValidateAlias(cc[i + 1])) || semivowel.Contains(ValidateAlias(cc[i + 1]))) {
+                            glides(currentCc);
                         }
                     }
                 }
@@ -406,9 +557,10 @@ namespace OpenUtau.Plugin.Builtin {
                         }
 
                     if (!HasOto(vc, syllable.vowelTone)) {
-                        if (vcVowels.ContainsKey(prevV))
+                        if (vcVowels.ContainsKey(prevV)) {
                             vc = $"{prevV}-";
-                        parsingCC = $"{vcVowels[prevV]} {cc[0]}";
+                            parsingCC = $"{vcVowels[prevV]} {cc[0]}";
+                        }
                     }
 
                     vc = CheckVCExceptions(vc);
@@ -493,6 +645,11 @@ namespace OpenUtau.Plugin.Builtin {
                                 }
                                 phonemes.Add(parsingVCC);
                                 phonemes.Add(parsingCC);
+
+                                if (liquid.Contains(cc[1]) || semivowel.Contains(cc[1])
+                                    || liquid.Contains(ValidateAlias(cc[1])) || semivowel.Contains(ValidateAlias(cc[1]))) {
+                                    glides(parsingCC);
+                                }
                             } else {
                                 // bonehead [On-] + [n h] + [he]
                                 parsingCC = $"{cc[0]} {cc[1]}";
@@ -568,7 +725,8 @@ namespace OpenUtau.Plugin.Builtin {
                         var ccNoParse = $"{cc[cc.Length - 3]}{cc[cc.Length - 2]}{cc[cc.Length - 1]}";
                         bool dontParse = false;
                         var lastCforLoop = cc.Length - 1;
-
+                        bool leadingCBeforeCluster = false;
+                        
                         // str exceptions
                         if (cccExceptions.Contains($"{ccNoParse}") && cc.Length - 3 >= lastCPrevWord) {
                             var vc = $"{prevV}{cc[0]}-";
@@ -580,7 +738,13 @@ namespace OpenUtau.Plugin.Builtin {
                                 vc = $"{prevV} {vccE}";
                             }
                             if (cc.Length == 4) {
-                                vc = $"{prevV}{cc[0]}";
+                                if (HasOto($"{cc[0]} {cc[1]}", syllable.vowelTone)) {
+                                    vc = $"{prevV}{cc[0]}-";
+                                    leadingCBeforeCluster = true;
+                                } else {
+                                    vc = $"{prevV}{cc[0]}";
+                                    lastCforLoop = 0;
+                                }
                             }
 
                             if (vc == "ing")
@@ -589,6 +753,11 @@ namespace OpenUtau.Plugin.Builtin {
                             phonemes.Add(vc);
                             startingC = 0;
                             lastCforLoop -= 2;
+
+                            if (liquid.Contains(cc.Last()) || semivowel.Contains(cc.Last())
+                                                           || liquid.Contains(ValidateAlias(cc.Last())) || semivowel.Contains(ValidateAlias(cc.Last()))) {
+                                glides(ccNoParse);
+                            }
                         } else {
                             ccNoParse = $"{cc[cc.Length - 2]}{cc[cc.Length - 1]}";
                             var ccSP = $"{cc[0]}{cc[1]}";
@@ -600,6 +769,10 @@ namespace OpenUtau.Plugin.Builtin {
                                         dontParse = true;
                                         break;
                                     }
+                                }
+                                if (liquid.Contains(cc[1]) || semivowel.Contains(cc[1])
+                                    || liquid.Contains(ValidateAlias(cc[1])) || semivowel.Contains(ValidateAlias(cc[1]))) {
+                                    glides(ccNoParse);
                                 }
                             }
                             if (dontParse) {
@@ -648,7 +821,10 @@ namespace OpenUtau.Plugin.Builtin {
 
                                 if (phonemes.Count == 0) {
                                     parsingVCC = $"{prevV}{cc[0]}-";
-                                    if (cc.Length - lastCPrevWord - 1 > 0 && !dontParse && !HasOto($"{cc[0]} {cc[1]}", syllable.vowelTone)) {
+                                    if (cc.Length - lastCPrevWord - 1 > 0 && 
+                                        !dontParse && 
+                                        !HasOto($"{cc[0]} {cc[1]}", syllable.vowelTone)
+                                        && lastCPrevWord == 0) {
                                         parsingVCC = $"{prevV}{cc[0]}";
                                     }
                                     if (!HasOto(parsingVCC, syllable.vowelTone)) {
@@ -691,13 +867,13 @@ namespace OpenUtau.Plugin.Builtin {
                             if (dontParse && i == cc.Length - 3) {
                                 parsingCC = $"{cc[i]} {cc[i + 1]}{cc[i + 2]}";
                                 if (vcVowels.ContainsKey(prevV)) {
-                                    parsingCC = $"{vcVowels[prevV]} {cc[i]}{cc[i + 1]}";
+                                    parsingCC = $"{vcVowels[prevV]} {cc[i]}{cc[i + 1]}"; 
                                 }
                             }
 
-                            if (i == lastCPrevWord - 1) {
+                            if (i == lastCPrevWord - 1 || (leadingCBeforeCluster && i == 0)) {
                                 parsingCC = $"{cc[i]} {cc[i + 1]}";
-                                if (vcVowels.ContainsKey(prevV) && i > 0 && !phonemes.Contains($"{cc[i - 1]}{cc[i]}")) {
+                                if (vcVowels.ContainsKey(prevV) &&  i > 0 && !phonemes.Contains($"{cc[i - 1]}{cc[i]}")) {
                                     parsingCC = $"{cc[i - 1]}{cc[i]}";
                                 }
                             }
@@ -708,7 +884,12 @@ namespace OpenUtau.Plugin.Builtin {
                                 if (vcVowels.ContainsKey(prevV) && phonemes.Count < i + 1) {
                                     parsingCC = $"{vcVowels[prevV]}{cc[i]}";
                                 }
-                                if (HasOto($"{cc[i + 1]} {cc[i + 2]}", syllable.vowelTone)) {
+                                if (i + 2 < cc.Length) {
+                                    if (HasOto($"{cc[i + 1]} {cc[i + 2]}", syllable.vowelTone)) {
+                                        parsingCC = $"{cc[i]}{cc[i + 1]}-";
+                                    }
+                                }
+                                if (basePhoneme == $"{cc[i + 1]}{v}") {
                                     parsingCC = $"{cc[i]}{cc[i + 1]}-";
                                 }
                                 if (!HasOto(parsingCC, syllable.vowelTone)) {
@@ -724,8 +905,14 @@ namespace OpenUtau.Plugin.Builtin {
                             if (!HasOto(parsingCC, syllable.vowelTone) && i != lastCPrevWord - 1) {
 
                                 parsingCC = $"{cc[i]}{cc[i + 1]}";
-                                if (HasOto($"{cc[i]} {cc[i + 1]}", syllable.vowelTone)) {
+                                if (!HasOto(parsingCC, syllable.vowelTone)
+                                    && HasOto($"{cc[i]} {cc[i + 1]}", syllable.vowelTone)) {
                                     parsingCC = $"{cc[i]} {cc[i + 1]}";
+                                }
+
+                                if (liquid.Contains(cc[i + 1]) || semivowel.Contains(cc[i + 1])
+                                    || liquid.Contains(ValidateAlias(cc[i + 1])) || semivowel.Contains(ValidateAlias(cc[i + 1]))) {
+                                    glides(parsingCC);
                                 }
                             }
 
@@ -756,13 +943,10 @@ namespace OpenUtau.Plugin.Builtin {
 
                 }
             }
-            if (basePhoneme != null && !HasOto(basePhoneme, syllable.vowelTone)) {
-                basePhoneme = cc.Length > 0 ? $"{cc.Last()}{v}" : v;
-                if (!HasOto(basePhoneme, syllable.vowelTone)) {
-                    basePhoneme = v;
-                }
+                if (basePhoneme != null && !HasOto(basePhoneme, syllable.vowelTone)) { 
+                basePhoneme = cc.Length > 0 ? $"{cc.Last()}{v}" : v; 
             }
-
+            
             if (basePhoneme != null) {
                 phonemes.Add(basePhoneme);
             }
@@ -783,26 +967,31 @@ namespace OpenUtau.Plugin.Builtin {
             } else {
                 var vc = $"{v}{cc[0]}";
                 var currentCc = "";
+                bool hasVcVowel = vcVowels.TryGetValue(v, out var vcVowelSubstitute);
+                bool hasEndingVcVowel = vcVowels.TryGetValue(ending.prevV, out var endingVcVowelSubstitute);
+
                 // --------------------------- ENDING VC ------------------------------- //
                 if (ending.IsEndingVCWithOneConsonant) {
 
                     vc = CheckVCExceptions(vc) + "-";
                     if (!HasOto(vc, ending.tone)) {
-                        if (vcVowels.ContainsKey(ending.prevV))
+                        if (hasEndingVcVowel)
                             vc = $"{v}-";
-                        currentCc = $"{vcVowels[v]}{cc[0]}-";
-                        if (currentCc == $"ngk-")
-                            currentCc = $"nk-";
+                        if (hasVcVowel) {
+                            currentCc = $"{vcVowelSubstitute}{cc[0]}-";
+                            if (currentCc == $"ngk-")
+                                currentCc = $"nk-";
+                        }
                     }
                     phonemes.Add(vc);
-
+                    
                     if (currentCc != "") {
                         phonemes.Add(currentCc);
                     }
                 } else {
                     vc = $"{v}{cc[0]}";
                     vc = CheckVCExceptions(vc) + "-";
-
+                    
                     // "1nks" exception
                     var startingC = 0;
                     var vcc = "";
@@ -849,7 +1038,7 @@ namespace OpenUtau.Plugin.Builtin {
                         vc = vcc;
                         startingC = 1;
                     }
-                    if (vcVowels.ContainsKey(v)) {
+                    if (hasVcVowel) {
                         vc = $"{v}-";
                         vcc = vc;
                         startingC = 0;
@@ -861,8 +1050,6 @@ namespace OpenUtau.Plugin.Builtin {
                         if (vc != vcc && vcc != "") {
                             phonemes.Add(vcc);
                         }
-                    } else if (HasOto(vc, ending.tone)) {
-                        phonemes.Add(vc);
                     }
 
 
@@ -871,39 +1058,38 @@ namespace OpenUtau.Plugin.Builtin {
 
                     for (var i = startingC; i < cc.Length - 1; i++) {
                         currentCc = $"{cc[i]}{cc[i + 1]}-";
-                        if (vcVowels.ContainsKey(v) && phonemes.Count == 1) {
-                            var vcVowelscc = $"{vcVowels[v]}{cc[i]}-";
+                        if (hasVcVowel && phonemes.Count == 1) {
+                            var vcVowelscc = $"{vcVowelSubstitute}{cc[i]}-";
                             vcVowelscc = vcVowelscc.Replace("ngk", "nk");
                             phonemes.Add($"{vcVowelscc}");
                         }
                         if (!HasOto(currentCc, ending.tone)) {
                             currentCc = $"{cc[i]}{cc[i + 1]}";
-                            if (vcVowels.ContainsKey(v) && phonemes.Count == 1) {
-                                phonemes.Add($"{vcVowels[v]}{cc[i]}");
+                            if (hasVcVowel && phonemes.Count == 1) {
+                                phonemes.Add($"{vcVowelSubstitute}{cc[i]}");
                             }
                         }
-
-
+                        
                         if (!HasOto(currentCc, ending.tone)) {
                             currentCc = $"{cc[i]} {cc[i + 1]}";
-                            if (vcVowels.ContainsKey(v) && phonemes.Count == 1) {
-                                phonemes.Add($"{vcVowels[v]} {cc[i]}");
+                            if (hasVcVowel && phonemes.Count == 1) {
+                                phonemes.Add($"{vcVowelSubstitute} {cc[i]}");
                             }
                         }
                         if (!HasOto(currentCc, ending.tone)) {
                             currentCc = $"{cc[i]}x";
-                            if (vcVowels.ContainsKey(v) && phonemes.Count == 1) {
-                                phonemes.Add($"{vcVowels[v]}x");
+                            if (hasVcVowel && phonemes.Count == 1) {
+                                phonemes.Add($"{vcVowelSubstitute}x");
                             }
                             if (i == cc.Length - 2) {
                                 phonemes.Add(currentCc);
                                 currentCc = $"{cc[i + 1]}x";
-                                if (vcVowels.ContainsKey(v) && phonemes.Count == 1) {
+                                if (hasVcVowel && phonemes.Count == 1) {
                                     phonemes.Add($"{cc[i]}x");
                                 }
                             }
                         }
-                        //ng to nk exception
+                        // ng to nk exception
                         currentCc = currentCc.Replace("ngk", "nk");
 
                         if (HasOto(currentCc, ending.tone)) {
@@ -911,7 +1097,7 @@ namespace OpenUtau.Plugin.Builtin {
                         }
                     }
 
-
+                
                 }
             }
 
@@ -927,14 +1113,18 @@ namespace OpenUtau.Plugin.Builtin {
             }
             return vc;
         }
-        protected override string ValidateAlias(string alias) {
+        protected override string ValidateAlias(string alias, int tone = 0) {
             //foreach (var consonant in new[] { "h" }) {
             //    alias = alias.Replace(consonant, "hh");
             //}
-            if (isYamlFallbacks) {
-                foreach (var syllable in yamlFallbacks.OrderByDescending(f => f.Key.Length)) {
-                    alias = alias.Replace(syllable.Key, syllable.Value);
+            if (HasOto(alias, tone)) return alias;
+
+            string baseResolved = base.ValidateAlias(alias, tone);
+            if (!string.IsNullOrEmpty(baseResolved) && baseResolved != alias) {
+                if (HasOto(baseResolved, tone)) {
+                    return baseResolved;
                 }
+                alias = baseResolved;
             }
             foreach (var consonant in new[] { "6r" }) {
                 alias = alias.Replace(consonant, "3");
@@ -942,24 +1132,84 @@ namespace OpenUtau.Plugin.Builtin {
 
             return alias;
         }
-        public override Result Process(Note[] notes, Note? prev, Note? next, Note? prevNeighbour, Note? nextNeighbour, Note[] prevNeighbours) {
-            var result = base.Process(notes, prev, next, prevNeighbour, nextNeighbour, prevNeighbours);
-            
-            // Auto-Breath Logic
-            var note = notes[0];
-            int gap = prevNeighbour == null ? 9999 : note.position - (prevNeighbour.Value.position + prevNeighbour.Value.duration);
-            if (gap >= 120 && result.phonemes != null && result.phonemes.Length > 0) {
-                bool hasOpening = result.phonemes[0].phoneme.StartsWith("- ") || result.phonemes[0].phoneme.StartsWith("-");
-                if (!hasOpening) {
-                    var attr = note.phonemeAttributes?.FirstOrDefault(a => a.index == 0) ?? default;
-                    if (singer.TryGetMappedOto("Breath", note.tone + attr.toneShift, attr.voiceColor, out var breathOto)) {
-                        var pList = result.phonemes.ToList();
-                        pList.Insert(0, new Phoneme { phoneme = breathOto.Alias, position = -60 });
-                        result.phonemes = pList.ToArray();
-                    }
+
+        private static bool IsTransition(string type) {
+                switch(type) {
+                    case "VC": case "V C": case "VC-": case "VCC": case "VCC-": case "codaCC": case "C C": case "VC C": case "V-": case "CC-":
+                        return true;
+                    default:
+                        return false;
+                }
+        } 
+        
+        private int[] syllOfIndex = Array.Empty<int>();   // owning syllable (= note index in the group) per phoneme
+
+        private bool IsBaseAlias(string alias) {
+            if (string.IsNullOrEmpty(alias)) return false;
+            switch (Classify(alias)) {
+                case "-V": case "_V": case "V": case "-CV": case "_CV": case "CV":
+                    return true;
+                case "Unknown":
+                    // CCV / VV bases end in a vowel symbol; 1nks, 1nks- etc. don't
+                    return vowels.Any(v => alias.EndsWith(v));
+                default:
+                    return false;
+            }
+        }
+        
+        protected override void SyncAttributes(Note[] notes, List<string> phonemeSymbols, int startIndex, List<PhonemeAttributes> attrList) {
+            syllOfIndex = new int[phonemeSymbols.Count];
+            int bases = 0;
+            for (int i = 0; i < phonemeSymbols.Count; i++) {
+                syllOfIndex[i] = bases;                 // base phonemes seen before this one
+                if (IsBaseAlias(phonemeSymbols[i])) bases++;
+            }
+            base.SyncAttributes(notes, phonemeSymbols, startIndex, attrList);
+        }
+        
+        protected override PhonemeAttributes GetDynamicPhonemeAttributes(string alias, int index, PhonemeAttributes currentAttr, Note[] notes) {
+            if (unotes.Count == 0 || !useConvel) return currentAttr;
+
+            // Manual VEL edits already arrive through currentAttr
+            if (currentAttr.consonantStretchRatio.HasValue &&
+                Math.Abs(currentAttr.consonantStretchRatio.Value - 1.0) > 0.0001) {
+                return currentAttr;
+            }
+
+            int j = index >= 0 && index < syllOfIndex.Length ? syllOfIndex[index] : 0;
+            if (IsTransition(Classify(alias))) j--;     // VC / CC / endings take the previous note
+            j = Math.Min(j, notes.Length - 1);
+
+            UNote? targetUN;
+            if (j >= 0) {
+                (targetUN, _) = UNoteAt(notes[j].position);
+                
+            } else {
+                // before the first note of the group: use the note preceding the group
+                var (ownUN, _) = UNoteAt(notes[0].position);
+                int idx = ownUN != null ? unotes.IndexOf(ownUN) : -1;
+                targetUN = idx > 0 ? unotes[idx - 1] : ownUN;
+            }
+
+            float vel = CalcConvel(targetUN);
+            currentAttr.consonantStretchRatio = Math.Pow(2.0, (100.0 - vel) / 100.0);
+            return currentAttr;
+        }
+
+        protected override double GetTransitionBasicLengthMs(string alias, int tone, PhonemeAttributes attr) {
+            double otoLength = GetTransitionBasicLengthMsByOto(alias, tone, attr);
+
+            var sortedOverrides = PhonemeOverrides.OrderByDescending(kv => kv.Key.Length);
+            foreach (var kvp in sortedOverrides) {
+                var symbol = kvp.Key;
+                var value = kvp.Value;
+
+                if (Regex.IsMatch(alias, $@"(?<![a-zA-Z]){Regex.Escape(symbol)}(?![a-zA-Z])")) {
+                    return GetTransitionBasicLengthMsByConstant() * value;
                 }
             }
-            return result;
+
+            return otoLength;
         }
     }
 }

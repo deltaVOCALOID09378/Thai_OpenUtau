@@ -32,7 +32,7 @@ namespace OpenUtau.Core.DiffSinger
     /// </summary>
     public abstract class DiffSingerG2pPhonemizer : DiffSingerBasePhonemizer
     {
-        protected virtual IG2p LoadBaseG2p()=>null;
+        protected virtual IG2p? LoadBaseG2p()=>null;
         //vowels and consonants of BaseG2p
         protected virtual string[] GetBaseG2pVowels()=>new string[]{};
         protected virtual string[] GetBaseG2pConsonants()=>new string[]{};
@@ -100,9 +100,17 @@ namespace OpenUtau.Core.DiffSinger
             var langCode = GetLangCode();
             if(!string.IsNullOrEmpty(langCode)){
                 //For diffsinger multi dict voicebanks, the replacements of g2p phonemes default to the <langcode>/<phoneme>
-                foreach(var ph in GetBaseG2pVowels().Concat(GetBaseG2pConsonants())){
-                    if(!replacements.ContainsKey(ph)){
-                        replacements[ph]=langCode + "/" + ph;
+                foreach (var ph in GetBaseG2pVowels().Concat(GetBaseG2pConsonants())){
+                    if(replacements.ContainsKey(ph)){
+                        continue;
+                    }
+                    var prefixed = langCode + "/" + ph;
+                    if(IsPhonemeSupported(prefixed)){
+                        replacements[ph] = prefixed;
+                    } else if(IsPhonemeSupported(ph)){
+                        replacements[ph] = ph;
+                    } else {
+                        replacements[ph] = useLangId ? prefixed : ph;
                     }
                 }
             }

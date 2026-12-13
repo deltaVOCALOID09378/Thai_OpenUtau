@@ -1,4 +1,3 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,9 +13,9 @@ namespace OpenUtau.Plugin.Builtin {
     // Version: v
     public class FrenchCVVCPhonemizer : SyllableBasedPhonemizer {
 
-        private readonly string[] vowels = "ah,ae,eh,ee,oe,ih,oh,oo,ou,uh,en,in,on,oi,ui,a,ai,e,i,o,u,eu".Split(",");
-        private readonly string[] consonants = "b,d,f,g,j,k,l,m,n,p,r,s,sh,t,v,w,y,z,gn,.,-,R,BR,_hh".Split(",");
-        private readonly Dictionary<string, string> dictionaryReplacements = (
+        private new readonly string[] vowels = "ah,ae,eh,ee,oe,ih,oh,oo,ou,uh,en,in,on,oi,ui,a,ai,e,i,o,u,eu".Split(",");
+        private new readonly string[] consonants = "b,d,f,g,j,k,l,m,n,p,r,s,sh,t,v,w,y,z,gn,.,-,R,BR,_hh".Split(",");
+        private new readonly Dictionary<string, string> dictionaryReplacements = (
             "aa=ah;ai=ae;ei=eh;eu=ee;ee=ee;oe=oe;ii=ih;au=oh;oo=oo;ou=ou;uu=uh;an=en;in=in;un=in;on=on;uy=ui;" +
             "bb=b;dd=d;ff=f;gg=g;jj=j;kk=k;ll=l;mm=m;nn=n;pp=p;rr=r;ss=s;ch=sh;tt=t;vv=v;ww=w;yy=y;zz=z;gn=gn;4=l;hh=h;").Split(';')
                 .Select(entry => entry.Split('='))
@@ -47,9 +46,8 @@ namespace OpenUtau.Plugin.Builtin {
             string[] cc = syllable.cc;
             string v = syllable.v;
             var lastC = cc.Length - 1;
-            var firstC = 0;
 
-            string basePhoneme;
+            string? basePhoneme;
             var phonemes = new List<string>();
 
             if (prevV == "ui") {
@@ -373,7 +371,9 @@ namespace OpenUtau.Plugin.Builtin {
             }
 
 
-            phonemes.Add(basePhoneme);
+            if (basePhoneme != null) {
+                phonemes.Add(basePhoneme);
+            }
             return phonemes;
         }
         protected override List<string> ProcessEnding(Ending ending) {
@@ -381,7 +381,6 @@ namespace OpenUtau.Plugin.Builtin {
             string v = ending.prevV;
 
             var phonemes = new List<string>();
-            bool hasEnding = false;
 
             // Convert to Fraloids
             if (HasOto("a", ending.tone)) {
@@ -546,7 +545,16 @@ namespace OpenUtau.Plugin.Builtin {
         }
 
         //TODO: add "oi" exception
-        protected override string ValidateAlias(string alias) {
+        protected override string ValidateAlias(string alias, int tone = 0) {
+            if (HasOto(alias, tone)) return alias;
+
+            string baseResolved = base.ValidateAlias(alias, tone);
+            if (!string.IsNullOrEmpty(baseResolved) && baseResolved != alias) {
+                if (HasOto(baseResolved, tone)) {
+                    return baseResolved;
+                }
+                alias = baseResolved;
+            }
 
             //fraloids conversion
             if (usesFraloids) {
@@ -595,18 +603,12 @@ namespace OpenUtau.Plugin.Builtin {
             return "no Coe Ending";
         }
 
-        protected override double GetTransitionBasicLengthMs(string alias = "") {
-            foreach (var c in shortConsonants) {
-                if (alias.EndsWith(c)) {
-                    return base.GetTransitionBasicLengthMs() * 0.75;
-                }
-            }
-            foreach (var c in longConsonants) {
-                if (alias.EndsWith(c)) {
-                    return base.GetTransitionBasicLengthMs() * 1.5;
-                }
-            }
-            return base.GetTransitionBasicLengthMs() * 1.25;
+        // Endings has 50 ticks gap
+        protected override bool NoGap => true;
+
+        protected override double GetTransitionBasicLengthMs(string alias, int tone, PhonemeAttributes attr) {
+            double otoLength = GetTransitionBasicLengthMsByOto(alias, tone, attr);
+            return otoLength;
         }
 
         private string CheckAliasFormatting(string alias, string type, int tone, string prevV) {
@@ -716,8 +718,8 @@ namespace OpenUtau.Plugin.Builtin {
         }
 
 
-        protected override string[] GetSymbols(Note note) {
-            string[] original = base.GetSymbols(note);
+        protected override string[]? GetSymbols(Note note) {
+            string[]? original = base.GetSymbols(note);
             if (original == null) {
                 return null;
             }
@@ -734,10 +736,6 @@ namespace OpenUtau.Plugin.Builtin {
                     }
                 }
                 convert.Add(c);
-            }
-
-            if (convert == null) {
-                return null;
             }
 
             List<string> modified = new List<string>();

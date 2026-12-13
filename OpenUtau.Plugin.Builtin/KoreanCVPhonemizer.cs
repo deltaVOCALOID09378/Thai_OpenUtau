@@ -1,25 +1,21 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
-#nullable enable
-#pragma warning disable CS8632
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using OpenUtau.Api;
-using OpenUtau.Core;
 using OpenUtau.Core.Ustx;
+using OpenUtau.Core;
+using System.IO;
 using Serilog;
 
 namespace OpenUtau.Plugin.Builtin {
     /// Phonemizer for 'KOR CV' ///
-    [Phonemizer("Korean CV Phonemizer", "KO CV", "EX3", language: "UTAU")]
+    [Phonemizer("Korean CV Phonemizer", "KO CV", "EX3", language: "KO")]
 
-    // Version: v
     public class KoreanCVPhonemizer : BaseKoreanPhonemizer {
 
         // 1. Load Singer and Settings
-        private KoreanCVSetting kocvS;
+        private KoreanCVSetting? kocvS;
 
         public override void SetSinger(USinger singer) {
             if (this.singer == singer) { return; }
@@ -41,7 +37,7 @@ namespace OpenUtau.Plugin.Builtin {
                 try {
                     string settingText = File.ReadAllText(path, encoding: System.Text.Encoding.UTF8);
                     kocvS = Yaml.DefaultDeserializer.Deserialize<KoreanCVSetting>(settingText);
-
+                    
                 } catch (Exception e) {
                     Log.Error(e, $"[KO CV] Failed to load {path}. Regenerating kocv.yaml in Plugin Directory...");
                     Directory.CreateDirectory(PluginDir);
@@ -76,14 +72,14 @@ namespace OpenUtau.Plugin.Builtin {
         [Serializable]
         private class KoreanCVSetting {
             private static readonly Version CURRENT_VERSION = new Version(1, 0);
-            public string version { get; set; }
-            public Settings settings { get; set; }
-            public List<BatchimConnection> batchim_connections { get; set; }
-
+            public string version { get; set; } = string.Empty;
+            public Settings settings { get; set; } = new();
+            public List<BatchimConnection> batchim_connections { get; set; } = new();
+        
             [Serializable]
             public class Settings {
                 public bool use_rentan { get; set; }
-                public string eui_fallback { get; set; }
+                public string eui_fallback { get; set; } = string.Empty;
                 public bool use_shi_phoneme { get; set; }
                 public bool use_ax_batchim_phoneme { get; set; }
                 public bool use_ax_batchim_phoneme_only { get; set; }
@@ -96,13 +92,13 @@ namespace OpenUtau.Plugin.Builtin {
 
             [Serializable]
             public class BatchimConnection {
-                public string if_prev_batchim_is { get; set; }            // "ㄹ"
-                public string if_current_consonant { get; set; }          // "ㄹ"
-                public string use_current_consonant_phoneme_as { get; set; }  // "l"
+                public string if_prev_batchim_is { get; set; } = string.Empty;            // "ㄹ"
+                public string if_current_consonant { get; set; } = string.Empty;          // "ㄹ"
+                public string use_current_consonant_phoneme_as { get; set; } = string.Empty;  // "l"
             }
 
         }
-
+        
         static readonly Dictionary<string, string> FIRST_CONSONANTS = new Dictionary<string, string>(){
             {"ㄱ", "g"},
             {"ㄲ", "gg"},
@@ -125,7 +121,7 @@ namespace OpenUtau.Plugin.Builtin {
             {"ㅎ", "h"},
             {"null", ""} // 뒤 글자가 없을 때를 대비
             };
-
+        
         static readonly Dictionary<string, string[]> MIDDLE_VOWELS = new Dictionary<string, string[]>(){
             {"ㅏ", new string[3]{"a", "", "a"}},
             {"ㅐ", new string[3]{"e", "", "e"}},
@@ -195,6 +191,10 @@ namespace OpenUtau.Plugin.Builtin {
         private Result ConvertForCV(Note[] notes, string[] prevLyric, string[] thisLyric, string[] nextLyric) {
             string thisMidVowelHead;
             string thisMidVowelTail;
+
+            if (kocvS == null) {
+                return GenerateResult(FindInOto(notes[0].lyric, notes[0])); // If kocvS is null, return the original lyric's phoneme
+            }
 
             int totalDuration = notes.Sum(n => n.duration);
             Note note = notes[0];
@@ -314,7 +314,7 @@ namespace OpenUtau.Plugin.Builtin {
                     }
                 }
             }
-
+            
             batchim = _batchim;
 
             if (thisLyric[2] == "ㅁ" || !HARD_BATCHIMS.Contains(thisLyric[2])) { // batchim ㅁ + ㄴ ㄹ ㅇ
@@ -342,8 +342,8 @@ namespace OpenUtau.Plugin.Builtin {
             }
         }
 
-        private string? FindInOto(String phoneme, Note note, bool nullIfNotFound = false) {
-            return BaseKoreanPhonemizer.FindInOto(singer, phoneme, note, nullIfNotFound);
+        private string? FindInOto(String phoneme, Note note, bool nullIfNotFound=false){
+            return FindInOto(singer, phoneme, note, nullIfNotFound);
         }
 
 
@@ -352,29 +352,29 @@ namespace OpenUtau.Plugin.Builtin {
 
             Hashtable lyrics = KoreanPhonemizerUtil.Variate(prevNeighbour, note, nextNeighbour);
             string[] prevLyric = new string[]{ // "ㄴ", "ㅑ", "ㅇ"
-                (string)lyrics[0],
-                (string)lyrics[1],
-                (string)lyrics[2]
+                lyrics[0] as string ?? string.Empty, 
+                lyrics[1] as string ?? string.Empty, 
+                lyrics[2] as string ?? string.Empty
                 };
             string[] thisLyric = new string[]{ // "ㄴ", "ㅑ", "ㅇ"
-                (string)lyrics[3],
-                (string)lyrics[4],
-                (string)lyrics[5]
+                lyrics[3] as string ?? string.Empty, 
+                lyrics[4] as string ?? string.Empty, 
+                lyrics[5] as string ?? string.Empty
                 };
             string[] nextLyric = new string[]{ // "ㄴ", "ㅑ", "ㅇ"
-                (string)lyrics[6],
-                (string)lyrics[7],
-                (string)lyrics[8]
+                lyrics[6] as string ?? string.Empty, 
+                lyrics[7] as string ?? string.Empty, 
+                lyrics[8] as string ?? string.Empty
                 };
 
-            if (thisLyric[0] == "null") {
+            if (thisLyric[0] == "null") { 
                 return GenerateResult(FindInOto(notes[0].lyric, notes[0]));
             }
-
+            
             return ConvertForCV(notes, prevLyric, thisLyric, nextLyric);
 
         }
-
+        
 
         public override Result GenerateEndSound(Note[] notes, Note? prev, Note? next, Note? prevNeighbour, Note? nextNeighbour, Note[] prevNeighbours) {
             Note note = notes[0];
@@ -384,22 +384,22 @@ namespace OpenUtau.Plugin.Builtin {
 
             Note prevNeighbour_ = (Note)prevNeighbour;
             Hashtable lyrics = KoreanPhonemizerUtil.Separate(prevNeighbour_.lyric);
-
+            
             string[] prevLyric = new string[]{ // "ㄴ", "ㅑ", "ㅇ"
-                (string)lyrics[0],
-                (string)lyrics[1],
-                (string)lyrics[2]
+                lyrics[0] as string ?? string.Empty, 
+                lyrics[1] as string ?? string.Empty, 
+                lyrics[2] as string ?? string.Empty
                 };
 
             string soundBeforeEndSound = prevLyric[2] == " " ? prevLyric[1] : prevLyric[2];
             string endSound = note.lyric;
             string prevMidVowel;
 
-
+            
 
             if (prevLyric[1] == "ㅢ") {
                 bool euiExists = CheckThisPhonemeExists("eui", note);
-                if (!euiExists && MIDDLE_VOWELS.ContainsKey(kocvS.settings.eui_fallback)) {
+                if (!euiExists && kocvS != null && MIDDLE_VOWELS.ContainsKey(kocvS.settings.eui_fallback)) {
                     prevMidVowel = $"{MIDDLE_VOWELS[kocvS.settings.eui_fallback][2]}";
                 } else if (!euiExists) {
                     prevMidVowel = $"{MIDDLE_VOWELS["ㅔ"][2]}";
@@ -409,14 +409,14 @@ namespace OpenUtau.Plugin.Builtin {
             } else {
                 prevMidVowel = MIDDLE_VOWELS.ContainsKey(soundBeforeEndSound) ? MIDDLE_VOWELS[soundBeforeEndSound][2] : LAST_CONSONANTS[soundBeforeEndSound][0];
             }
-
+            
             if (FindInOto($"{prevMidVowel} {endSound}", note, true) == null) {
                 if (FindInOto($"{prevMidVowel}{endSound}", note, true) == null) {
                     return GenerateResult(FindInOto($"{endSound}", note));
                 }
                 return GenerateResult(FindInOto($"{prevMidVowel}{endSound}", note, true));
             }
-            return GenerateResult(FindInOto($"{prevMidVowel} {endSound}", note));
+            return GenerateResult(FindInOto($"{prevMidVowel} {endSound}", note));            
         }
     }
 }

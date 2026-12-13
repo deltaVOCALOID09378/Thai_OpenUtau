@@ -1,4 +1,3 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -18,9 +17,9 @@ namespace OpenUtau.Plugin.Builtin {
         /// It also has support for extra Spanish consonants, but only through phonetic input.
         /// </summary>
 
-        private readonly string[] vowels = "a,e,i,o,u,3,0".Split(',');
-        private readonly string[] consonants = "b,d,dz,dZ,f,g,gn,j,k,l,m,M,n,N,p,r,rr,s,S,t,ts,tS,v,w,y,z,B,D,G,h,T,x,Y,'".Split(',');
-        private readonly Dictionary<string, string> dictionaryReplacements = ("a=a;e=e;i=i;o=o;u=u;EE=3;OO=0;" +
+        private new readonly string[] vowels = "a,e,i,o,u,3,0".Split(',');
+        private new readonly string[] consonants = "b,d,dz,dZ,f,g,gn,j,k,l,m,M,n,N,p,r,rr,s,S,t,ts,tS,v,w,y,z,B,D,G,h,T,x,Y,'".Split(',');
+        private new readonly Dictionary<string, string> dictionaryReplacements = ("a=a;e=e;i=i;o=o;u=u;EE=3;OO=0;" +
                 "b=b;d=d;dz=dz;dZZ=dZ;f=f;g=g;j=y;" + "JJ=gn;k=k;l=l;LL=j;m=m;n=n;nf=M;ng=N;p=p;r=r;s=s;SS=S;t=t;ts=ts;tSS=tS;v=v;w=w;z=z").Split(';')
                 .Select(entry => entry.Split('='))
                 .Where(parts => parts.Length == 2)
@@ -65,7 +64,7 @@ namespace OpenUtau.Plugin.Builtin {
             string[] cc = syllable.cc;
             string v = syllable.v;
 
-            string basePhoneme;
+            string? basePhoneme;
             var phonemes = new List<string>();
             var lastC = cc.Length - 1;
             var firstC = 0;
@@ -128,16 +127,14 @@ namespace OpenUtau.Plugin.Builtin {
                     }
                 }
 
-                for (var i = lastC + 1; i >= 0; i--) {
+                if (lastC + 1 >= 0) {
                     var vcc = $"{prevV} {string.Join("", cc.Take(2))}";
                     var vc = $"{prevV} {cc[0]}";
                     if ((HasOto(vcc, syllable.tone) || HasOto(ValidateAlias(vcc), syllable.tone))) {
                         phonemes.Add(vcc);
                         firstC = 1;
-                        break;
                     } else {
                         phonemes.Add(vc);
-                        break;
                     }
                 }
             }
@@ -183,7 +180,9 @@ namespace OpenUtau.Plugin.Builtin {
                     }
                 }
             }
-            phonemes.Add(basePhoneme);
+            if (basePhoneme != null) {
+                phonemes.Add(basePhoneme);
+            }
             return phonemes;
         }
 
@@ -213,13 +212,31 @@ namespace OpenUtau.Plugin.Builtin {
             return phonemes;
         }
 
-        protected override string ValidateAlias(string alias) {
+        protected override string ValidateAlias(string alias, int tone = 0) {
+            if (HasOto(alias, tone)) return alias;
+
+            string baseResolved = base.ValidateAlias(alias, tone);
+            if (!string.IsNullOrEmpty(baseResolved) && baseResolved != alias) {
+                if (HasOto(baseResolved, tone)) {
+                    return baseResolved;
+                }
+                alias = baseResolved;
+            }
             if (isFallBack) {
                 foreach (var fb in fallBacks) {
                     alias = alias.Replace(fb.Key, fb.Value);
                 }
             }
             return alias;
+        }
+
+        // Endings has 50 ticks gap
+        protected override bool NoGap => true;
+
+        protected override double GetTransitionBasicLengthMs(string alias, int tone, PhonemeAttributes attr) {
+            double otoLength = GetTransitionBasicLengthMsByOto(alias, tone, attr);
+
+            return otoLength;
         }
     }
 }

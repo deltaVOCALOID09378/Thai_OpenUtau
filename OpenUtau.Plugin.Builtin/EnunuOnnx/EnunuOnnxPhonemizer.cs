@@ -1,6 +1,4 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
-#pragma warning disable CS8632
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -28,8 +26,8 @@ namespace OpenUtau.Plugin.Builtin {
 
         //singer-related informations used by this phonemizer
         //basic informations
-        protected USinger singer;
-        EnunuConfig enuconfig;
+        protected USinger? singer;
+        EnunuConfig enuconfig = new EnunuConfig();
 
         //information used by HTS writer
         Dictionary<string, string[]> phoneDict = new Dictionary<string, string[]>();
@@ -39,7 +37,7 @@ namespace OpenUtau.Plugin.Builtin {
         string[] silences = new string[] { "sil" };
         string defaultPause = "pau";
         //model and information used by model
-        InferenceSession durationModel;
+        InferenceSession? durationModel;
         Dictionary<int, Tuple<string, List<Regex>>> binaryDict = new Dictionary<int, Tuple<string, List<Regex>>>();
         Dictionary<int, Tuple<string, Regex>> numericDict = new Dictionary<int, Tuple<string, Regex>>();
         int[] pitchIndices = new int[] { };
@@ -47,9 +45,9 @@ namespace OpenUtau.Plugin.Builtin {
         Scaler durationOutScaler = new Scaler();
 
         //information used by openutau phonemizer
-        protected IG2p g2p;
-        EnunuOnnxConfig enunuOnnxConfig;
-        RedirectionDict redirectionDict;
+        protected IG2p? g2p;
+        EnunuOnnxConfig enunuOnnxConfig = new EnunuOnnxConfig();
+        RedirectionDict redirectionDict = new RedirectionDict(Array.Empty<RedirectionData>());
 
         //result caching
         private Dictionary<int, List<Tuple<string, int>>> partResult = new Dictionary<int, List<Tuple<string, int>>>();
@@ -143,7 +141,7 @@ namespace OpenUtau.Plugin.Builtin {
             // Load dictionary from enunux.yaml and nnsvs dict
             if (File.Exists(enunuxPath)) {
                 try {
-                    var input = File.ReadAllText(enunuxPath, singer.TextFileEncoding);
+                    var input = File.ReadAllText(enunuxPath, singer?.TextFileEncoding ?? Encoding.UTF8);
                     var data = Core.Yaml.DefaultDeserializer.Deserialize<G2pDictionaryData>(input);
                     if (data.symbols != null) {
                         foreach (var symbolData in data.symbols) {
@@ -204,13 +202,14 @@ namespace OpenUtau.Plugin.Builtin {
         }
 
         public void LoadQuestionSet(string path, Encoding encoding) {
-            var result = hts.load_question_set(path, encoding: encoding);
+            var result = Hts.load_question_set(path, encoding: encoding);
             binaryDict = result.Item1;
             numericDict = result.Item2;
             pitchIndices = Enumerable.Range(binaryDict.Count, 3).ToArray();
         }
 
         public override void SetUp(Note[][] groups, UProject project, UTrack track) {
+            base.SetUp(groups, project, track);
             if (groups.Length == 0) {
                 return;
             }
@@ -258,6 +257,9 @@ namespace OpenUtau.Plugin.Builtin {
             //2. query from g2p dictionary
             //3. treat lyric as phonetic hint, including single phoneme
             //4. default pause
+            if (g2p == null) {
+                return new string[] { defaultPause };
+            }
             if (!string.IsNullOrEmpty(note.phoneticHint)) {
                 // Split space-separated symbols into an array.
                 return note.phoneticHint.Split()
@@ -325,7 +327,7 @@ namespace OpenUtau.Plugin.Builtin {
         private List<int> ExtractVowels(string[] symbols) {
             var vowelIds = new List<int>();
             for (var i = 0; i < symbols.Length; i++) {
-                if (g2p.IsVowel(symbols[i])) {
+                if (g2p != null && g2p.IsVowel(symbols[i])) {
                     vowelIds.Add(i);
                 }
             }
@@ -367,7 +369,7 @@ namespace OpenUtau.Plugin.Builtin {
             return newNotes.ToArray();
         }
 
-        private (string[], int[], Note[]) GetSymbolsAndVowels(Note[] notes) {
+        private (string[]?, int[]?, Note[]?) GetSymbolsAndVowels(Note[] notes) {
             var mainNote = notes[0];
             var symbols = GetSymbols(mainNote);
             if (symbols == null) {
@@ -395,7 +397,7 @@ namespace OpenUtau.Plugin.Builtin {
             public List<Note> notes;
         }
 
-        protected virtual HTSNote[] MakeSyllables(Note[] inputNotes, int startTick) {
+        protected virtual HTSNote[]? MakeSyllables(Note[] inputNotes, int startTick) {
             (var symbols, var vowelIds, var notes) = GetSymbolsAndVowels(inputNotes);
             if (symbols == null || vowelIds == null || notes == null) {
                 return null;
@@ -490,14 +492,17 @@ namespace OpenUtau.Plugin.Builtin {
 
             //Alignment
             for (int noteIndex = 0; noteIndex < phrase.Length; ++noteIndex) {
-                HTSNote[] Syllables = MakeSyllables(phrase[noteIndex], offsetTick);
+                HTSNote[]? Syllables = MakeSyllables(phrase[noteIndex], offsetTick);
+                if (Syllables == null) {
+                    continue;
+                }
                 htsNotes.AddRange(Syllables);
                 foreach (var htsNote in Syllables) {
                     var notePhonemes = HTSNoteToPhonemes(htsNote);
                     //分析第几个音素与音符对齐
                     int firstVowelIndex = 0;//The index of the first vowel in the note
                     for (int phIndex = 0; phIndex < htsNote.symbols.Length; phIndex++) {
-                        if (g2p.IsVowel(htsNote.symbols[phIndex])) {
+                        if (g2p != null && g2p.IsVowel(htsNote.symbols[phIndex])) {
                             firstVowelIndex = phIndex;
                             break;
                         }
@@ -531,8 +536,8 @@ namespace OpenUtau.Plugin.Builtin {
                 htsPhonemes[i - 1].next = htsPhonemes[i];
             }
 
-            var linguistic_features = merlin.linguistic_features(
-                hts.load(htsPhonemes.Select(x => x.dump())),
+            var linguistic_features = Merlin.linguistic_features(
+                Hts.load(htsPhonemes.Select(x => x.dump())),
                 binaryDict,
                 numericDict
             );
@@ -550,6 +555,9 @@ namespace OpenUtau.Plugin.Builtin {
             int phonemesCount = linguistic_features.Count;
             int featuresDim = linguistic_features[0].Count;
 
+            if (durationModel == null) {
+                return;
+            }
             //duration inference
             var duration_linguistic_features = durationInScaler.transformed(linguistic_features);
             var durationInputs = new List<NamedOnnxValue>();
@@ -579,7 +587,6 @@ namespace OpenUtau.Plugin.Builtin {
                 positions.AddRange(stretch(alignGroup, ratio, nextAlignPoint.Item2));
             }
             //将位置序列转化为tick，填入结果列表
-            int index = 1;
             foreach (int groupIndex in Enumerable.Range(0, phrase.Length)) {
                 string[] phonemesRedirected = redirectionDict.process(htsPhonemes.Select(x => x.symbol));
                 Note[] group = phrase[groupIndex];

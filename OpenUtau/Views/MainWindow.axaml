@@ -21,6 +21,7 @@ Changes      :
         xmlns:c="clr-namespace:OpenUtau.App.Controls"
         xmlns:views="clr-namespace:OpenUtau.App.Views"
         mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="650"
+        x:DataType="vm:MainWindowViewModel"
         x:Class="OpenUtau.App.Views.MainWindow"
         Icon="/Assets/Thai OpenUtau Logo.ico"
         FontFamily="Leelawadee UI, Segoe UI, sans-serif"
@@ -128,7 +129,7 @@ Changes      :
     </Style>
   </Window.Styles>
   <Grid Background="{DynamicResource WorkspaceCanvasBrush}">
-    <Grid Name="MainGrid" Margin="{Binding $parent[1].WindowDecorationMargin}">
+    <Grid Name="MainGrid" Margin="{Binding $parent[Window].WindowDecorationMargin}">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="*"/>
@@ -186,7 +187,8 @@ Changes      :
             </MenuItem>
             <MenuItem Header="{DynamicResource menu.tools.fullscreen}" InputGesture="F11" Click="OnMenuFullScreen"/>
             <MenuItem Header="{Binding ClearCacheHeader}" Click="OnMenuClearCache"/>
-            <MenuItem Header="{DynamicResource menu.tools.debugwindow}" Click="OnMenuDebugWindow"/>
+            <MenuItem Header="{DynamicResource menu.tools.developerwindow}" Click="OnMenuDeveloperWindow"/>
+            <MenuItem Header="{DynamicResource menu.tools.dawintegration}" Click="OnMenuDawIntegration"/>
             <MenuItem Header="{DynamicResource phoneticassistant.caption}" Click="OnMenuPhoneticAssistant"/>
             <MenuItem Header="{DynamicResource menu.tools.singers}" Click="OnMenuSingers"/>
             <MenuItem Header="{DynamicResource menu.tools.syncallpictures}" Click="OnMenuSyncAllPictures"/>
@@ -539,7 +541,7 @@ Changes      :
             <Canvas.ContextMenu>
               <ContextMenu Name="TimelineContextMenu" ItemsSource="{Binding TimelineContextMenuItems}">
                 <ContextMenu.Styles>
-                  <Style Selector="MenuItem">
+                  <Style Selector="MenuItem" x:DataType="vm:MenuItemViewModel">
                     <Setter Property="Header" Value="{Binding Header}"/>
                     <Setter Property="Command" Value="{Binding Command}"/>
                     <Setter Property="CommandParameter" Value="{Binding CommandParameter}"/>
@@ -552,7 +554,7 @@ Changes      :
           <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" IsHitTestVisible="False"
                   Background="{DynamicResource WorkspaceCanvasBrush}"/>
           <c:TrackHeaderCanvas Grid.Row="1" Grid.Column="0" ClipToBounds="True" Background="Transparent"
-                              DataContext="{Binding TracksViewModel}"
+                              x:DataType="vm:TracksViewModel" DataContext="{Binding TracksViewModel}"
                               TrackHeight="{Binding TrackHeight}"
                               TrackOffset="{Binding TrackOffset}"
                               Items="{Binding Tracks}"
@@ -560,7 +562,7 @@ Changes      :
           <c:TrackBackground Grid.Row="1" Grid.Column="1" Margin="0" IsHitTestVisible="False"
                             Background="{DynamicResource SystemRegionBrush}"
                             Foreground="{DynamicResource TrackBackgroundAltBrush}"
-                            DataContext="{Binding TracksViewModel}"
+                            x:DataType="vm:TracksViewModel" DataContext="{Binding TracksViewModel}"
                             Bounds="{Binding Bounds, Mode=OneWayToSource}"
                             TrackHeight="{Binding TrackHeight}"
                             TrackOffset="{Binding TrackOffset}"
@@ -592,11 +594,11 @@ Changes      :
                        Canvas.Top="0" Width="1"
                        Height="{Binding $parent.Bounds.Height, Mode=OneWay}"
                        IsHitTestVisible="False"
-                       IsVisible="{Binding ShowThinPlayPosLine, Mode=OneWay}"
+                       IsVisible="{Binding TracksViewModel.ShowThinPlayPosLine, Mode=OneWay}"
                        Fill="{DynamicResource PlaybackLineSolidBrush}"/>
           </Canvas>
           <c:PartsCanvas x:Name="partsCanvas" Grid.Row="1" Grid.Column="1" ClipToBounds="True" Background="Transparent"
-                        DataContext="{Binding TracksViewModel}"
+                        x:DataType="vm:TracksViewModel" DataContext="{Binding TracksViewModel}"
                         TickWidth="{Binding TickWidth}"
                         TrackHeight="{Binding TrackHeight}"
                         TickOffset="{Binding TickOffset}"
@@ -623,14 +625,14 @@ Changes      :
                        Canvas.Top="0" Width="1"
                        Height="{Binding $parent.Bounds.Height, Mode=OneWay}"
                        ZIndex="99" IsHitTestVisible="False"
-                       IsVisible="{Binding TracksViewModel.ShowThinPlayPosLine, Mode=OneWay}"
+                       IsVisible="{Binding ShowThinPlayPosLine, Mode=OneWay}"
                        Fill="{DynamicResource PlaybackLineSolidBrush}"/>
             <Rectangle Name="SelectionBox" StrokeThickness="2"
                       Stroke="{DynamicResource SystemControlForegroundBaseHighBrush}"
                       Fill="{DynamicResource TickLineBrushLow}" ZIndex="1000"
                       IsHitTestVisible="False" IsVisible="False"/>
             <c:PartsCanvas.ContextMenu>
-              <ContextMenu Name="PartsContextMenu"
+              <ContextMenu Name="PartsContextMenu" x:DataType="vm:PartsContextMenuArgs"
                           Opening="PartsContextMenuOpening"
                           Closing="PartsContextMenuClosing">
                 <MenuItem Header="{DynamicResource context.part.delete}"
@@ -679,7 +681,7 @@ Changes      :
           </Border>
           <Border Grid.Row="0" Grid.Column="2" Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Center"
                   Margin="0" Width="24" Height="24" PointerWheelChanged="ViewScalerPointerWheelChanged">
-            <c:ViewScaler Name="VScaler" DataContext="{Binding TracksViewModel}" Value="{Binding TrackHeight}" Min="{Binding TrackHeightMin}" Max="{Binding TrackHeightMax}"/>
+            <c:ViewScaler Name="VScaler" x:DataType="vm:TracksViewModel" DataContext="{Binding TracksViewModel}" Value="{Binding TrackHeight}" Min="{Binding TrackHeightMin}" Max="{Binding TrackHeightMax}"/>
           </Border>
             </Grid>
           </Border>

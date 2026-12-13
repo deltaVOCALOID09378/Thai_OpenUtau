@@ -1,4 +1,3 @@
-#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
 // ============================================================================
 // Date         : 10/11/2026 (B.E. 2569 / A.D. 2026)
@@ -147,12 +146,12 @@ namespace OpenUtau.Plugin.Builtin {
             }
         }
 
-        private bool checkOtoUntilHit(string[] input, Note note, out UOto oto) {
-            oto = default;
+        private bool checkOtoUntilHit(string[] input, Note note, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out UOto? oto) {
+            oto = null;
             if (singer == null) return false;
             var attr = note.phonemeAttributes?.FirstOrDefault(a => a.index == 0) ?? default;
             foreach (string test in input) {
-                if (singer.TryGetMappedOto(test, note.tone + attr.toneShift, attr.voiceColor, out var otoCandidacy)) {
+                if (singer.TryGetMappedOto(test, note.tone + (attr.toneShift ?? GetParentToneShift()), attr.voiceColor ?? GetParentVoiceColor(), out var otoCandidacy)) {
                     oto = otoCandidacy;
                     return true;
                 }
@@ -314,7 +313,7 @@ namespace OpenUtau.Plugin.Builtin {
                 bool hasOpening = phonemes.Count > 0 && (phonemes[0].phoneme.StartsWith("- ") || phonemes[0].phoneme.StartsWith("-"));
                 if (!hasOpening) {
                     var attr = firstNote.phonemeAttributes?.FirstOrDefault(a => a.index == 0) ?? default;
-                    if (singer.TryGetMappedOto("Breath", firstNote.tone + attr.toneShift, attr.voiceColor, out var breathOto)) {
+                    if (singer.TryGetMappedOto("Breath", firstNote.tone + (attr.toneShift ?? GetParentToneShift()), attr.voiceColor ?? GetParentVoiceColor(), out var breathOto)) {
                         int insertPos = -60;
                         if (phonemes.Count > 0 && insertPos >= phonemes[0].position) {
                             insertPos = phonemes[0].position - 10;

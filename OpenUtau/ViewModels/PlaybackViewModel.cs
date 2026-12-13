@@ -11,11 +11,12 @@ using OpenUtau.Core;
 using OpenUtau.Core.Ustx;
 using OpenUtau.Core.Util;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.Primitives;
+using ReactiveUI.SourceGenerators;
 
 namespace OpenUtau.App.ViewModels {
-    public class TimeAxisChangedEvent { }
-    public class PlaybackViewModel : ViewModelBase, ICmdSubscriber {
+    public partial class TimeAxisChangedEvent { }
+    public partial class PlaybackViewModel : ViewModelBase, ICmdSubscriber {
         UProject Project => DocManager.Inst.Project;
         public int BeatPerBar => Project.timeSignatures[0].beatPerBar;
         public int BeatUnit => Project.timeSignatures[0].beatUnit;
@@ -26,7 +27,16 @@ namespace OpenUtau.App.ViewModels {
         public int Resolution => Project.resolution;
         public int PlayPosTick => DocManager.Inst.playPosTick;
         public TimeSpan PlayPosTime => TimeSpan.FromMilliseconds((int)Project.timeAxis.TickPosToMsPos(DocManager.Inst.playPosTick));
-        [Reactive] public bool MetronomeEnabled { get; set; } = Preferences.Default.MetronomeEnabled;
+        [Reactive] public partial bool MetronomeEnabled { get; set; } = Preferences.Default.MetronomeEnabled;
+        public bool Metronome {
+            get => PlaybackManager.Inst.Metronome;
+            set {
+                if (PlaybackManager.Inst.Metronome != value) {
+                    PlaybackManager.Inst.Metronome = value;
+                    this.RaisePropertyChanged(nameof(Metronome));
+                }
+            }
+        }
 
         bool playbackActiveLast;
 
@@ -64,7 +74,7 @@ namespace OpenUtau.App.ViewModels {
             if (wasPlaying && !PlaybackManager.Inst.PlayingMaster && !PlaybackManager.Inst.StartingToPlay
                 && Preferences.Default.LockStartTime != 0) {
                 DocManager.Inst.ExecuteCmd(new SetPlayPosTickNotification(
-                    PlaybackManager.Inst.PlaybackStartTick, pause: true));
+                    PlaybackManager.Inst.StartTick, pause: true));
             }
             NotifyPlaybackActiveChanged();
         }
@@ -73,7 +83,7 @@ namespace OpenUtau.App.ViewModels {
             PlaybackManager.Inst.PausePlayback();
             if (wasPlaying && Preferences.Default.LockStartTime != 0) {
                 DocManager.Inst.ExecuteCmd(new SetPlayPosTickNotification(
-                    PlaybackManager.Inst.PlaybackStartTick, pause: true));
+                    PlaybackManager.Inst.StartTick, pause: true));
             }
             NotifyPlaybackActiveChanged();
         }

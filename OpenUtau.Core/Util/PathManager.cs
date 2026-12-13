@@ -22,7 +22,7 @@ namespace OpenUtau.Core {
 
     public class PathManager : SingletonBase<PathManager> {
         public PathManager() {
-            RootPath = Path.GetDirectoryName(Assembly.GetEntryAssembly().Location);
+            RootPath = Path.GetDirectoryName(Assembly.GetEntryAssembly()?.Location) ?? AppContext.BaseDirectory;
             if (OS.IsMacOS()) {
                 string userHome = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
                 DataPath = Path.Combine(userHome, "Library", "OpenUtau");
@@ -37,24 +37,28 @@ namespace OpenUtau.Core {
                 } catch { }
             } else if (OS.IsLinux()) {
                 string userHome = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-                string dataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
+                string? dataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
                 if (string.IsNullOrEmpty(dataHome)) {
                     dataHome = Path.Combine(userHome, ".local", "share");
                 }
                 DataPath = Path.Combine(dataHome, "OpenUtau");
-                string cacheHome = Environment.GetEnvironmentVariable("XDG_CACHE_HOME");
+                string? cacheHome = Environment.GetEnvironmentVariable("XDG_CACHE_HOME");
                 if (string.IsNullOrEmpty(cacheHome)) {
                     cacheHome = Path.Combine(userHome, ".cache");
                 }
                 CachePath = Path.Combine(cacheHome, "OpenUtau");
                 HomePathIsAscii = true;
+                AppImagePath = Environment.GetEnvironmentVariable("APPIMAGE") ?? string.Empty;
+                if (!string.IsNullOrEmpty(AppImagePath) && File.Exists(AppImagePath)) {
+                    IsAppImage = string.Equals(Environment.GetEnvironmentVariable("IS_OPENUTAU_APPIMAGE"), "true", StringComparison.OrdinalIgnoreCase);
+                }
             } else {
-                string exePath = Path.GetDirectoryName(Process.GetCurrentProcess().MainModule.FileName);
+                string appDir = Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory);
                 string docDataPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Personal), "OpenUtau");
-                bool isExplicitPortable = File.Exists(Path.Combine(exePath, "portable.txt"));
-                if (isExplicitPortable && !File.Exists(Path.Combine(exePath, "installed.txt"))) {
+                bool isExplicitPortable = File.Exists(Path.Combine(appDir, "portable.txt"));
+                if (isExplicitPortable && !File.Exists(Path.Combine(appDir, "installed.txt"))) {
                     IsInstalled = false;
-                    DataPath = exePath;
+                    DataPath = appDir;
                 } else {
                     // DELTA SYNTH: User data always prioritizes Documents/OpenUtau as primary
                     IsInstalled = true;
@@ -62,7 +66,7 @@ namespace OpenUtau.Core {
                 }
                 DefaultDataPath = DataPath;
                 // DELTA SYNTH: user-selected data folder (after reinstalling Windows / restoring a backup).
-                string customDataPath = ReadCustomDataPath();
+                string? customDataPath = ReadCustomDataPath();
                 if (!string.IsNullOrEmpty(customDataPath)) {
                     DataPath = customDataPath;
                     IsCustomDataPath = true;
@@ -91,7 +95,7 @@ namespace OpenUtau.Core {
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "ThaiOpenUtau", "datapath.txt");
 
-        static string ReadCustomDataPath() {
+        static string? ReadCustomDataPath() {
             try {
                 if (!File.Exists(CustomDataPathFile)) {
                     return null;
@@ -109,7 +113,7 @@ namespace OpenUtau.Core {
         /// <summary>
         /// Saves (or clears with null/empty) the custom user data folder. Takes effect after restart.
         /// </summary>
-        public static void SetCustomDataPath(string path) {
+        public static void SetCustomDataPath(string? path) {
             string file = CustomDataPathFile;
             if (string.IsNullOrWhiteSpace(path)) {
                 if (File.Exists(file)) {
@@ -121,7 +125,10 @@ namespace OpenUtau.Core {
             if (!Directory.Exists(full)) {
                 throw new DirectoryNotFoundException(full);
             }
-            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            var parentDir = Path.GetDirectoryName(file);
+            if (!string.IsNullOrEmpty(parentDir)) {
+                Directory.CreateDirectory(parentDir);
+            }
             string tmp = file + ".tmp";
             File.WriteAllText(tmp, full);
             File.Move(tmp, file, true);
@@ -130,12 +137,13 @@ namespace OpenUtau.Core {
         public string DefaultDataPath { get; private set; } = string.Empty;
         public string LegacyDataPath => DefaultDataPath;
         public bool IsCustomDataPath { get; private set; }
-        public string RootPath { get; private set; }
+        public string RootPath { get; private set; } = string.Empty;
         public string DataPath { get; private set; }
         public string CachePath { get; private set; }
         public bool HomePathIsAscii { get; private set; }
         public bool IsInstalled { get; private set; }
-
+        public bool IsAppImage { get; private set; }
+        public string AppImagePath { get; private set; } = string.Empty;
         public string SingersPathOld => Path.Combine(DataPath, "Content", "Singers");
         public string SingersPath => Path.Combine(DataPath, "Singers");
         public string AdditionalSingersPath => Preferences.Default.AdditionalSingerPath;
@@ -163,10 +171,12 @@ namespace OpenUtau.Core {
                 if (Directory.Exists(SingersPathOld)) {
                     list.Add(SingersPathOld);
                 }
-                string exePath = Path.GetDirectoryName(Process.GetCurrentProcess().MainModule.FileName);
-                string exeSingers = Path.Combine(exePath, "Singers");
-                if (Directory.Exists(exeSingers) && !string.Equals(exeSingers, SingersPath, StringComparison.OrdinalIgnoreCase)) {
-                    list.Add(exeSingers);
+                string? exePath = Path.GetDirectoryName(Process.GetCurrentProcess().MainModule?.FileName);
+                if (!string.IsNullOrEmpty(exePath)) {
+                    string exeSingers = Path.Combine(exePath, "Singers");
+                    if (Directory.Exists(exeSingers) && !string.Equals(exeSingers, SingersPath, StringComparison.OrdinalIgnoreCase)) {
+                        list.Add(exeSingers);
+                    }
                 }
                 if (Directory.Exists(AdditionalSingersPath)) {
                     list.Add(AdditionalSingersPath);
@@ -194,8 +204,10 @@ namespace OpenUtau.Core {
         Regex invalid = new Regex("[\\x00-\\x1f<>:\"/\\\\|?*]|^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9]|CLOCK\\$)(\\.|$)|[\\.]$", RegexOptions.IgnoreCase);
 
         public string GetPartSavePath(string exportPath, string partName, int partNo) {
-            var dir = Path.GetDirectoryName(exportPath);
-            Directory.CreateDirectory(dir);
+            var dir = Path.GetDirectoryName(exportPath) ?? string.Empty;
+            if (!string.IsNullOrEmpty(dir)) {
+                Directory.CreateDirectory(dir);
+            }
             var filename = Path.GetFileNameWithoutExtension(exportPath);
             var name = invalid.Replace(partName, "_");
             if (DocManager.Inst.Project.parts.FindAll(p => p is UVoicePart).Count(p => p.DisplayName == partName) > 1) {
@@ -205,8 +217,10 @@ namespace OpenUtau.Core {
         }
 
         public string GetExportPath(string exportPath, UTrack track) {
-            var dir = Path.GetDirectoryName(exportPath);
-            Directory.CreateDirectory(dir);
+            var dir = Path.GetDirectoryName(exportPath) ?? string.Empty;
+            if (!string.IsNullOrEmpty(dir)) {
+                Directory.CreateDirectory(dir);
+            }
             var filename = Path.GetFileNameWithoutExtension(exportPath);
             var trackName = invalid.Replace(track.TrackName, "_");
             if (DocManager.Inst.Project.tracks.Count(t => t.TrackName == track.TrackName) > 1) {
@@ -235,6 +249,10 @@ namespace OpenUtau.Core {
                     Log.Error(e, $"Failed to delete dir {dir}");
                 }
             }
+            OpenUtau.Core.PlaybackManager.Inst.StopPlayback();
+            // Drop the slot registry's cache and session: everything below is re-rendered.
+            OpenUtau.Core.PlaybackManager.Inst.MixPlanner.Clear();
+            OpenUtau.Core.DocManager.Inst.ExecuteCmd(new OpenUtau.Core.WaveformReadyNotification());
         }
 
         readonly static string[] sizes = { "B", "KB", "MB", "GB", "TB", "PB", "EB" };

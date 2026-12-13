@@ -28,7 +28,13 @@ namespace OpenUtau.App.Views {
             ViewModel.OnClosing();
         }
 
+        /// <summary>Whether CheckForUpdate runs. UI tests turn it off to stay offline.</summary>
+        public static bool CheckForUpdateEnabled { get; set; } = true;
+
         public static void CheckForUpdate(Action<Window> showDialog, Action closeApplication, TaskScheduler scheduler) {
+            if (!CheckForUpdateEnabled) {
+                return;
+            }
             Task.Run(async () => {
                 using var updater = await UpdaterViewModel.NewUpdaterAsync();
                 if (updater == null) {
@@ -37,7 +43,7 @@ namespace OpenUtau.App.Views {
                 var info = await updater.CheckForUpdatesQuietly(true);
                 if (info != null && info.Status == UpdateStatus.UpdateAvailable && info.Updates != null && info.Updates.Count > 0) {
                     var remoteVerStr = info.Updates[0].Version?.ToString() ?? string.Empty;
-                    if (remoteVerStr == Preferences.Default.SkipUpdate) {
+                    if (remoteVerStr == Preferences.Default.SkipUpdate || Preferences.Default.SkipUpdate == $"{Preferences.Default.Channel}:{remoteVerStr}") {
                         return false;
                     }
                     var installedVer = Assembly.GetEntryAssembly()?.GetName().Version;

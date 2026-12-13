@@ -1,17 +1,17 @@
 using Avalonia.Media;
 using OpenUtau.Colors;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.SourceGenerators;
 
 namespace OpenUtau.App.ViewModels {
-    public class ThemePickerItemViewModel : ViewModelBase {
+    public partial class ThemePickerItemViewModel : ViewModelBase {
         public string Name { get; init; } = string.Empty;
         public string DisplayName { get; init; } = string.Empty;
         public bool IsBuiltIn { get; init; }
         public bool IsPackageTheme { get; init; }
         public bool IsCreateTile { get; init; }
         public bool IsEditable => !IsBuiltIn && !IsPackageTheme && !IsCreateTile;
-        [Reactive] public bool IsSelected { get; set; }
+        [Reactive] public partial bool IsSelected { get; set; }
         public IBrush BackgroundBrush { get; init; } = Brushes.Transparent;
         public IBrush CanvasBrush { get; init; } = Brushes.Transparent;
         public IBrush CardBrush { get; init; } = Brushes.Transparent;

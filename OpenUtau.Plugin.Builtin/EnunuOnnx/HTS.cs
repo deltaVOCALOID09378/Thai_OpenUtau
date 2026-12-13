@@ -1,6 +1,4 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
-#nullable enable
-#pragma warning disable CS8632
+﻿#nullable enable
 using System;
 using System.Collections.Generic;
 using System.Linq;

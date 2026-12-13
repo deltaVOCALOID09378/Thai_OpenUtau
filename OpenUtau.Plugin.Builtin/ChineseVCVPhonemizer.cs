@@ -199,16 +199,16 @@ namespace OpenUtau.Plugin.Builtin {
         /// 按优先级依次匹配 OTO，返回第一个命中项
         /// 处理：备用索引、音高偏移、音色、多音阶映射
         /// </summary>
-        private bool CheckOtoUntilHit(string[] inputs, Note note, int index, out UOto matchedOto) {
-            matchedOto = default;
+        private bool CheckOtoUntilHit(string[] inputs, Note note, int index, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out UOto? matchedOto) {
+            matchedOto = null;
 
             if (singer == null) {
                 return false;
             }
 
             var attr = note.phonemeAttributes?.FirstOrDefault(a => a.index == index) ?? default;
-            string color = attr.voiceColor ?? string.Empty;
-            int toneShift = attr.toneShift;
+            string color = attr.voiceColor ?? GetParentVoiceColor();
+            int toneShift = attr.toneShift ?? GetParentToneShift();
             int? alt = attr.alternate;
 
             var results = new List<UOto>();
@@ -232,10 +232,7 @@ namespace OpenUtau.Plugin.Builtin {
             }
 
             // 优先选择音色完全匹配的
-            matchedOto = results.FirstOrDefault(o => o.IsColorMatch(color));
-            if (matchedOto == null) {
-                matchedOto = results[0];
-            }
+            matchedOto = results.FirstOrDefault(o => o.IsColorMatch(color)) ?? results[0];
             return true;
         }
     }

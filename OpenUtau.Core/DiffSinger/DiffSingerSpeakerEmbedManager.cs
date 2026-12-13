@@ -15,7 +15,7 @@ namespace OpenUtau.Core.DiffSinger
     {
         DsConfig dsConfig;
         string rootPath;
-        public NDArray speakerEmbeds = null;
+        public NDArray? speakerEmbeds = null;
         const string VoiceColorHeader = DiffSingerUtils.VoiceColorHeader;
 
         public DiffSingerSpeakerEmbedManager(DsConfig dsConfig, string rootPath) {
@@ -33,7 +33,7 @@ namespace OpenUtau.Core.DiffSinger
             }
         }
 
-        public NDArray getSpeakerEmbeds() {
+        public NDArray? getSpeakerEmbeds() {
             if(speakerEmbeds == null) {
                 if(dsConfig.speakers == null) {
                     return null;
@@ -61,6 +61,10 @@ namespace OpenUtau.Core.DiffSinger
         static readonly HashSet<string> warnedMissingSpeakerSuffixes = new();
 
         public int getSpeakerIndexBySuffix(string suffix) {
+            if (dsConfig.speakers == null || dsConfig.speakers.Count == 0) {
+                throw new InvalidOperationException(
+                    "Subbanks are defined in character.yaml but \"speakers\" is empty in dsconfig.yaml.");
+            }
             var speakerIndex = dsConfig.speakers.IndexOf(suffix);
             if (speakerIndex >= 0) {
                 return speakerIndex;
@@ -73,10 +77,6 @@ namespace OpenUtau.Core.DiffSinger
             });
             if (speakerIndex >= 0) {
                 return speakerIndex;
-            }
-            if (dsConfig.speakers == null || dsConfig.speakers.Count == 0) {
-                throw new InvalidOperationException(
-                    "Subbanks are defined in character.yaml but \"speakers\" is empty in dsconfig.yaml.");
             }
             var fallback = dsConfig.speakers[0];
             var warnKey = $"{rootPath}|{suffix}|{fallback}";
@@ -95,9 +95,10 @@ namespace OpenUtau.Core.DiffSinger
         //used by phonemizer (duration model)
         public Tensor<float> PhraseSpeakerEmbedByPhone(string[] speakerByPhone){
             var hiddenSize = dsConfig.hiddenSize;
-            var speakerEmbeds = getSpeakerEmbeds();
+            var speakerEmbeds = getSpeakerEmbeds()
+                ?? throw new InvalidOperationException("Speaker embeddings are not configured.");
             var totalPhones = speakerByPhone.Length;
-            NDArray spkCurves = np.zeros<float>(totalPhones, dsConfig.speakers.Count);
+            NDArray spkCurves = np.zeros<float>(totalPhones, dsConfig.speakers?.Count ?? 0);
             foreach(int phoneId in Enumerable.Range(0,totalPhones)) {
                 var spkId = getSpeakerIndexBySuffix(speakerByPhone[phoneId]);
                 spkCurves[phoneId, spkId] = 1;
@@ -113,16 +114,20 @@ namespace OpenUtau.Core.DiffSinger
         public Tensor<float> PhraseSpeakerEmbedByFrame(RenderPhrase phrase, IList<int> durations, float frameMs, int totalFrames, int headFrames, int tailFrames){
             var singer = phrase.singer;
             var hiddenSize = dsConfig.hiddenSize;
-            var speakerEmbeds = getSpeakerEmbeds();
-            //get default speaker for each phoneme
-            var headDefaultSpk = getSpeakerIndexBySuffix(phrase.phones[0].suffix);
-            var tailDefaultSpk = getSpeakerIndexBySuffix(phrase.phones[^1].suffix);
-            var defaultSpkByFrame = Enumerable.Repeat(headDefaultSpk, headFrames).ToList();
-            defaultSpkByFrame.AddRange(Enumerable.Range(0, phrase.phones.Length)
-                .SelectMany(phIndex => Enumerable.Repeat(getSpeakerIndexBySuffix(phrase.phones[phIndex].suffix), durations[phIndex+1])));
-            defaultSpkByFrame.AddRange(Enumerable.Repeat(tailDefaultSpk, tailFrames));
+            var speakerEmbeds = getSpeakerEmbeds()
+                ?? throw new InvalidOperationException("Speaker embeddings are not configured.");
+            //get default speaker for each padded segment
+            var segments = DiffSingerUtils.PaddedSegments(phrase, frameMs, headFrames, tailFrames);
+            var defaultSpkByFrame = new List<int>();
+            var currentSpk = getSpeakerIndexBySuffix(phrase.phones[0].suffix);
+            for (int i = 0; i < segments.Count; ++i) {
+                if (segments[i].PhoneIndex >= 0) {
+                    currentSpk = getSpeakerIndexBySuffix(phrase.phones[segments[i].PhoneIndex].suffix);
+                }
+                defaultSpkByFrame.AddRange(Enumerable.Repeat(currentSpk, durations[i]));
+            }
             //get speaker curves
-            NDArray spkCurves = np.zeros<float>(totalFrames, dsConfig.speakers.Count);
+            NDArray spkCurves = np.zeros<float>(totalFrames, dsConfig.speakers?.Count ?? 0);
             foreach(var curve in phrase.curves) {
                 if(IsVoiceColorCurve(curve.Item1,out int subBankId) && subBankId < singer.Subbanks.Count) {
                     var spkId = getSpeakerIndexBySuffix(singer.Subbanks[subBankId].Suffix);

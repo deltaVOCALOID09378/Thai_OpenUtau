@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NAudio.Wave;
@@ -63,7 +63,11 @@ public abstract class MidiExtractor<TOptions> : IDisposable where TOptions : new
         Func<bool>? confirm, Action<int, int> progress) {
         try {
             options ??= new TOptions();
-            var monoSamples = ToMono(wavePart.Samples, wavePart.channels);
+            var samples = wavePart.Samples;
+            if (samples == null || samples.Length == 0) {
+                return null;
+            }
+            var monoSamples = ToMono(samples, wavePart.channels);
             var resampledSamples = Resample(monoSamples, wavePart.sampleRate, AudioSlicer.SampleRate);
             var chunks = AudioSlicer.Slice(resampledSamples);
             if (AudioSlicer.SampleRate != ExpectedSampleRate) {

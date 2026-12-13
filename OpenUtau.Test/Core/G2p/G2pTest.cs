@@ -1,5 +1,4 @@
-using Xunit;
-using Xunit.Abstractions;
+﻿using Xunit;
 
 namespace OpenUtau.Core.G2p {
     public class G2pTest {
@@ -53,8 +52,7 @@ namespace OpenUtau.Core.G2p {
             Assert.Equal("f l aa p tr aa p ih k ax", string.Join(' ', g2p.Query("floptropica")));
             Assert.Equal("f l aa p tr aa p ih k ax", string.Join(' ', g2p.Query("%fl,optro pica")));
             Assert.Equal("s l ey d", string.Join(' ', g2p.Query("slayed")));
-            var directionResult = string.Join(' ', g2p.Query("direction"));
-            Assert.True(directionResult == "d er eh k sh ax n" || directionResult == "d ay r eh k sh ax n", $"Unexpected pronunciation: {directionResult}");
+            Assert.Equal("d er eh k sh ax n", string.Join(' ', g2p.Query("direction")));
         }
     }
 }

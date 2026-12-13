@@ -11,8 +11,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Text;
+using System.Runtime.InteropServices;
 using System.Threading;
 using NAudio.Wave;
 using OpenUtau.Core;
@@ -25,14 +25,15 @@ namespace OpenUtau.Classic {
     internal class ExeResampler : IResampler {
         static readonly object moreConfigLock = new object();
 
-        public string Name { get; private set; }
-        public string FilePath { get; private set; }
+        public string Name { get; private set; } = string.Empty;
+        public string FilePath { get; private set; } = string.Empty;
+        public bool NoWrapperScript { get; private set; }
         public bool isLegalPlugin => _isLegalPlugin;
         public ResamplerManifest Manifest { get; private set; }
-        readonly string _name;
+        readonly string _name = string.Empty;
         readonly bool _isLegalPlugin = false;
         readonly bool _isMoresampler = false;
-        readonly string winePath;
+        readonly string winePath = string.Empty;
         readonly bool useWine;
 
         internal static bool IsMoresamplerExecutable(string filePath) {
@@ -69,7 +70,7 @@ namespace OpenUtau.Classic {
                 if (FileSystemSafety.IsReadableLocalFile(moreConfigPath)) {
                     using var fs = new FileStream(moreConfigPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
                     using var sr = new StreamReader(fs, Encoding.UTF8);
-                    string line;
+                    string? line;
                     while ((line = sr.ReadLine()) != null) {
                         lines.Add(line);
                     }
@@ -121,8 +122,9 @@ namespace OpenUtau.Classic {
                 _isLegalPlugin = true;
             }
             string ext = Path.GetExtension(filePath).ToLowerInvariant();
+            NoWrapperScript = ext != ".exe" && ext != ".bat";
             winePath = Preferences.Default.WinePath;
-            useWine = !OS.IsWindows() && !string.IsNullOrEmpty(winePath) && (ext == ".exe" || ext == ".bat");
+            useWine = !OS.IsWindows() && !string.IsNullOrEmpty(winePath) && !NoWrapperScript;
             _isMoresampler = IsMoresamplerExecutable(filePath);
             Manifest = LoadManifest();
             try {
@@ -149,7 +151,7 @@ namespace OpenUtau.Classic {
         }
 
         private string RunResamplerProcess(string argParam, ILogger logger) {
-            string workDir = _isMoresampler ? Path.GetDirectoryName(FilePath) : null;
+            string? workDir = _isMoresampler ? Path.GetDirectoryName(FilePath) : null;
             if (useWine) {
                 return ProcessRunner.Run(winePath, $"\"{FilePath}\" {argParam}", logger, workDir: workDir);
             }
@@ -174,7 +176,7 @@ namespace OpenUtau.Classic {
 
         public string DoResamplerReturnsFile(ResamplerItem args, ILogger logger) {
             if (!_isLegalPlugin) {
-                return null;
+                return string.Empty;
             }
             var threadId = Thread.CurrentThread.ManagedThreadId;
             string finalFile = args.outputFile;
@@ -205,7 +207,7 @@ namespace OpenUtau.Classic {
                 }
 
                 if (!IsValidStagingWav(stagingFile)) {
-                    throw new ResamplerFailedException($" > [thread-{threadId}]\n{resamplerOutput}");
+                    throw new Core.Render.ResamplerFailedException($" > [thread-{threadId}]\n{resamplerOutput}");
                 }
                 lock (Renderers.GetCacheLock(finalFile)) {
                     try {

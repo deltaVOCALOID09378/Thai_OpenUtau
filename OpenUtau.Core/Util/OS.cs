@@ -117,7 +117,11 @@ namespace OpenUtau {
                 if (RuntimeInformation.ProcessArchitecture == Architecture.Arm64) {
                     return "win-arm64";
                 }
+#if ONNXRUNTIME_CUDA
+                return "win-x64-cuda";
+#else
                 return "win-x64";
+#endif
             } else if (IsMacOS()) {
                 if (RuntimeInformation.ProcessArchitecture == Architecture.Arm64) {
                     return "osx-arm64";
@@ -132,11 +136,11 @@ namespace OpenUtau {
             throw new NotSupportedException();
         }
 
-        public static string WhereIs(string filename) {
+        public static string? WhereIs(string filename) {
             if (File.Exists(filename)) {
                 return Path.GetFullPath(filename);
             }
-            var values = Environment.GetEnvironmentVariable("PATH");
+            var values = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
             foreach (var path in values.Split(Path.PathSeparator)) {
                 var fullPath = Path.Combine(path, filename);
                 if (File.Exists(fullPath)) {
@@ -155,7 +159,7 @@ namespace OpenUtau {
                 return "open";
             }
             foreach (var opener in linuxOpeners) {
-                string fullPath = WhereIs(opener);
+                string? fullPath = WhereIs(opener);
                 if (!string.IsNullOrEmpty(fullPath)) {
                     return fullPath;
                 }

@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:OpenUtau.App.ViewModels"
              xmlns:c="using:OpenUtau.App.Controls"
+             x:DataType="vm:NotePropertyExpViewModel"
              x:Class="OpenUtau.App.Controls.NotePropertyExpression">
   <Grid ColumnDefinitions="132,7,50,20,*">
     <Label Content="{Binding Name}" Grid.Column="0" VerticalAlignment="Center" FontWeight="{Binding NameFontWeight}"/>

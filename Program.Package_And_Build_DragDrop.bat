@@ -6,12 +6,12 @@ rem Version      : 1.6
 rem Author Credit: Made And Checked By DELTA SYNTH & All Agentic AI Engine | Original by Thai OpenUtau Project
 rem File Location: D:\Program Developing\Thai_OpenUtau\Program.Package_And_Build_DragDrop.bat
 rem Description  : Professional Drag-and-Drop Automated Build, DLL Bundling,
-rem                .NET 8.0 Runtime Prerequisite Verification, and SFX/ZIP Packaging Pipeline.
+rem                .NET 10.0 Runtime Prerequisite Verification, and SFX/ZIP Packaging Pipeline.
 rem                v1.2: Replaced deprecated wmic timestamping with PowerShell Get-Date, added
 rem                DOTNET_ROLL_FORWARD=LatestMajor, and hardened log helpers against '&' injection.
 rem                v1.4: Pre-cleaned stale self-contained runtime artifacts in Publish before
 rem                framework-dependent publish, verified runtimeconfig consistency, and pinned
-rem                DOTNET_ROLL_FORWARD=Minor when .NET 8.x runtime is installed.
+rem                DOTNET_ROLL_FORWARD=Minor when .NET 10.x runtime is installed.
 rem ==============================================================================
 
 setlocal enabledelayedexpansion
@@ -72,19 +72,19 @@ call :LogMessage "[1/6] Verifying toolchain environment..."
 
 where dotnet >nul 2>&1
 if !errorlevel! neq 0 (
-    call :LogError "The 'dotnet' command was not found. Please install .NET 8.0 SDK."
+    call :LogError "The 'dotnet' command was not found. Please install .NET 10.0 SDK."
     goto :BuildFailure
 )
 set "DOTNET_SDK_VER="
 for /f "tokens=*" %%v in ('dotnet --version 2^>nul') do set "DOTNET_SDK_VER=%%v"
 call :LogMessage " - Found .NET SDK Version      : !DOTNET_SDK_VER!"
 
-rem Check .NET 8.0 Desktop Runtime on Host System
-dotnet --list-runtimes | findstr /i "Microsoft.WindowsDesktop.App 8." >nul 2>&1
+rem Check .NET 10.0 Desktop Runtime on Host System
+dotnet --list-runtimes | findstr /i "Microsoft.WindowsDesktop.App 10." >nul 2>&1
 if !errorlevel! equ 0 (
-    call :LogMessage " - Found .NET 8.0 Desktop App  : Verified present on host."
+    call :LogMessage " - Found .NET 10.0 Desktop App : Verified present on host."
 ) else (
-    call :LogWarning " - .NET 8.0 Desktop App is not detected on host system."
+    call :LogWarning " - .NET 10.0 Desktop App is not detected on host system."
 )
 
 rem Find 7-Zip
@@ -126,9 +126,9 @@ if defined ICON_FILE (
     call :LogWarning " - Custom icon not found. Default SFX icon will be used."
 )
 
-rem Find Bundled .NET 8.0 Runtime Installer
+rem Find Bundled .NET 10.0 Runtime Installer
 set "BUNDLED_RUNTIME="
-for %%f in ("%PROJECT_ROOT%\windowsdesktop-runtime-8.0.*-win-x64.exe") do (
+for %%f in ("%PROJECT_ROOT%\windowsdesktop-runtime-10.0.*-win-x64.exe") do (
     if exist "%%~f" set "BUNDLED_RUNTIME=%%~f"
 )
 if defined BUNDLED_RUNTIME (
@@ -192,10 +192,10 @@ rem ----------------------------------------------------------------------------
 call :LogMessage "[3/6] Bundling libraries, plugins, dictionaries and native assets..."
 
 rem Deploy Builtin Plugin
-if exist "%PROJECT_ROOT%\OpenUtau.Plugin.Builtin\bin\Release\net8.0\OpenUtau.Plugin.Builtin.dll" (
-    copy /y "%PROJECT_ROOT%\OpenUtau.Plugin.Builtin\bin\Release\net8.0\OpenUtau.Plugin.Builtin.dll" "%PUBLISH_DIR%\" >nul 2>&1
+if exist "%PROJECT_ROOT%\OpenUtau.Plugin.Builtin\bin\Release\net10.0\OpenUtau.Plugin.Builtin.dll" (
+    copy /y "%PROJECT_ROOT%\OpenUtau.Plugin.Builtin\bin\Release\net10.0\OpenUtau.Plugin.Builtin.dll" "%PUBLISH_DIR%\" >nul 2>&1
     if not exist "%PUBLISH_DIR%\Plugins" mkdir "%PUBLISH_DIR%\Plugins" >nul 2>&1
-    copy /y "%PROJECT_ROOT%\OpenUtau.Plugin.Builtin\bin\Release\net8.0\OpenUtau.Plugin.Builtin.dll" "%PUBLISH_DIR%\Plugins\" >nul 2>&1
+    copy /y "%PROJECT_ROOT%\OpenUtau.Plugin.Builtin\bin\Release\net10.0\OpenUtau.Plugin.Builtin.dll" "%PUBLISH_DIR%\Plugins\" >nul 2>&1
     call :LogMessage " - Bundled OpenUtau.Plugin.Builtin.dll"
 )
 
@@ -258,11 +258,11 @@ if defined ICON_FILE (
     copy /y "%ICON_FILE%" "%PUBLISH_DIR%\Thai OpenUtau Logo type.ico" >nul 2>&1
 )
 
-rem Bundle .NET 8.0 Runtime Redistributable
+rem Bundle .NET 10.0 Runtime Redistributable
 if defined BUNDLED_RUNTIME (
     if not exist "%PUBLISH_DIR%\redist" mkdir "%PUBLISH_DIR%\redist" >nul 2>&1
     copy /y "%BUNDLED_RUNTIME%" "%PUBLISH_DIR%\redist\" >nul 2>&1
-    call :LogMessage " - Bundled .NET 8.0 Desktop Runtime in redist\"
+    call :LogMessage " - Bundled .NET 10.0 Desktop Runtime in redist\"
 )
 
 rem Deploy High-Performance Launcher with Prerequisite Check (<1s execution)
@@ -271,19 +271,19 @@ rem Deploy High-Performance Launcher with Prerequisite Check (<1s execution)
     echo rem DELTA SYNTH - Thai OpenUtau High-Performance Launcher
     echo setlocal enabledelayedexpansion
     echo cd /d "%%~dp0"
-    echo rem Prerequisite check for .NET 8.0 Desktop Runtime
-    echo dotnet --list-runtimes 2^>nul ^| findstr /i "Microsoft.WindowsDesktop.App 8." ^>nul 2^>^&1
+    echo rem Prerequisite check for .NET 10.0 Desktop Runtime
+    echo dotnet --list-runtimes 2^>nul ^| findstr /i "Microsoft.WindowsDesktop.App 10." ^>nul 2^>^&1
     echo if !errorlevel! neq 0 ^(
-    echo     for %%%%R in ^("%%~dp0redist\windowsdesktop-runtime-8.0.*-win-x64.exe"^) do ^(
+    echo     for %%%%R in ^("%%~dp0redist\windowsdesktop-runtime-10.0.*-win-x64.exe"^) do ^(
     echo         if exist "%%%%~R" ^(
-    echo             echo [INFO] Installing required .NET 8.0 Desktop Runtime...
+    echo             echo [INFO] Installing required .NET 10.0 Desktop Runtime...
     echo             start /wait "" "%%%%~R" /install /quiet /norestart
     echo         ^)
     echo     ^)
     echo ^)
     echo if not exist "hostfxr.dll" ^(
     echo     if not defined DOTNET_ROLL_FORWARD ^(
-    echo         dotnet --list-runtimes 2^>nul ^| findstr /b /c:"Microsoft.WindowsDesktop.App 8." ^>nul 2^>^&1 ^&^& set "DOTNET_ROLL_FORWARD=Minor"
+    echo         dotnet --list-runtimes 2^>nul ^| findstr /b /c:"Microsoft.WindowsDesktop.App 10." ^>nul 2^>^&1 ^&^& set "DOTNET_ROLL_FORWARD=Minor"
     echo     ^)
     echo ^)
     echo if "%%~1"=="" ^(

@@ -1,14 +1,3 @@
-// ============================================================================
-// 1. วัน/เดือน/ปี: 04 ธันวาคม พ.ศ. 2569 / 04 December 2026
-// 2. ชื่อไฟล์โค้ด: DiffSingerSinger.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 1.4
-// 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// 5. ตำแหน่งที่จัดวางไฟล์: D:\Program Developing\Thai_OpenUtau\OpenUtau.Core\DiffSinger\DiffSingerSinger.cs
-// 6. รายละเอียดการแก้ไขงาน:
-//    - v1.3 (10/11/2026): เพิ่มการค้นหาและตรวจสอบเวอร์ชัน Vocoder ที่ติดตั้งในเครื่องอัตโนมัติก่อนแจ้งเตือนให้ดาวน์โหลด
-//    - v1.4 (04/12/2026): เปลี่ยน DiffSingerSinger เป็น public class และเปิด property/เมธอดเมตาเดตาแบบอ่านอย่างเดียว (Vocoder status, โมดูลย่อย, ภาษาที่รองรับ, Unvoiced phonemes) สำหรับแสดงผลในหน้าต่างคลังนักร้อง
-// ============================================================================
-
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -16,6 +5,7 @@ using System.Linq;
 using System.Text;
 using K4os.Hash.xxHash;
 using OpenUtau.Classic;
+using OpenUtau.Classic.Hifisampler;
 using OpenUtau.Core.SingerHub;
 using OpenUtau.Core.Ustx;
 using OpenUtau.Core.Util;
@@ -27,22 +17,23 @@ namespace OpenUtau.Core.DiffSinger {
         public override string Id => voicebank.Id;
         public override string Name => voicebank.Name;
         public override Dictionary<string, string> LocalizedNames => voicebank.LocalizedNames;
+        public override IList<string> SearchTerms => voicebank.SearchTerms;
         public override USingerType SingerType => voicebank.SingerType;
         public override string BasePath => voicebank.BasePath;
-        public override string Author => voicebank.Author;
-        public override string Voice => voicebank.Voice;
-        public override string Location => Path.GetDirectoryName(voicebank.File);
-        public override string Web => voicebank.Web;
-        public override string Version => voicebank.Version;
-        public override string OtherInfo => voicebank.OtherInfo;
+        public override string? Author => voicebank.Author;
+        public override string? Voice => voicebank.Voice;
+        public override string Location => Path.GetDirectoryName(voicebank.File) ?? string.Empty;
+        public override string? Web => voicebank.Web;
+        public override string? Version => voicebank.Version;
+        public override string? OtherInfo => voicebank.OtherInfo;
         public override IList<string> Errors => errors;
-        public override string Avatar => DeltaSingerProfileResolver.ResolveAvatar(Name, Location, voicebank.Image == null ? null : Path.Combine(Location, voicebank.Image)) ?? (voicebank.Image == null ? null : Path.Combine(Location, voicebank.Image));
-        public override byte[] AvatarData => LoadAvatarDataLazy();
-        public override string Portrait => DeltaSingerProfileResolver.ResolvePortrait(Name, Location, voicebank.Portrait == null ? null : Path.Combine(Location, voicebank.Portrait)) ?? (voicebank.Portrait == null ? null : Path.Combine(Location, voicebank.Portrait));
+        public override string? Avatar => DeltaSingerProfileResolver.ResolveAvatar(Name, Location, voicebank.Image == null ? null : Path.Combine(Location, voicebank.Image)) ?? (voicebank.Image == null ? null : Path.Combine(Location, voicebank.Image));
+        public override byte[]? AvatarData => LoadAvatarDataLazy();
+        public override string? Portrait => DeltaSingerProfileResolver.ResolvePortrait(Name, Location, voicebank.Portrait == null ? null : Path.Combine(Location, voicebank.Portrait)) ?? (voicebank.Portrait == null ? null : Path.Combine(Location, voicebank.Portrait));
         public override float PortraitOpacity => voicebank.PortraitOpacity;
         public override int PortraitHeight => voicebank.PortraitHeight;
-        public override string Sample => voicebank.Sample == null ? null : Path.Combine(Location, voicebank.Sample);
-        public override string DefaultPhonemizer => voicebank.DefaultPhonemizer;
+        public override string? Sample => voicebank.Sample == null ? null : Path.Combine(Location, voicebank.Sample);
+        public override string? DefaultPhonemizer => voicebank.DefaultPhonemizer;
         public override Encoding TextFileEncoding => voicebank.TextFileEncoding;
         public override IList<USubbank> Subbanks => subbanks;
         public override IList<UOto> Otos => otos;
@@ -50,23 +41,32 @@ namespace OpenUtau.Core.DiffSinger {
         Voicebank voicebank;
         List<string> errors = new List<string>();
         Dictionary<string, string[]> table = new Dictionary<string, string[]>();
-        public byte[] avatarData;
+        public byte[]? avatarData;
         private bool avatarLoaded;
         List<USubbank> subbanks = new List<USubbank>();
         List<UOto> otos = new List<UOto>();
         Dictionary<string, UOto> otoMap = new Dictionary<string, UOto>();
         public List<string> phonemes = new List<string>();
-        Dictionary<string, int> phonemeTokens;
+        Dictionary<string, int>? phonemeTokens;
         public Dictionary<string, int> languageIds = new Dictionary<string, int>();
         internal HashSet<string> unvoicedPhonemes = new HashSet<string>(StringComparer.Ordinal);
         public IReadOnlyCollection<string> UnvoicedPhonemes => unvoicedPhonemes;
-        public DsConfig dsConfig;
+        public DsConfig dsConfig = new DsConfig();
         public ulong acousticHash;
-        public InferenceSession acousticSession = null;
-        public DsVocoder vocoder = null;
-        public DsPitch pitchPredictor = null;
-        public DiffSingerSpeakerEmbedManager speakerEmbedManager = null;
-        public DsVariance variancePredictor = null;
+        public InferenceSession? acousticSession = null;
+        public DsVocoder? vocoder = null;
+        public DsPitch? pitchPredictor = null;
+        public DiffSingerSpeakerEmbedManager? speakerEmbedManager = null;
+        public DsVariance? variancePredictor = null;
+        /// <summary>
+        /// Guards the lazily created native models above: building one, using one and freeing one
+        /// are mutually exclusive per singer. Locking the model instances themselves cannot do
+        /// that, because the instance to lock does not exist until it has been built and is set to
+        /// null when it is freed — so two threads could build the same model at once, or one could
+        /// go on using a model a concurrent <see cref="FreeMemory"/> had already disposed. The
+        /// result was an access violation inside onnxruntime rather than a managed exception.
+        /// </summary>
+        public object SessionLock { get; } = new object();
         public bool HasAcousticModel => !string.IsNullOrEmpty(Location) && !string.IsNullOrWhiteSpace(dsConfig?.acoustic) && File.Exists(Path.Combine(Location, dsConfig.acoustic));
         public bool HasBuiltInVocoder => !string.IsNullOrEmpty(Location) && File.Exists(Path.Join(Location, "dsvocoder", "vocoder.yaml"));
         public bool HasDurationModel => !string.IsNullOrEmpty(Location) && !string.IsNullOrWhiteSpace(dsConfig?.dur) && File.Exists(Path.Combine(Location, dsConfig.dur));
@@ -74,7 +74,7 @@ namespace OpenUtau.Core.DiffSinger {
         public bool HasPitchPredictor => !string.IsNullOrEmpty(Location) && File.Exists(Path.Join(Location, "dspitch", "dsconfig.yaml"));
         public bool HasVariancePredictor => !string.IsNullOrEmpty(Location) && File.Exists(Path.Join(Location, "dsvariance", "dsconfig.yaml"));
 
-        private byte[] LoadAvatarDataLazy() {
+        private byte[]? LoadAvatarDataLazy() {
             if (avatarLoaded) {
                 return avatarData;
             }
@@ -93,8 +93,27 @@ namespace OpenUtau.Core.DiffSinger {
             return avatarData;
         }
 
+
+
         public DiffSingerSinger(Voicebank voicebank) {
             this.voicebank = voicebank;
+            //Load Avatar
+            if (Avatar != null && File.Exists(Avatar)) {
+                try {
+                    using (var stream = new FileStream(Avatar, FileMode.Open, FileAccess.Read)) {
+                        using (var memoryStream = new MemoryStream()) {
+                            stream.CopyTo(memoryStream);
+                            avatarData = memoryStream.ToArray();
+                        }
+                    }
+                } catch (Exception e) {
+                    avatarData = null;
+                    Log.Error(e, "Failed to load avatar data.");
+                }
+            } else {
+                avatarData = null;
+                Log.Information("Avatar not found");
+            }
 
             subbanks.Clear();
             subbanks.AddRange(voicebank.Subbanks
@@ -109,12 +128,12 @@ namespace OpenUtau.Core.DiffSinger {
                         File.ReadAllText(configPath, Encoding.UTF8));
                     dsConfigLoaded = true;
                 } catch (Exception e) {
-                    Log.Warning(e, $"Failed to load dsconfig.yaml for {Name} from {configPath}");
+                    Log.Error(e, $"Failed to load dsconfig.yaml for {Name} from {configPath}");
                     errors.Add($"Failed to load dsconfig.yaml: {e.Message}");
                     dsConfig = new DsConfig();
                 }
             } else {
-                Log.Warning($"dsconfig.yaml not found for {Name} at {configPath}");
+                Log.Error($"dsconfig.yaml not found for {Name} at {configPath}");
                 errors.Add($"dsconfig.yaml not found at {configPath}");
                 dsConfig = new DsConfig();
             }
@@ -152,7 +171,9 @@ namespace OpenUtau.Core.DiffSinger {
                         }
                     }
                 }
+            }
 
+            if (dsConfigLoaded) {
                 LoadUnvoicedPhonemes();
             }
 
@@ -177,22 +198,6 @@ namespace OpenUtau.Core.DiffSinger {
             // so do other submodules.
             oto = UOto.OfDummy(phoneme);
             return true;
-        }
-
-        public override IEnumerable<UOto> GetSuggestions(string text) {
-            if (text != null) {
-                text = text.ToLowerInvariant().Replace(" ", "");
-            }
-            bool all = string.IsNullOrEmpty(text);
-            return table.Keys
-                .Where(key => all || key.Contains(text))
-                .Select(key => UOto.OfDummy(key));
-        }
-
-        public override byte[] LoadPortrait() {
-            return string.IsNullOrEmpty(Portrait) || !FileSystemSafety.IsReadableLocalFile(Portrait)
-                ? null
-                : File.ReadAllBytes(Portrait);
         }
 
         void LoadUnvoicedPhonemes() {
@@ -234,16 +239,6 @@ namespace OpenUtau.Core.DiffSinger {
             Log.Information("Loaded {Count} unvoiced phonemes from {Path}", unvoicedPhonemes.Count, sourceLabel);
         }
 
-        public InferenceSession getAcousticSession() {
-            if (acousticSession is null) {
-                var acousticPath = Path.Combine(Location, dsConfig.acoustic);
-                var acousticBytes = File.ReadAllBytes(acousticPath);
-                acousticHash = XXH64.DigestOf(acousticBytes);
-                acousticSession = Onnx.getInferenceSession(acousticBytes, OnnxRunnerChoice.Default);
-            }
-            return acousticSession;
-        }
-
         public bool IsVocoderAvailable(out string displayName) {
             if (HasBuiltInVocoder) {
                 displayName = "Built-in (dsvocoder)";
@@ -281,24 +276,79 @@ namespace OpenUtau.Core.DiffSinger {
                 .ToList();
         }
 
-        public DsVocoder getVocoder() {
-            if (vocoder is null) {
-                if (File.Exists(Path.Join(Location, "dsvocoder", "vocoder.yaml"))) {
-                    vocoder = new DsVocoder(Path.Join(Location, "dsvocoder"));
-                    return vocoder;
+
+        public override Dictionary<string, UOto> GetSuggestions(string? text, bool isAlias) {
+            string query = text?.ToLowerInvariant().Replace(" ", "") ?? string.Empty;
+            bool all = string.IsNullOrEmpty(query);
+            return table.Keys
+                .Where(key => all || key.Contains(query))
+                .ToDictionary(
+                    key => key,
+                    key => UOto.OfDummy(key)
+                );
+        }
+
+
+
+
+        public override byte[]? LoadPortrait() {
+            return string.IsNullOrEmpty(Portrait)
+                ? null
+                : File.ReadAllBytes(Portrait);
+        }
+
+        public InferenceSession getAcousticSession() {
+            // DirectML session creation, Run and disposal must not overlap.
+            using var dmlScope = Onnx.EnterDmlScope();
+            lock (SessionLock) {
+                if (acousticSession is null) {
+                    var acousticPath = Path.Combine(Location, dsConfig.acoustic);
+                    var acousticBytes = File.ReadAllBytes(acousticPath);
+                    acousticHash = XXH64.DigestOf(acousticBytes);
+                    acousticSession = Onnx.getInferenceSession(acousticBytes, OnnxRunnerChoice.Default);
                 }
-                string vocoderPath = Path.Combine(PathManager.Inst.DependencyPath, dsConfig.vocoder);
-                if (!File.Exists(Path.Combine(vocoderPath, "vocoder.yaml"))) {
-                    string? resolved = ResolveInstalledCompatibleVocoderPath(dsConfig);
-                    if (!string.IsNullOrEmpty(resolved)) {
-                        Log.Information("Resolved compatible installed vocoder at {ResolvedPath} for requested {RequestedVocoder}",
-                            resolved, dsConfig.vocoder);
-                        vocoderPath = resolved;
+                return acousticSession;
+            }
+        }
+
+        public DsVocoder getVocoder() {
+            // DirectML session creation, Run and disposal must not overlap.
+            using var dmlScope = Onnx.EnterDmlScope();
+            lock (SessionLock) {
+                if(vocoder is null) {
+                    if(File.Exists(Path.Join(Location, "dsvocoder", "vocoder.yaml"))) {
+                        // Voicebank bundles its own vocoder.
+                        vocoder = new DsVocoder(Path.Join(Location, "dsvocoder"));
+                    } else if(!string.IsNullOrEmpty(dsConfig.vocoder)) {
+                        // The author named a vocoder dependency; use it when installed.
+                        var named = Path.Combine(PathManager.Inst.DependencyPath, dsConfig.vocoder);
+                        if(File.Exists(Path.Combine(named, "vocoder.yaml"))) {
+                            vocoder = new DsVocoder(named);
+                        } else {
+                            // The named vocoder (e.g. an early "nsf_hifigan") is missing:
+                            // fall back to the universal pc-nsf-hifigan so older voicebanks
+                            // still render (and gain SHFC). If even that is absent, the install
+                            // prompt offers it instead of a stack trace.
+                            string? resolved = ResolveInstalledCompatibleVocoderPath(dsConfig);
+                            if (!string.IsNullOrEmpty(resolved)) {
+                                vocoder = new DsVocoder(resolved);
+                                return vocoder;
+                            }
+                            var pc = HifiVocoder.PackageId;
+                            var pcPath = Path.Combine(PathManager.Inst.DependencyPath, pc);
+                            if(File.Exists(Path.Combine(pcPath, "vocoder.yaml"))) {
+                                vocoder = new DsVocoder(pcPath);
+                            } else {
+                                throw new MissingPackageException(pc);
+                            }
+                        }
+                    } else {
+                        // No vocoder declared; keep the original "download a vocoder" hint.
+                        vocoder = new DsVocoder(Path.Combine(PathManager.Inst.DependencyPath, dsConfig.vocoder));
                     }
                 }
-                vocoder = new DsVocoder(vocoderPath);
+                return vocoder;
             }
-            return vocoder;
         }
 
         private static string? ResolveInstalledCompatibleVocoderPath(DsConfig dsConfig) {
@@ -346,44 +396,41 @@ namespace OpenUtau.Core.DiffSinger {
             return bestDir;
         }
 
+
         public DsPitch? getPitchPredictor(){
-            if(pitchPredictor is null) {
-                if(HasPitchPredictor){
-                    pitchPredictor = new DsPitch(Path.Join(Location, "dspitch"));
+            // DirectML session creation, Run and disposal must not overlap.
+            using var dmlScope = Onnx.EnterDmlScope();
+            lock (SessionLock) {
+                if(pitchPredictor is null) {
+                    if(HasPitchPredictor){
+                        pitchPredictor = new DsPitch(Path.Join(Location, "dspitch"));
+                    }
                 }
+                return pitchPredictor;
             }
-            return pitchPredictor;
         }
-       
+
         public DiffSingerSpeakerEmbedManager getSpeakerEmbedManager(){
-            if(speakerEmbedManager is null) {
-                speakerEmbedManager = new DiffSingerSpeakerEmbedManager(dsConfig, Location);
+            using var dmlScope = Onnx.EnterDmlScope();
+            lock (SessionLock) {
+                if(speakerEmbedManager is null) {
+                    speakerEmbedManager = new DiffSingerSpeakerEmbedManager(dsConfig, Location);
+                }
+                return speakerEmbedManager;
             }
-            return speakerEmbedManager;
         }
 
         public DsVariance? getVariancePredictor(){
-            if(variancePredictor is null) {
-                if(HasVariancePredictor){
-                    variancePredictor = new DsVariance(Path.Join(Location, "dsvariance"));
+            // DirectML session creation, Run and disposal must not overlap.
+            using var dmlScope = Onnx.EnterDmlScope();
+            lock (SessionLock) {
+                if(variancePredictor is null) {
+                    if(HasVariancePredictor){
+                        variancePredictor = new DsVariance(Path.Join(Location, "dsvariance"));
+                    }
                 }
+                return variancePredictor;
             }
-            return variancePredictor;
-        }
-
-        public override bool SupportsPhoneme(string phoneme) {
-            if (string.IsNullOrWhiteSpace(phoneme)) {
-                return false;
-            }
-            phoneme = phoneme.Trim();
-            if (table.ContainsKey(phoneme)) {
-                return true;
-            }
-            string clean = phoneme.Trim('[', ']');
-            if (clean != phoneme && table.ContainsKey(clean)) {
-                return true;
-            }
-            return false;
         }
 
         private HashSet<string>? detectedLanguages;
@@ -433,7 +480,7 @@ namespace OpenUtau.Core.DiffSinger {
             }
 
             // 4. Check DELTA SYNTH / Thai indicators
-            if (IsDeltaSynthSinger || 
+            if (IsDeltaSynthSinger ||
                 (!string.IsNullOrEmpty(Location) && (Location.Contains("Thai", StringComparison.OrdinalIgnoreCase) || Location.Contains("DELTA SYNTH", StringComparison.OrdinalIgnoreCase))) ||
                 (!string.IsNullOrEmpty(Name) && Name.Contains("Thai", StringComparison.OrdinalIgnoreCase))) {
                 langs.Add("TH");
@@ -457,29 +504,20 @@ namespace OpenUtau.Core.DiffSinger {
 
         public override void FreeMemory(){
             Log.Information($"Freeing memory for singer {Id}");
-            if(acousticSession != null) {
-                lock(acousticSession) {
-                    acousticSession?.Dispose();
-                }
+            // SessionLock only covers session creation, while a render may be mid-inference on a
+            // session it already holds; the DirectML scope keeps this disposal from tearing down a
+            // session that another thread is creating, running or disposing.
+            using var dmlScope = Onnx.EnterDmlScope();
+            lock (SessionLock) {
+                acousticSession?.Dispose();
                 acousticSession = null;
-            }
-            if(vocoder != null) {
-                lock(vocoder) {
-                    vocoder?.Dispose();
-                }
+                vocoder?.Dispose();
                 vocoder = null;
-            }
-            if(pitchPredictor != null) {
-                lock(pitchPredictor) {
-                    pitchPredictor?.Dispose();
-                }
+                pitchPredictor?.Dispose();
                 pitchPredictor = null;
-            }
-            if(variancePredictor != null){
-                lock(variancePredictor) {
-                    variancePredictor?.Dispose();
-                }
+                variancePredictor?.Dispose();
                 variancePredictor = null;
+                DiffSingerRealCurveScheduler.CancelAll();
             }
         }
     }

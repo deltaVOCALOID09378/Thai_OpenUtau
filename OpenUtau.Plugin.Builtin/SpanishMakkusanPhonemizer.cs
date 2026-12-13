@@ -1,4 +1,3 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,9 +16,9 @@ namespace OpenUtau.Plugin.Builtin {
         /// Please make sure that the voicebank you want to use contains extra sounds for Spanish.
         /// </summary>
 
-        private readonly string[] vowels = "a,e,i,o,u,3,0".Split(',');
-        private readonly string[] consonants = "b,d,dz,dZ,f,g,gn,j,k,l,m,M,n,N,p,r,rr,s,S,t,ts,tS,v,w,y,z,B,D,G,h,T,x,Y,'".Split(',');
-        private readonly Dictionary<string, string> dictionaryReplacements = ("a=a;e=e;i=i;o=o;u=u;" +
+        private new readonly string[] vowels = "a,e,i,o,u,3,0".Split(',');
+        private new readonly string[] consonants = "b,d,dz,dZ,f,g,gn,j,k,l,m,M,n,N,p,r,rr,s,S,t,ts,tS,v,w,y,z,B,D,G,h,T,x,Y,'".Split(',');
+        private new readonly Dictionary<string, string> dictionaryReplacements = ("a=a;e=e;i=i;o=o;u=u;" +
                 "b=b;ch=tS;d=d;f=f;g=g;gn=gn;k=k;l=l;ll=Y;m=m;n=n;p=p;r=r;rr=rr;s=s;t=t;w=w;x=x;y=y;z=T;I=i;U=u;B=B;D=D;G=G;Y=Y").Split(';')
                 .Select(entry => entry.Split('='))
                 .Where(parts => parts.Length == 2)
@@ -38,7 +37,7 @@ namespace OpenUtau.Plugin.Builtin {
             string[] cc = syllable.cc;
             string v = syllable.v;
 
-            string basePhoneme;
+            string? basePhoneme;
             var phonemes = new List<string>();
             var lastC = cc.Length - 1;
             var firstC = 0;
@@ -183,7 +182,9 @@ namespace OpenUtau.Plugin.Builtin {
                     }
                 }
             }
-            phonemes.Add(basePhoneme);
+            if (basePhoneme != null) {
+                phonemes.Add(basePhoneme);
+            }
             return phonemes;
         }
 
@@ -221,32 +222,39 @@ namespace OpenUtau.Plugin.Builtin {
             return phonemes;
         }
 
-        protected override string ValidateAlias(string alias) {
-            foreach (var consonant in new[] { "B" }) {
-                alias = alias.Replace("B", "b");
+        protected override string? GetHardcodedFallback(string alias, int tone, HashSet<string> suppressedTokens) {
+            string candidate = alias;
+
+            // Helper to apply single-token replacements with strict casing and YAML suppression checks
+            void TryReplace(string fromToken, string toToken) {
+                if (suppressedTokens != null && suppressedTokens.Contains(fromToken)) return;
+                candidate = candidate.Replace(fromToken, toToken, StringComparison.Ordinal);
             }
-            foreach (var consonant in new[] { "D" }) {
-                alias = alias.Replace("D", "d");
+
+            // Consonant normalizations & substitutions
+            TryReplace("B", "b");
+            TryReplace("D", "d");
+            TryReplace("G", "g");
+            TryReplace("T", "s");
+            TryReplace("Y", "y");
+            TryReplace("x", "h");
+            TryReplace("y", "i");
+            TryReplace("w", "u");
+
+            if (!string.Equals(candidate, alias, StringComparison.Ordinal) && HasOto(candidate, tone)) {
+                return candidate;
             }
-            foreach (var consonant in new[] { "G" }) {
-                alias = alias.Replace("G", "g");
-            }
-            foreach (var consonant in new[] { "T" }) {
-                alias = alias.Replace("T", "s");
-            }
-            foreach (var consonant in new[] { "Y" }) {
-                alias = alias.Replace("Y", "y");
-            }
-            foreach (var consonant in new[] { "x" }) {
-                alias = alias.Replace("x", "h");
-            }
-            foreach (var consonant in new[] { "y" }) {
-                alias = alias.Replace("y", "i");
-            }
-            foreach (var consonant in new[] { "w" }) {
-                alias = alias.Replace("w", "u");
-            }
-            return alias;
+
+            return null;
+        }
+
+        // Endings has 50 ticks gap
+        protected override bool NoGap => true;
+
+        protected override double GetTransitionBasicLengthMs(string alias, int tone, PhonemeAttributes attr) {
+            double otoLength = GetTransitionBasicLengthMsByOto(alias, tone, attr);
+
+            return otoLength;
         }
     }
 }

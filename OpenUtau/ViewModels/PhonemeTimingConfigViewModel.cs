@@ -9,50 +9,50 @@
 
 using System;
 using System.Collections.Generic;
-using System.Reactive;
 using OpenUtau.Core;
 using OpenUtau.Core.Editing;
 using OpenUtau.Core.Ustx;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.Primitives;
+using ReactiveUI.SourceGenerators;
 
 namespace OpenUtau.App.ViewModels {
-    public class PhonemeTimingConfigViewModel : ViewModelBase {
+    public partial class PhonemeTimingConfigViewModel : ViewModelBase {
         // --- ค่าคำปกติ (Normal) สเกล 0 - 100% ---
-        [Reactive] public int NormalStartSilence { get; set; } = 50; // - C (5/10)
-        [Reactive] public int NormalStartCv { get; set; } = 70;      // CV (7/10)
-        [Reactive] public int NormalStartVc { get; set; } = 30;      // VC (3/10)
+        [Reactive] public partial int NormalStartSilence { get; set; } = 50; // - C (5/10)
+        [Reactive] public partial int NormalStartCv { get; set; } = 70;      // CV (7/10)
+        [Reactive] public partial int NormalStartVc { get; set; } = 30;      // VC (3/10)
 
-        [Reactive] public int NormalMidOpenCv { get; set; } = 80;    // ก กา (8/10)
-        [Reactive] public int NormalMidCodaCv { get; set; } = 70;    // มีตัวสะกด (7/10)
+        [Reactive] public partial int NormalMidOpenCv { get; set; } = 80;    // ก กา (8/10)
+        [Reactive] public partial int NormalMidCodaCv { get; set; } = 70;    // มีตัวสะกด (7/10)
 
-        [Reactive] public int NormalEndOpenTail { get; set; } = 20;  // ก กา หางเสียง (2/10)
-        [Reactive] public int NormalEndCodaTail { get; set; } = 10;  // มีตัวสะกด หางเสียง (1/10)
+        [Reactive] public partial int NormalEndOpenTail { get; set; } = 20;  // ก กา หางเสียง (2/10)
+        [Reactive] public partial int NormalEndCodaTail { get; set; } = 10;  // มีตัวสะกด หางเสียง (1/10)
 
         // --- ค่าคำควบกล้ำ (Clusters) สเกล 0 - 100% ---
-        [Reactive] public int ClusterStartSilence { get; set; } = 50; // - C (5/10)
-        [Reactive] public int ClusterStartLead { get; set; } = 10;    // CV รอยต่อแรก (1/10)
-        [Reactive] public int ClusterStartMainCv { get; set; } = 70;  // CV หลัก (7/10)
+        [Reactive] public partial int ClusterStartSilence { get; set; } = 50; // - C (5/10)
+        [Reactive] public partial int ClusterStartLead { get; set; } = 10;    // CV รอยต่อแรก (1/10)
+        [Reactive] public partial int ClusterStartMainCv { get; set; } = 70;  // CV หลัก (7/10)
 
-        [Reactive] public int ClusterMidCcv { get; set; } = 10;       // CCV (1/10)
-        [Reactive] public int ClusterMidMainCv { get; set; } = 60;    // CV หลัก (6/10)
-        [Reactive] public int ClusterEndTail { get; set; } = 10;      // V - (1/10)
+        [Reactive] public partial int ClusterMidCcv { get; set; } = 10;       // CCV (1/10)
+        [Reactive] public partial int ClusterMidMainCv { get; set; } = 60;    // CV หลัก (6/10)
+        [Reactive] public partial int ClusterEndTail { get; set; } = 10;      // V - (1/10)
 
         // --- ค่าสระเปล่าและตัวสะกด (Plain Vowels & Codas) สเกล 0 - 100% ---
-        [Reactive] public int PlainVowelOnset { get; set; } = 40;
-        [Reactive] public int PlainVowelStretch { get; set; } = 65;
-        [Reactive] public int EndingCodaScale { get; set; } = 30;
+        [Reactive] public partial int PlainVowelOnset { get; set; } = 40;
+        [Reactive] public partial int PlainVowelStretch { get; set; } = 65;
+        [Reactive] public partial int EndingCodaScale { get; set; } = 30;
 
         // --- พรีเซ็ตระบบคลังเสียง ---
-        [Reactive] public int SelectedSystemIndex { get; set; } = 0; // 0: Auto, 1: VCV, 2: CVVC, 3: VCCV, 4: DiffSinger
+        [Reactive] public partial int SelectedSystemIndex { get; set; } = 0; // 0: Auto, 1: VCV, 2: CVVC, 3: VCCV, 4: DiffSinger
 
         // --- ขอบเขตการทำงาน ---
-        [Reactive] public bool ApplyProjectWide { get; set; } = true;
+        [Reactive] public partial bool ApplyProjectWide { get; set; } = true;
 
         // --- คำสั่ง (Commands) ---
-        public ReactiveCommand<Unit, Unit> ResetDefaultCommand { get; }
-        public ReactiveCommand<Unit, Unit> SaveCommand { get; }
-        public ReactiveCommand<Unit, Unit> CancelCommand { get; }
+        public ReactiveCommand<RxVoid, RxVoid> ResetDefaultCommand { get; }
+        public ReactiveCommand<RxVoid, RxVoid> SaveCommand { get; }
+        public ReactiveCommand<RxVoid, RxVoid> CancelCommand { get; }
 
         public Action? RequestClose { get; set; }
 

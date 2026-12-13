@@ -7,7 +7,6 @@
 // Description  : Fast-handoff startup coordinator guaranteeing sub-second MainWindow presentation while Singers, External Plugins, and WASAPI Audio finish asynchronously.
 // ============================================================================
 using System;
-using System.Reactive.Disposables;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
@@ -26,14 +25,14 @@ namespace OpenUtau.App.Views {
         public SplashWindow() {
             InitializeComponent();
             UpdateLogo();
-            MessageBus.Current.Listen<ThemeChangedEvent>()
-                .Subscribe(_ => UpdateLogo())
-                .DisposeWith(disposable);
+            themeSub = MessageBus.Current.Listen<ThemeChangedEvent>()
+                .Subscribe(_ => UpdateLogo());
             this.Cursor = new Cursor(StandardCursorType.AppStarting);
             this.Opened += SplashWindow_Opened;
         }
 
-        private readonly CompositeDisposable disposable = new();
+        private IDisposable? themeSub;
+        public bool IsDarkMode => ThemeManager.IsDarkMode;
 
         private void UpdateLogo() {
             LogoTypeDark.IsVisible = ThemeManager.IsDarkMode;
@@ -41,7 +40,7 @@ namespace OpenUtau.App.Views {
         }
 
         public void Dispose() {
-            disposable.Dispose();
+            themeSub?.Dispose();
         }
 
         public void SetProgress(double percent, string status) {
@@ -58,10 +57,13 @@ namespace OpenUtau.App.Views {
             });
         }
 
+        private bool started;
+
         private void SplashWindow_Opened(object? sender, EventArgs e) {
-            if (Screens.Primary == null && Screens.ScreenCount == 0) {
+            if (started || (Screens.Primary == null && Screens.ScreenCount == 0)) {
                 return;
             }
+            started = true;
 
             Start();
         }
@@ -73,6 +75,7 @@ namespace OpenUtau.App.Views {
 
             // Bootstrap core document state and built-in phonemizers immediately (< 25ms) so MainWindow is ready without waiting on slow I/O or audio drivers.
             DocManager.Inst.InitializeCore(mainThread, mainScheduler);
+            SingerManager.Inst.Initialize();
 
             Task.Run(async () => {
                 Log.Information("Initializing OpenUtau.");
@@ -121,17 +124,29 @@ namespace OpenUtau.App.Views {
 
         private static void InitAudio() {
             Log.Information("Initializing audio.");
-            if (!OS.IsWindows() || Core.Util.Preferences.Default.PreferPortAudio) {
-                try {
-                    PlaybackManager.Inst.AudioOutput = new Audio.MiniAudioOutput();
-                } catch (Exception e1) {
-                    Log.Error(e1, "Failed to init MiniAudio");
-                }
-            } else {
+            if (OS.IsWindows() && Core.Util.Preferences.Default.AudioBackEnd == 0 && Core.Util.Preferences.Default.PreferPortAudio != true) {
                 try {
                     PlaybackManager.Inst.AudioOutput = new NAudioOutput();
-                } catch (Exception e2) {
-                    Log.Error(e2, "Failed to init NAudio");
+                } catch (Exception e0) {
+                    Log.Error(e0, "Failed to init NAudio");
+                }
+            } else {
+                switch (Core.Util.Preferences.Default.AudioBackEnd) {
+                    case 0:
+                    case 1:
+                        try {
+                            PlaybackManager.Inst.AudioOutput = new Audio.MiniAudioOutput();
+                        } catch (Exception e1) {
+                            Log.Error(e1, "Failed to init MiniAudio");
+                        }
+                        break;
+                    case 2:
+                        try {
+                            PlaybackManager.Inst.AudioOutput = new Audio.SDL3AudioOutput();
+                        } catch (Exception e2) {
+                            Log.Error(e2, "Failed to init SDL3 Audio");
+                        }
+                        break;
                 }
             }
             Log.Information("Initialized audio.");

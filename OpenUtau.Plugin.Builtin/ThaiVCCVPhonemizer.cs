@@ -212,13 +212,13 @@ namespace OpenUtau.Plugin.Builtin {
             }
         }
 
-        private bool checkOtoUntilHit(string[] input, Note note, out UOto oto) {
-            oto = default;
+        private bool checkOtoUntilHit(string[] input, Note note, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out UOto? oto) {
+            oto = null;
             if (singer == null) return false;
             var attr = note.phonemeAttributes?.FirstOrDefault(a => a.index == 0) ?? default;
             foreach (string test in input) {
                 if (string.IsNullOrEmpty(test)) continue;
-                if (singer.TryGetMappedOto(test, note.tone + attr.toneShift, attr.voiceColor, out var otoCandidacy)) {
+                if (singer.TryGetMappedOto(test, note.tone + (attr.toneShift ?? GetParentToneShift()), attr.voiceColor ?? GetParentVoiceColor(), out var otoCandidacy)) {
                     oto = otoCandidacy;
                     return true;
                 }
@@ -536,13 +536,13 @@ namespace OpenUtau.Plugin.Builtin {
                         if (nextSylNeighbour != null && testsArray[i].Contains(" ")) {
                             var nextSylStrs = WordToPhonemes(GetLyricOrHint(nextSylNeighbour.Value));
                             var nextTh = ParseInput(nextSylStrs.Length > 0 ? nextSylStrs[0] : "");
-                            var nextCheck = nextTh.Vowel;
-                            if (nextTh.Consonant != null) nextCheck = nextTh.Consonant + nextTh.Vowel;
-                            if (nextTh.Dipthong != null) nextCheck = nextTh.Consonant + nextTh.Dipthong + nextTh.Vowel;
+                            var nextCheck = nextTh.Vowel ?? "";
+                            if (nextTh.Consonant != null) nextCheck = nextTh.Consonant + nextCheck;
+                            if (nextTh.Dipthong != null) nextCheck = (nextTh.Consonant ?? "") + nextTh.Dipthong + (nextTh.Vowel ?? "");
 
                             var nextAttr = nextSylNeighbour.Value.phonemeAttributes?.FirstOrDefault(a => a.index == 0) ?? default;
-                            if (singer != null && singer.TryGetMappedOto(nextCheck, nextSylNeighbour.Value.tone + nextAttr.toneShift, nextAttr.voiceColor, out var nextOto) && nextOto.Overlap > 0) {
-                                int rawPos = noteDuration - MsToTick(nextOto.Overlap) - MsToTick(nextOto.Preutter);
+                            if (!string.IsNullOrEmpty(nextCheck) && singer != null && singer.TryGetMappedOto(nextCheck, nextSylNeighbour.Value.tone + (nextAttr.toneShift ?? GetParentToneShift()), nextAttr.voiceColor ?? GetParentVoiceColor(), out var nextOto) && nextOto.Overlap > 0) {
+                                int rawPos = noteDuration - timeAxis.MsPosToTickPos(nextOto.Overlap) - timeAxis.MsPosToTickPos(nextOto.Preutter);
                                 vcPosition = Math.Clamp(rawPos, (int)Math.Round(noteDuration * 0.60), (int)Math.Round(noteDuration * 0.70));
                             }
                         }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -271,6 +271,14 @@ namespace OpenUtau.Core {
 
         }
 
+        static string Str(Hashtable? table, object? key, string fallback = " ") {
+            return table != null && key != null && table[key] is string s && s.Length > 0 ? s : fallback;
+        }
+
+        static string LookupSound(Hashtable sounds, string key, string fallback) {
+            return basicSounds[key] is int idx && sounds[idx] is string s ? s : fallback;
+        }
+
         /// <summary>
         /// Separates complete hangeul string's first character in three parts - firstConsonant(초성), middleVowel(중성), lastConsonant(종성).
         /// <br/>입력된 문자열의 0번째 글자를 초성, 중성, 종성으로 분리합니다.
@@ -281,7 +289,14 @@ namespace OpenUtau.Core {
         /// <returns>{firstConsonant(초성), middleVowel(중성), lastConsonant(종성)}
         /// (ex) {"ㄴ", "ㅑ", "ㅇ"}
         /// </returns>
-        public static Hashtable Separate(string character) {
+        public static Hashtable Separate(string? character) {
+            if (string.IsNullOrEmpty(character)) {
+                return new Hashtable() {
+                    [0] = "ㅇ",
+                    [1] = "ㅏ",
+                    [2] = " "
+                };
+            }
 
             int hangeulIndex; // unicode index of hangeul - unicode index of '가' (ex) '냥'
 
@@ -379,9 +394,9 @@ namespace OpenUtau.Core {
             int middleVowelIndex; // (ex) 2
             int lastConsonantIndex; // (ex) 21
 
-            char firstConsonant = ((string)separatedHangeul[offset + 0])[0]; // (ex) "ㄴ"
-            char middleVowel = ((string)separatedHangeul[offset + 1])[0]; // (ex) "ㅑ"
-            char lastConsonant = ((string)separatedHangeul[offset + 2])[0]; // (ex) "ㅇ"
+            char firstConsonant = Str(separatedHangeul, offset + 0, "ㅇ")[0]; // (ex) "ㄴ"
+            char middleVowel = Str(separatedHangeul, offset + 1, "ㅏ")[0]; // (ex) "ㅑ"
+            char lastConsonant = Str(separatedHangeul, offset + 2, " ")[0]; // (ex) "ㅇ"
 
             if (firstConsonant == ' ') {firstConsonant = 'ㅇ';}
 
@@ -422,14 +437,14 @@ namespace OpenUtau.Core {
         /// </returns>
         private static Hashtable Variate(Hashtable firstCharSeparated, Hashtable nextCharSeparated, int returnCharIndex = -1) {
 
-            string firstLastConsonant = (string)firstCharSeparated[2]; // 문래 에서 ㄴ, 맑다 에서 ㄺ
-            string nextFirstConsonant = (string)nextCharSeparated[0]; // 문래 에서 ㄹ, 맑다 에서 ㄷ
+            string firstLastConsonant = Str(firstCharSeparated, 2); // 문래 에서 ㄴ, 맑다 에서 ㄺ
+            string nextFirstConsonant = Str(nextCharSeparated, 0, "ㅇ"); // 문래 에서 ㄹ, 맑다 에서 ㄷ
 
             // 1. 연음 적용 + ㅎ탈락
             if ((!firstLastConsonant.Equals(" ")) && nextFirstConsonant.Equals("ㅎ")) {
                 if (basicSounds.Contains(firstLastConsonant)) {
                     // 착하다 = 차카다
-                    nextFirstConsonant = (string)aspirateSounds[basicSounds[firstLastConsonant]];
+                    nextFirstConsonant = LookupSound(aspirateSounds, firstLastConsonant, nextFirstConsonant);
                     firstLastConsonant = " ";
                 } else {
                     // 뻔한 = 뻔안 (아래에서 연음 적용되서 뻐난 됨)
@@ -498,7 +513,7 @@ namespace OpenUtau.Core {
             if (firstLastConsonant.Equals("ㅎ") && (! nextFirstConsonant.Equals("ㅅ")) && basicSounds.Contains(nextFirstConsonant)) {
                 // ㅎ으로 끝나고 다음 소리가 ㄱㄷㅂㅈ이면 / ex) 낳다 = 나타
                 firstLastConsonant = " ";
-                nextFirstConsonant = (string)aspirateSounds[basicSounds[nextFirstConsonant]];
+                nextFirstConsonant = LookupSound(aspirateSounds, nextFirstConsonant, nextFirstConsonant);
             } 
             else if (firstLastConsonant.Equals("ㅎ") && (!nextFirstConsonant.Equals("ㅅ")) && nextFirstConsonant.Equals("ㅇ")) {
                 // ㅎ으로 끝나고 다음 소리가 없으면 / ex) 낳아 = 나아
@@ -507,12 +522,12 @@ namespace OpenUtau.Core {
             else if (firstLastConsonant.Equals("ㄶ") && (! nextFirstConsonant.Equals("ㅅ")) && basicSounds.Contains(nextFirstConsonant)) {
                 // ㄶ으로 끝나고 다음 소리가 ㄱㄷㅂㅈ이면 / ex) 많다 = 만타
                 firstLastConsonant = "ㄴ";
-                nextFirstConsonant = (string)aspirateSounds[basicSounds[nextFirstConsonant]];
+                nextFirstConsonant = LookupSound(aspirateSounds, nextFirstConsonant, nextFirstConsonant);
             } 
             else if (firstLastConsonant.Equals("ㅀ") && (! nextFirstConsonant.Equals("ㅅ")) && basicSounds.Contains(nextFirstConsonant)) {
                 // ㅀ으로 끝나고 다음 소리가 ㄱㄷㅂㅈ이면 / ex) 끓다 = 끌타
                 firstLastConsonant = "ㄹ";
-                nextFirstConsonant = (string)aspirateSounds[basicSounds[nextFirstConsonant]];
+                nextFirstConsonant = LookupSound(aspirateSounds, nextFirstConsonant, nextFirstConsonant);
             }
 
 
@@ -521,7 +536,7 @@ namespace OpenUtau.Core {
             // 2-1. 된소리되기 1
             if ((firstLastConsonant.Equals("ㄳ") || firstLastConsonant.Equals("ㄵ") || firstLastConsonant.Equals("ㄽ") || firstLastConsonant.Equals("ㄾ") || firstLastConsonant.Equals("ㅄ") || firstLastConsonant.Equals("ㄼ") || firstLastConsonant.Equals("ㄺ") || firstLastConsonant.Equals("ㄿ")) && basicSounds.Contains(nextFirstConsonant)) {
                 // [ㄻ, (ㄶ, ㅀ)<= 유기음화에 따라 예외] 제외한 겹받침으로 끝나고 다음 소리가 예사소리이면
-                nextFirstConsonant = (string)fortisSounds[basicSounds[nextFirstConsonant]];
+                nextFirstConsonant = LookupSound(fortisSounds, nextFirstConsonant, nextFirstConsonant);
             }
 
             // 3. 첫 번째 글자의 자음군단순화 및 평파열음화(음절의 끝소리 규칙)
@@ -542,20 +557,20 @@ namespace OpenUtau.Core {
             // 2-1. 된소리되기 2
             if (basicSounds.Contains(firstLastConsonant) && basicSounds.Contains(nextFirstConsonant)) {
                 // 예사소리로 끝나고 다음 소리가 예사소리이면 / ex) 닭장 = 닥짱
-                nextFirstConsonant = (string)fortisSounds[basicSounds[nextFirstConsonant]];
+                nextFirstConsonant = LookupSound(fortisSounds, nextFirstConsonant, nextFirstConsonant);
             }
             // else if ((firstLastConsonant.Equals("ㄹ")) && (basicSounds.Contains(nextFirstConsonant))){
             //     // ㄹ로 끝나고 다음 소리가 예사소리이면 / ex) 솔직 = 솔찍
             //     // 본래 관형형 어미 (으)ㄹ과 일부 한자어에서만 일어나는 변동이나, 워낙 사용되는 빈도가 많아서 기본으로 적용되게 해 두
             //     // 려 했으나 좀 아닌 것 같아서 보류하기로 함
-            //     nextFirstConsonant = (string)fortisSounds[basicSounds[nextFirstConsonant]];
+            //     nextFirstConsonant = LookupSound(fortisSounds, nextFirstConsonant, nextFirstConsonant);
             // }
 
             // 1. 유기음화 2
             if (basicSounds.Contains(firstLastConsonant) && nextFirstConsonant.Equals("ㅎ")) {
                 // ㄱㄷㅂㅈ(+ㅅ)로 끝나고 다음 소리가 ㅎ이면 / ex) 축하 = 추카, 옷하고 = 오타고
                 // ㅅ은 미리 평파열음화가 진행된 것으로 보고 ㄷ으로 간주한다
-                nextFirstConsonant = (string)aspirateSounds[basicSounds[firstLastConsonant]];
+                nextFirstConsonant = LookupSound(aspirateSounds, firstLastConsonant, nextFirstConsonant);
                 firstLastConsonant = " ";
             } 
             else if (nextFirstConsonant.Equals("ㅎ")) {
@@ -640,32 +655,11 @@ namespace OpenUtau.Core {
         /// </param>
         /// <returns>(Example(삵): {[0]="ㅅ", [1]="ㅏ", [2]="ㄱ"} - 삭)
         /// </returns>
-        public static Hashtable Variate(string character) {
+        public static Hashtable Variate(string? character) {
             /// 맨 끝 노트에서 음운변동 적용하는 함수
             /// 자음군 단순화와 평파열음화
             Hashtable separated = Separate(character);
-
-            if (separated[2].Equals("ㄽ") || separated[2].Equals("ㄾ") || separated[2].Equals("ㄼ") || separated[2].Equals("ㅀ")) {
-                separated[2] = "ㄹ";
-            } 
-            else if (separated[2].Equals("ㄵ") || separated[2].Equals("ㅅ") || separated[2].Equals("ㅆ") || separated[2].Equals("ㅈ") || separated[2].Equals("ㅉ") || separated[2].Equals("ㅊ")) {
-                separated[2] = "ㄷ";
-            } 
-            else if (separated[2].Equals("ㅃ") || separated[2].Equals("ㅍ") || separated[2].Equals("ㄿ") || separated[2].Equals("ㅄ")) {
-                separated[2] = "ㅂ";
-            } 
-            else if (separated[2].Equals("ㄲ") || separated[2].Equals("ㅋ") || separated[2].Equals("ㄺ") || separated[2].Equals("ㄳ")) {
-                separated[2] = "ㄱ";
-            } 
-            else if (separated[2].Equals("ㄻ")) {
-                separated[2] = "ㅁ";
-            } 
-            else if (separated[2].Equals("ㄶ")) {
-                separated[2] = "ㄴ";
-            }
-
-
-            return separated;
+            return Variate(separated);
 
         }
         /// <summary>
@@ -679,23 +673,23 @@ namespace OpenUtau.Core {
         /// </returns>
         private static Hashtable Variate(Hashtable separated) {
             /// 맨 끝 노트에서 음운변동 적용하는 함수
-
-            if (separated[2].Equals("ㄽ") || separated[2].Equals("ㄾ") || separated[2].Equals("ㄼ") || separated[2].Equals("ㅀ")) {
+            string last = Str(separated, 2);
+            if (last.Equals("ㄽ") || last.Equals("ㄾ") || last.Equals("ㄼ") || last.Equals("ㅀ")) {
                 separated[2] = "ㄹ";
             } 
-            else if (separated[2].Equals("ㄵ") || separated[2].Equals("ㅅ") || separated[2].Equals("ㅆ") || separated[2].Equals("ㅈ") || separated[2].Equals("ㅉ") || separated[2].Equals("ㅊ")) {
+            else if (last.Equals("ㄵ") || last.Equals("ㅅ") || last.Equals("ㅆ") || last.Equals("ㅈ") || last.Equals("ㅉ") || last.Equals("ㅊ")) {
                 separated[2] = "ㄷ";
             } 
-            else if (separated[2].Equals("ㅃ") || separated[2].Equals("ㅍ") || separated[2].Equals("ㄿ") || separated[2].Equals("ㅄ")) {
+            else if (last.Equals("ㅃ") || last.Equals("ㅍ") || last.Equals("ㄿ") || last.Equals("ㅄ")) {
                 separated[2] = "ㅂ";
             } 
-            else if (separated[2].Equals("ㄲ") || separated[2].Equals("ㅋ") || separated[2].Equals("ㄺ") || separated[2].Equals("ㄳ")) {
+            else if (last.Equals("ㄲ") || last.Equals("ㅋ") || last.Equals("ㄺ") || last.Equals("ㄳ")) {
                 separated[2] = "ㄱ";
             } 
-            else if (separated[2].Equals("ㄻ")) {
+            else if (last.Equals("ㄻ")) {
                 separated[2] = "ㅁ";
             } 
-            else if (separated[2].Equals("ㄶ")) {
+            else if (last.Equals("ㄶ")) {
                 separated[2] = "ㄴ";
             }
 
@@ -726,7 +720,7 @@ namespace OpenUtau.Core {
         /// <br/> Example: when returnCharIndex = 1: {[0]="ㄹ", [1]="ㅐ", [2]=" "} - 래)
         /// <br/> Example: when returnCharIndex = -1: {[0]="ㅁ", [1]="ㅜ", [2]="ㄹ", [3]="ㄹ", [4]="ㅐ", [5]=" "} - 물래)
         /// </returns>
-        private static Hashtable Variate(string firstChar, string nextChar, int returnCharIndex = 0) {
+        private static Hashtable Variate(string? firstChar, string? nextChar, int returnCharIndex = 0) {
             // 글자 넣어도 쓸 수 있음
             
             Hashtable firstCharSeparated = Separate(firstChar);
@@ -769,50 +763,52 @@ namespace OpenUtau.Core {
             /// 1 : 현재 노트를 연음하지 않음
             int whereYeonEum = -1;
 
-            string?[] lyrics = new string?[] { prevNeighbour?.lyric, note.lyric, nextNeighbour?.lyric };
+            string? l0 = prevNeighbour?.lyric;
+            string? l1 = note.lyric;
+            string? l2 = nextNeighbour?.lyric;
 
-            if (!IsHangeul(lyrics[0])) {
+            if (!IsHangeul(l0)) {
                 // 앞노트 한국어 아니거나 null일 경우 null처리
-                if (lyrics[0] != null) {lyrics[0] = null;}
-            } else if (!IsHangeul(lyrics[2])) {
+                l0 = null;
+            } else if (!IsHangeul(l2)) {
                 // 뒤노트 한국어 아니거나 null일 경우 null처리
-                if (lyrics[2] != null) {lyrics[2] = null;}
+                l2 = null;
             }
-            if ((lyrics[0] != null) && lyrics[0].StartsWith('!')) {
+            if (l0 != null && l0.StartsWith('!')) {
                 /// 앞노트 ! 기호로 시작함 ex) [!냥]냥냥
-                if (lyrics[0] != null) {lyrics[0] = null;} // 0번가사 없는 걸로 간주함 null냥냥
+                l0 = null; // 0번가사 없는 걸로 간주함 null냥냥
             }
-            if ((lyrics[1] != null) && lyrics[1].StartsWith('!')) {
+            if (l1 != null && l1.StartsWith('!')) {
                 /// 중간노트 ! 기호로 시작함 ex) 냥[!냥]냥
                 /// 음운변동 미적용
-                lyrics[1] = lyrics[1].TrimStart('!');
-                if (lyrics[0] != null) {lyrics[0] = null;} // 0번가사 없는 걸로 간주함 null[!냥]냥
-                if (lyrics[2] != null) {lyrics[2] = null;} // 2번가사도 없는 걸로 간주함 null[!냥]null
+                l1 = l1.TrimStart('!');
+                l0 = null; // 0번가사 없는 걸로 간주함 null[!냥]냥
+                l2 = null; // 2번가사도 없는 걸로 간주함 null[!냥]null
             }
-            if ((lyrics[2] != null) && lyrics[2].StartsWith('!')) {
+            if (l2 != null && l2.StartsWith('!')) {
                 /// 뒤노트 ! 기호로 시작함 ex) 냥냥[!냥]
-                if (lyrics[2] != null) {lyrics[2] = null;} // 2번가사 없는 걸로 간주함 냥냥b
+                l2 = null; // 2번가사 없는 걸로 간주함 냥냥b
             }
 
-            if ((lyrics[0] != null) && lyrics[0].EndsWith('.')) {
+            if (l0 != null && l0.EndsWith('.')) {
                 /// 앞노트 . 기호로 끝남 ex) [냥.]냥냥
-                lyrics[0] = lyrics[0].TrimEnd('.');
+                l0 = l0.TrimEnd('.');
                 whereYeonEum = 0;
             }
-            if ((lyrics[1] != null) && lyrics[1].EndsWith('.')) {
+            if (l1 != null && l1.EndsWith('.')) {
                 /// 중간노트 . 기호로 끝남 ex) 냥[냥.]냥
                 /// 음운변동 없이 연음만 적용
-                lyrics[1] = lyrics[1].TrimEnd('.');
+                l1 = l1.TrimEnd('.');
                 whereYeonEum = 1;
             }
-            if ((lyrics[2] != null) && lyrics[2].EndsWith('.')) {
+            if (l2 != null && l2.EndsWith('.')) {
                 /// 뒤노트 . 기호로 끝남 ex) 냥냥[냥.]
                 /// 중간노트의 발음에 관여하지 않으므로 간단히 . 만 지워주면 된다
-                lyrics[2] = lyrics[2].TrimEnd('.');
+                l2 = l2.TrimEnd('.');
             }
 
             // 음운변동 적용 --
-            if ((lyrics[0] == null) && (lyrics[2] != null)) {
+            if ((l0 == null) && (l2 != null)) {
                 /// 앞이 없고 뒤가 있음
                 /// null[냥]냥
                 if (whereYeonEum == 1) {
@@ -822,7 +818,7 @@ namespace OpenUtau.Core {
                         [1] = "null",
                         [2] = "null"
                     };
-                    Hashtable thisNoteSeparated = Variate(Variate(lyrics[1]), Separate(lyrics[2]), -1); // 현 글자 / 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
+                    Hashtable thisNoteSeparated = Variate(Variate(l1), Separate(l2), -1); // 현 글자 / 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
 
                     result.Add(3, thisNoteSeparated[0]); // 현 글자
                     result.Add(4, thisNoteSeparated[1]);
@@ -841,8 +837,8 @@ namespace OpenUtau.Core {
                         [2] = "null"
                     };
 
-                    if (IsHangeul(lyrics[2])) {
-                        Hashtable thisNoteSeparated = Variate(lyrics[1], lyrics[2], -1); // 현글자 뒤글자
+                    if (IsHangeul(l2)) {
+                        Hashtable thisNoteSeparated = Variate(l1, l2, -1); // 현글자 뒤글자
                     
                         result.Add(3, thisNoteSeparated[0]); // 현 글자
                         result.Add(4, thisNoteSeparated[1]);
@@ -853,7 +849,7 @@ namespace OpenUtau.Core {
                         result.Add(8, thisNoteSeparated[5]);
                     }
                     else {
-                        Hashtable thisNoteSeparated = Variate(lyrics[1]);
+                        Hashtable thisNoteSeparated = Variate(l1);
                         result.Add(3, thisNoteSeparated[0]); // 현 글자
                         result.Add(4, thisNoteSeparated[1]);
                         result.Add(5, thisNoteSeparated[2]);
@@ -867,13 +863,13 @@ namespace OpenUtau.Core {
                     return result;
                 }
             } 
-            else if ((lyrics[0] != null) && (lyrics[2] == null)) {
+            else if ((l0 != null) && (l2 == null)) {
                 /// 앞이 있고 뒤는 없음
                 /// 냥[냥]null
                 if (whereYeonEum == 1) {
                     // 현재 노트에서 단어가 끝났다고 가정
-                    Hashtable result = Variate(Separate(lyrics[0]), Variate(lyrics[1]), 0); // 첫 글자
-                    Hashtable thisNoteSeparated = Variate(Variate(Separate(lyrics[0]), Variate(lyrics[1]), 1)); // 현 글자 / 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
+                    Hashtable result = Variate(Separate(l0), Variate(l1), 0); // 첫 글자
+                    Hashtable thisNoteSeparated = Variate(Variate(Separate(l0), Variate(l1), 1)); // 현 글자 / 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
 
                     result.Add(3, thisNoteSeparated[0]); // 현 글자
                     result.Add(4, thisNoteSeparated[1]);
@@ -887,8 +883,8 @@ namespace OpenUtau.Core {
                 } 
                 else if (whereYeonEum == 0) {
                     // 앞 노트에서 단어가 끝났다고 가정 
-                    Hashtable result = Variate(Variate(lyrics[0]), Separate(lyrics[1]), 0); // 첫 글자
-                    Hashtable thisNoteSeparated = Variate(Variate(Variate(lyrics[0]), Separate(lyrics[1]), 1)); // 첫 글자와 현 글자 / 앞글자를 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
+                    Hashtable result = Variate(Variate(l0), Separate(l1), 0); // 첫 글자
+                    Hashtable thisNoteSeparated = Variate(Variate(Variate(l0), Separate(l1), 1)); // 첫 글자와 현 글자 / 앞글자를 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
 
                     result.Add(3, thisNoteSeparated[0]); // 현 글자
                     result.Add(4, thisNoteSeparated[1]);
@@ -901,8 +897,8 @@ namespace OpenUtau.Core {
                     return result;
                 } 
                 else {
-                    Hashtable result = Variate(lyrics[0], lyrics[1], 0); // 첫 글자
-                    Hashtable thisNoteSeparated = Variate(Variate(lyrics[0], lyrics[1], 1)); // 첫 글자와 현 글자 / 뒷글자 없으니까 글자 혼자 있는걸로 음운변동 한 번 더 시키기
+                    Hashtable result = Variate(l0, l1, 0); // 첫 글자
+                    Hashtable thisNoteSeparated = Variate(Variate(l0, l1, 1)); // 첫 글자와 현 글자 / 뒷글자 없으니까 글자 혼자 있는걸로 음운변동 한 번 더 시키기
 
                     result.Add(3, thisNoteSeparated[0]); // 현 글자
                     result.Add(4, thisNoteSeparated[1]);
@@ -915,13 +911,13 @@ namespace OpenUtau.Core {
                     return result;
                 }
             } 
-            else if ((lyrics[0] != null) && (lyrics[2] != null)) {
+            else if ((l0 != null) && (l2 != null)) {
                 /// 앞도 있고 뒤도 있음
                 /// 냥[냥]냥
                 if (whereYeonEum == 1) {
                     // 현재 노트에서 단어가 끝났다고 가정 / 무 [릎.] 위
-                    Hashtable result = Variate(Separate(lyrics[0]), Variate(lyrics[1]), 1); // 첫 글자
-                    Hashtable thisNoteSeparated = Variate(Variate(Separate(lyrics[0]), Variate(lyrics[1]), 1), Separate(lyrics[2]), -1);// 현글자와 다음 글자 / 현 글자를 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
+                    Hashtable result = Variate(Separate(l0), Variate(l1), 1); // 첫 글자
+                    Hashtable thisNoteSeparated = Variate(Variate(Separate(l0), Variate(l1), 1), Separate(l2), -1);// 현글자와 다음 글자 / 현 글자를 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
 
                     result.Add(3, thisNoteSeparated[0]); // 현 글자
                     result.Add(4, thisNoteSeparated[1]);
@@ -935,8 +931,8 @@ namespace OpenUtau.Core {
                 } 
                 else if (whereYeonEum == 0) {
                     // 앞 노트에서 단어가 끝났다고 가정 / 릎. [위] 놓
-                    Hashtable result = Variate(Variate(lyrics[0]), Separate(lyrics[1]), 0); // 첫 글자
-                    Hashtable thisNoteSeparated = Variate(Variate(Variate(lyrics[0]), Separate(lyrics[1]), 1), Separate(lyrics[2]), -1); // 현 글자와 뒤 글자 / 앞글자 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
+                    Hashtable result = Variate(Variate(l0), Separate(l1), 0); // 첫 글자
+                    Hashtable thisNoteSeparated = Variate(Variate(Variate(l0), Separate(l1), 1), Separate(l2), -1); // 현 글자와 뒤 글자 / 앞글자 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
 
                     result.Add(3, thisNoteSeparated[0]); // 현 글자
                     result.Add(4, thisNoteSeparated[1]);
@@ -949,8 +945,8 @@ namespace OpenUtau.Core {
                     return result;
                 } 
                 else {
-                    Hashtable result = Variate(lyrics[0], lyrics[1], 0);
-                    Hashtable thisNoteSeparated = Variate(Variate(lyrics[0], lyrics[1], 1), Separate(lyrics[2]), -1);
+                    Hashtable result = Variate(l0, l1, 0);
+                    Hashtable thisNoteSeparated = Variate(Variate(l0, l1, 1), Separate(l2), -1);
 
                     result.Add(3, thisNoteSeparated[0]); // 현 글자
                     result.Add(4, thisNoteSeparated[1]);
@@ -974,7 +970,7 @@ namespace OpenUtau.Core {
                     [2] = "null"
                 };
 
-                Hashtable thisNoteSeparated = Variate(lyrics[1]); // 현 글자
+                Hashtable thisNoteSeparated = Variate(l1); // 현 글자
 
                 result.Add(3, thisNoteSeparated[0]); // 현 글자
                 result.Add(4, thisNoteSeparated[1]);
@@ -1025,50 +1021,52 @@ namespace OpenUtau.Core {
             /// 1 : 현재 노트를 연음하지 않음
             int whereYeonEum = -1;
 
-            string?[] lyrics = new string?[] { prevNeighbour, note, nextNeighbour};
+            string? l0 = prevNeighbour;
+            string? l1 = note;
+            string? l2 = nextNeighbour;
 
-            if (!IsHangeul(lyrics[0])) {
+            if (!IsHangeul(l0)) {
                 // 앞노트 한국어 아니거나 null일 경우 null처리
-                if (lyrics[0] != null) {lyrics[0] = null;}
-            } else if (!IsHangeul(lyrics[2])) {
+                l0 = null;
+            } else if (!IsHangeul(l2)) {
                 // 뒤노트 한국어 아니거나 null일 경우 null처리
-                if (lyrics[2] != null) {lyrics[2] = null;}
+                l2 = null;
             }
-            if ((lyrics[0] != null) && lyrics[0].StartsWith('!')) {
+            if (l0 != null && l0.StartsWith('!')) {
                 /// 앞노트 ! 기호로 시작함 ex) [!냥]냥냥
-                if (lyrics[0] != null) {lyrics[0] = null;} // 0번가사 없는 걸로 간주함 null냥냥
+                l0 = null; // 0번가사 없는 걸로 간주함 null냥냥
             }
-            if ((lyrics[1] != null) && lyrics[1].StartsWith('!')) {
+            if (l1 != null && l1.StartsWith('!')) {
                 /// 중간노트 ! 기호로 시작함 ex) 냥[!냥]냥
                 /// 음운변동 미적용
-                lyrics[1] = lyrics[1].TrimStart('!');
-                if (lyrics[0] != null) {lyrics[0] = null;} // 0번가사 없는 걸로 간주함 null[!냥]냥
-                if (lyrics[2] != null) {lyrics[2] = null;} // 2번가사도 없는 걸로 간주함 null[!냥]null
+                l1 = l1.TrimStart('!');
+                l0 = null; // 0번가사 없는 걸로 간주함 null[!냥]냥
+                l2 = null; // 2번가사도 없는 걸로 간주함 null[!냥]null
             }
-            if ((lyrics[2] != null) && lyrics[2].StartsWith('!')) {
+            if (l2 != null && l2.StartsWith('!')) {
                 /// 뒤노트 ! 기호로 시작함 ex) 냥냥[!냥]
-                if (lyrics[2] != null) {lyrics[2] = null;} // 2번가사 없는 걸로 간주함 냥냥b
+                l2 = null; // 2번가사 없는 걸로 간주함 냥냥b
             }
 
-            if ((lyrics[0] != null) && lyrics[0].EndsWith('.')) {
+            if (l0 != null && l0.EndsWith('.')) {
                 /// 앞노트 . 기호로 끝남 ex) [냥.]냥냥
-                lyrics[0] = lyrics[0].TrimEnd('.');
+                l0 = l0.TrimEnd('.');
                 whereYeonEum = 0;
             }
-            if ((lyrics[1] != null) && lyrics[1].EndsWith('.')) {
+            if (l1 != null && l1.EndsWith('.')) {
                 /// 중간노트 . 기호로 끝남 ex) 냥[냥.]냥
                 /// 음운변동 없이 연음만 적용
-                lyrics[1] = lyrics[1].TrimEnd('.');
+                l1 = l1.TrimEnd('.');
                 whereYeonEum = 1;
             }
-            if ((lyrics[2] != null) && lyrics[2].EndsWith('.')) {
+            if (l2 != null && l2.EndsWith('.')) {
                 /// 뒤노트 . 기호로 끝남 ex) 냥냥[냥.]
                 /// 중간노트의 발음에 관여하지 않으므로 간단히 . 만 지워주면 된다
-                lyrics[2] = lyrics[2].TrimEnd('.');
+                l2 = l2.TrimEnd('.');
             }
 
             // 음운변동 적용 --
-            if ((lyrics[0] == null) && (lyrics[2] != null)) {
+            if ((l0 == null) && (l2 != null)) {
                 /// 앞이 없고 뒤가 있음
                 /// null[냥]냥
                 if (whereYeonEum == 1) {
@@ -1078,7 +1076,7 @@ namespace OpenUtau.Core {
                         [1] = "null",
                         [2] = "null"
                     };
-                    Hashtable thisNoteSeparated = Variate(Variate(lyrics[1]), Separate(lyrics[2]), -1); // 현 글자 / 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
+                    Hashtable thisNoteSeparated = Variate(Variate(l1), Separate(l2), -1); // 현 글자 / 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
 
                     result.Add(3, thisNoteSeparated[0]); // 현 글자
                     result.Add(4, thisNoteSeparated[1]);
@@ -1089,9 +1087,9 @@ namespace OpenUtau.Core {
                     result.Add(8, thisNoteSeparated[5]);
 
                     return Merge(new Hashtable{
-                    [0] = (string)result[3],
-                    [1] = (string)result[4],
-                    [2] = (string)result[5]});
+                    [0] = Str(result, 3),
+                    [1] = Str(result, 4, "ㅏ"),
+                    [2] = Str(result, 5)});
                 } 
                 else {
                     Hashtable result = new Hashtable() {
@@ -1100,7 +1098,7 @@ namespace OpenUtau.Core {
                         [2] = "null"
                     };
 
-                    Hashtable thisNoteSeparated = Variate(lyrics[1], lyrics[2], -1); // 현글자 뒤글자
+                    Hashtable thisNoteSeparated = Variate(l1, l2, -1); // 현글자 뒤글자
 
                     result.Add(3, thisNoteSeparated[0]); // 현 글자
                     result.Add(4, thisNoteSeparated[1]);
@@ -1113,13 +1111,13 @@ namespace OpenUtau.Core {
                     return Merge(result, 3);
                 }
             } 
-            else if ((lyrics[0] != null) && (lyrics[2] == null)) {
+            else if ((l0 != null) && (l2 == null)) {
                 /// 앞이 있고 뒤는 없음
                 /// 냥[냥]null
                 if (whereYeonEum == 1) {
                     // 현재 노트에서 단어가 끝났다고 가정
-                    Hashtable result = Variate(Separate(lyrics[0]), Variate(lyrics[1]), 0); // 첫 글자
-                    Hashtable thisNoteSeparated = Variate(Variate(Separate(lyrics[0]), Variate(lyrics[1]), 1)); // 현 글자 / 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
+                    Hashtable result = Variate(Separate(l0), Variate(l1), 0); // 첫 글자
+                    Hashtable thisNoteSeparated = Variate(Variate(Separate(l0), Variate(l1), 1)); // 현 글자 / 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
 
                     result.Add(3, thisNoteSeparated[0]); // 현 글자
                     result.Add(4, thisNoteSeparated[1]);
@@ -1133,8 +1131,8 @@ namespace OpenUtau.Core {
                 } 
                 else if (whereYeonEum == 0) {
                     // 앞 노트에서 단어가 끝났다고 가정 
-                    Hashtable result = Variate(Variate(lyrics[0]), Separate(lyrics[1]), 0); // 첫 글자
-                    Hashtable thisNoteSeparated = Variate(Variate(Variate(lyrics[0]), Separate(lyrics[1]), 1)); // 첫 글자와 현 글자 / 앞글자를 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
+                    Hashtable result = Variate(Variate(l0), Separate(l1), 0); // 첫 글자
+                    Hashtable thisNoteSeparated = Variate(Variate(Variate(l0), Separate(l1), 1)); // 첫 글자와 현 글자 / 앞글자를 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
 
                     result.Add(3, thisNoteSeparated[0]); // 현 글자
                     result.Add(4, thisNoteSeparated[1]);
@@ -1147,8 +1145,8 @@ namespace OpenUtau.Core {
                     return Merge(result, 3);
                 } 
                 else {
-                    Hashtable result = Variate(lyrics[0], lyrics[1], 0); // 첫 글자
-                    Hashtable thisNoteSeparated = Variate(Variate(lyrics[0], lyrics[1], 1)); // 첫 글자와 현 글자 / 뒷글자 없으니까 글자 혼자 있는걸로 음운변동 한 번 더 시키기
+                    Hashtable result = Variate(l0, l1, 0); // 첫 글자
+                    Hashtable thisNoteSeparated = Variate(Variate(l0, l1, 1)); // 첫 글자와 현 글자 / 뒷글자 없으니까 글자 혼자 있는걸로 음운변동 한 번 더 시키기
 
                     result.Add(3, thisNoteSeparated[0]); // 현 글자
                     result.Add(4, thisNoteSeparated[1]);
@@ -1161,13 +1159,13 @@ namespace OpenUtau.Core {
                     return Merge(result, 3);
                 }
             } 
-            else if ((lyrics[0] != null) && (lyrics[2] != null)) {
+            else if ((l0 != null) && (l2 != null)) {
                 /// 앞도 있고 뒤도 있음
                 /// 냥[냥]냥
                 if (whereYeonEum == 1) {
                     // 현재 노트에서 단어가 끝났다고 가정 / 무 [릎.] 위
-                    Hashtable result = Variate(Separate(lyrics[0]), Variate(lyrics[1]), 1); // 첫 글자
-                    Hashtable thisNoteSeparated = Variate(Variate(Separate(lyrics[0]), Variate(lyrics[1]), 1), Separate(lyrics[2]), -1);// 현글자와 다음 글자 / 현 글자를 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
+                    Hashtable result = Variate(Separate(l0), Variate(l1), 1); // 첫 글자
+                    Hashtable thisNoteSeparated = Variate(Variate(Separate(l0), Variate(l1), 1), Separate(l2), -1);// 현글자와 다음 글자 / 현 글자를 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
 
                     result.Add(3, thisNoteSeparated[0]); // 현 글자
                     result.Add(4, thisNoteSeparated[1]);
@@ -1181,8 +1179,8 @@ namespace OpenUtau.Core {
                 } 
                 else if (whereYeonEum == 0) {
                     // 앞 노트에서 단어가 끝났다고 가정 / 릎. [위] 놓
-                    Hashtable result = Variate(Variate(lyrics[0]), Separate(lyrics[1]), 0); // 첫 글자
-                    Hashtable thisNoteSeparated = Variate(Variate(Variate(lyrics[0]), Separate(lyrics[1]), 1), Separate(lyrics[2]), -1); // 현 글자와 뒤 글자 / 앞글자 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
+                    Hashtable result = Variate(Variate(l0), Separate(l1), 0); // 첫 글자
+                    Hashtable thisNoteSeparated = Variate(Variate(Variate(l0), Separate(l1), 1), Separate(l2), -1); // 현 글자와 뒤 글자 / 앞글자 끝글자처럼 음운변동시켜서 음원변동 한 번 더 하기
 
                     result.Add(3, thisNoteSeparated[0]); // 현 글자
                     result.Add(4, thisNoteSeparated[1]);
@@ -1195,8 +1193,8 @@ namespace OpenUtau.Core {
                     return Merge(result, 3);
                 } 
                 else {
-                    Hashtable result = Variate(lyrics[0], lyrics[1], 0);
-                    Hashtable thisNoteSeparated = Variate(Variate(lyrics[0], lyrics[1], 1), Separate(lyrics[2]), -1);
+                    Hashtable result = Variate(l0, l1, 0);
+                    Hashtable thisNoteSeparated = Variate(Variate(l0, l1, 1), Separate(l2), -1);
 
                     result.Add(3, thisNoteSeparated[0]); // 현 글자
                     result.Add(4, thisNoteSeparated[1]);
@@ -1219,7 +1217,7 @@ namespace OpenUtau.Core {
                     [2] = "null"
                 };
 
-                Hashtable thisNoteSeparated = Variate(lyrics[1]); // 현 글자
+                Hashtable thisNoteSeparated = Variate(l1); // 현 글자
 
                 result.Add(3, thisNoteSeparated[0]); // 현 글자
                 result.Add(4, thisNoteSeparated[1]);
@@ -1249,24 +1247,24 @@ namespace OpenUtau.Core {
         }
 
         public static void ModifyLyrics(Hashtable lyricSeparated,string lyric, Dictionary<string, string[]> firstConsonants, Dictionary<string, string[]> vowels, Dictionary<string, string[]> lastConsonants, string semivowelSeparator){
-            lyric += firstConsonants[(string)lyricSeparated[3]][0];
-                if (vowels[(string)lyricSeparated[4]][1] != "") {
+            lyric += firstConsonants[Str(lyricSeparated, 3, "ㅇ")][0];
+                if (vowels[Str(lyricSeparated, 4, "ㅏ")][1] != "") {
                     // this vowel contains semivowel
-                    lyric += semivowelSeparator + vowels[(string)lyricSeparated[4]][1] + vowels[(string)lyricSeparated[4]][2];
+                    lyric += semivowelSeparator + vowels[Str(lyricSeparated, 4, "ㅏ")][1] + vowels[Str(lyricSeparated, 4, "ㅏ")][2];
                 }
                 else{
-                    lyric += " " + vowels[(string)lyricSeparated[4]][2];
+                    lyric += " " + vowels[Str(lyricSeparated, 4, "ㅏ")][2];
                 }
                 
-                lyric += lastConsonants[(string)lyricSeparated[5]][0];
+                lyric += lastConsonants[Str(lyricSeparated, 5)][0];
         }
         
-        public static void RomanizeNotes(Note[][] groups, bool _modifyLyrics = false, Dictionary<string, string[]> firstConsonants = null, Dictionary<string, string[]> vowels = null, Dictionary<string, string[]> lastConsonants = null, string semivowelSeparator = " ") {
+        public static void RomanizeNotes(Note[][] groups, bool _modifyLyrics = false, Dictionary<string, string[]>? firstConsonants = null, Dictionary<string, string[]>? vowels = null, Dictionary<string, string[]>? lastConsonants = null, string semivowelSeparator = " ") {
             // for ENUNU & DIFFS Phonemizer
 
             int noteIdx = 0;
             string lyric;
-            bool modifyLyrics = (!_modifyLyrics || firstConsonants == null || vowels == null || lastConsonants == null) ? false : true;
+            bool modifyLyrics = _modifyLyrics && firstConsonants != null && vowels != null && lastConsonants != null;
             
             Note[] currentNote;
             Note[]? prevNote = null;
@@ -1318,7 +1316,7 @@ namespace OpenUtau.Core {
             
             Hashtable lyricSeparated = Variate(prevNote_, currentNote[0], nextNote_);
 
-            if (modifyLyrics) {
+            if (modifyLyrics && firstConsonants != null && vowels != null && lastConsonants != null) {
                 ModifyLyrics(lyricSeparated, lyric, firstConsonants, vowels, lastConsonants, semivowelSeparator);    
             }
             else {
@@ -1341,13 +1339,22 @@ namespace OpenUtau.Core {
     /// To use, child phonemizer should implement this class(BaseIniManager) with its own setting values!
     /// </summary>
     public abstract class BaseIniManager {
-        protected USinger singer;
+        protected USinger? singer;
         protected Hashtable iniSetting = new Hashtable();
-        protected string iniFileName;
-        protected string filePath;
-        protected List<IniBlock> blocks;
+        protected string iniFileName = string.Empty;
+        protected string filePath = string.Empty;
+        protected List<IniBlock> blocks = new List<IniBlock>();
 
         public BaseIniManager() { }
+
+        protected Hashtable GetOrCreateSection(string sectionName) {
+            if (iniSetting[sectionName] is Hashtable section) {
+                return section;
+            }
+            section = new Hashtable();
+            iniSetting[sectionName] = section;
+            return section;
+        }
 
         /// <summary>
         /// if no [iniFileName] in Singer Directory, it makes new [iniFileName] with [iniFile]].
@@ -1406,8 +1413,10 @@ namespace OpenUtau.Core {
             string result = "";
             foreach (DictionaryEntry section in iniSetting) {
                 result += $"[{section.Key}]\n";
-                foreach (DictionaryEntry key in (Hashtable)iniSetting[section.Key]){
-                    result += $"{key.Key}={key.Value}\n";
+                if (iniSetting[section.Key] is Hashtable sectionTable) {
+                    foreach (DictionaryEntry key in sectionTable){
+                        result += $"{key.Key}={key.Value}\n";
+                    }
                 }
             }
             return result;
@@ -1420,44 +1429,30 @@ namespace OpenUtau.Core {
        /// 섹션과 키 이름을 입력받고, bool 값이 존재하면 넘어가고 존재하지 않으면 defaultValue 값으로 덮어씌운다 
        /// /// </summary>
         protected void SetOrReadThisValue(string sectionName, string keyName, bool defaultValue, out bool resultValue) {
-            List<IniLine> iniLines = blocks.Find(block => block.header == $"[{sectionName}]").lines;
-            if (! iniSetting.ContainsKey(sectionName)){
-                    iniSetting.Add(sectionName, new Hashtable());
-                }
+            List<IniLine>? iniLines = blocks.Find(block => block.header == $"[{sectionName}]")?.lines;
+            var section = GetOrCreateSection(sectionName);
             if (iniLines != null) {
-                string result = iniLines.Find(l => l.line.Trim().Split("=")[0] == keyName).line.Trim().Split("=")[1];
+                string? result = iniLines.Find(l => l.line.Trim().Split("=")[0] == keyName)?.line.Trim().Split("=")[1];
                 if (result != null) {
-                    try{
-                        ((Hashtable)iniSetting[sectionName]).Add(keyName, result);
-                    }
-                    catch (ArgumentException){
-                        ((Hashtable)iniSetting[sectionName])[keyName] = result;
-                    }
-                    
-                    resultValue = result.ToLower() == "true" ? true : false;
+                    section[keyName] = result;
+                    resultValue = result.ToLower() == "true";
                 }
                 else {
-                    try{
-                        ((Hashtable)iniSetting[sectionName]).Add(keyName, defaultValue.ToString());
-                    }
-                    catch (ArgumentException){
-                        ((Hashtable)iniSetting[sectionName])[keyName] = defaultValue.ToString();
-                    }
+                    section[keyName] = defaultValue.ToString();
                     resultValue = defaultValue;
                 }
             }
             else{
                 using (StreamWriter writer = new StreamWriter(filePath)) {
-                    ((Hashtable)iniSetting[sectionName]).Add(keyName, defaultValue.ToString().ToLower());
-                resultValue = defaultValue;
-                try{
-                    writer.Write(ConvertSettingsToString());
-                }
-                catch (IOException e){
-                    Log.Error(e, $"[{iniFileName}] Failed to Write new {iniFileName}.");
-                }
-            
-                Log.Information($"[{iniFileName}] failed to parse setting '{keyName}', modified {defaultValue} as default value.");
+                    section[keyName] = defaultValue.ToString().ToLower();
+                    resultValue = defaultValue;
+                    try{
+                        writer.Write(ConvertSettingsToString());
+                    }
+                    catch (IOException e){
+                        Log.Error(e, $"[{iniFileName}] Failed to Write new {iniFileName}.");
+                    }
+                    Log.Information($"[{iniFileName}] failed to parse setting '{keyName}', modified {defaultValue} as default value.");
                 };
             }
         } 
@@ -1471,34 +1466,22 @@ namespace OpenUtau.Core {
        /// </summary>
         protected string SetOrReadThisValue(string sectionName, string keyName, string defaultValue) {
             string resultValue;
-            List<IniLine> iniLines = blocks.Find(block => block.header == $"[{sectionName}]").lines;
-            if (! iniSetting.ContainsKey(sectionName)){
-                    iniSetting.Add(sectionName, new Hashtable());
-                }
+            List<IniLine>? iniLines = blocks.Find(block => block.header == $"[{sectionName}]")?.lines;
+            var section = GetOrCreateSection(sectionName);
             if (iniLines != null) {
-                string result = iniLines.Find(l => l.line.Trim().Split("=")[0] == keyName).line.Trim().Split("=")[1];
+                string? result = iniLines.Find(l => l.line.Trim().Split("=")[0] == keyName)?.line.Trim().Split("=")[1];
                 if (result != null) {
-                    try{
-                        ((Hashtable)iniSetting[sectionName]).Add(keyName, result);
-                    }
-                    catch (ArgumentException){
-                        ((Hashtable)iniSetting[sectionName])[keyName] = result;
-                    }
+                    section[keyName] = result;
                     resultValue = result;
                 }
                 else {
-                    try{
-                        ((Hashtable)iniSetting[sectionName]).Add(keyName, defaultValue);
-                    }
-                    catch (ArgumentException){
-                        ((Hashtable)iniSetting[sectionName])[keyName] = defaultValue;
-                    }
+                    section[keyName] = defaultValue;
                     resultValue = defaultValue;
                 }
             }
             else{
                 StreamWriter writer = new StreamWriter(filePath);
-                ((Hashtable)iniSetting[sectionName]).Add(keyName, defaultValue);
+                section[keyName] = defaultValue;
                 resultValue = defaultValue;
                 try{
                     writer.Write(ConvertSettingsToString());
@@ -1521,34 +1504,22 @@ namespace OpenUtau.Core {
        /// 섹션과 키 이름을 입력받고, int 값이 존재하면 넘어가고 존재하지 않으면 defaultValue 값으로 덮어씌운다 
        /// </summary>
        protected void SetOrReadThisValue(string sectionName, string keyName, int defaultValue, out int resultValue) {
-           List<IniLine> iniLines = blocks.Find(block => block.header == $"[{sectionName}]").lines;
-            if (! iniSetting.ContainsKey(sectionName)){
-                    iniSetting.Add(sectionName, new Hashtable());
-                }
+           List<IniLine>? iniLines = blocks.Find(block => block.header == $"[{sectionName}]")?.lines;
+            var section = GetOrCreateSection(sectionName);
             if (iniLines != null) {
-                string result = iniLines.Find(l => l.line.Trim().Split("=")[0] == keyName).line.Trim().Split("=")[1];
+                string? result = iniLines.Find(l => l.line.Trim().Split("=")[0] == keyName)?.line.Trim().Split("=")[1];
                 if (result != null && int.TryParse(result, out var resultInt)) {
-                    try{
-                        ((Hashtable)iniSetting[sectionName]).Add(keyName, result);
-                    }
-                    catch (ArgumentException){
-                        ((Hashtable)iniSetting[sectionName])[keyName] = result;
-                    }
+                    section[keyName] = result;
                     resultValue = resultInt;
                 }
                 else {
-                    try{
-                        ((Hashtable)iniSetting[sectionName]).Add(keyName, defaultValue.ToString());
-                    }
-                    catch (ArgumentException){
-                        ((Hashtable)iniSetting[sectionName])[keyName] = defaultValue.ToString();
-                    }
+                    section[keyName] = defaultValue.ToString();
                     resultValue = defaultValue;
                 }
             }
             else{
                 StreamWriter writer = new StreamWriter(filePath);
-                ((Hashtable)iniSetting[sectionName]).Add(keyName, defaultValue);
+                section[keyName] = defaultValue;
                 resultValue = defaultValue;
                 try{
                     writer.Write(ConvertSettingsToString());
@@ -1566,10 +1537,10 @@ namespace OpenUtau.Core {
         ///  (for user-defined Korean jamo dictionary)
         /// </summary>
        public class JamoDictionary{
-            public FirstConsonantData[] firstConsonants;
-            public PlainVowelData[] plainVowels;
-            public SemivowelData[] semivowels;
-            public FinalConsonantData[] finalConsonants;
+            public FirstConsonantData[] firstConsonants = Array.Empty<FirstConsonantData>();
+            public PlainVowelData[] plainVowels = Array.Empty<PlainVowelData>();
+            public SemivowelData[] semivowels = Array.Empty<SemivowelData>();
+            public FinalConsonantData[] finalConsonants = Array.Empty<FinalConsonantData>();
             public JamoDictionary() { }
             public JamoDictionary(FirstConsonantData[] firstConsonants, PlainVowelData[] plainVowels, SemivowelData[] semivowels, FinalConsonantData[] finalConsonants){
                 this.firstConsonants = firstConsonants;

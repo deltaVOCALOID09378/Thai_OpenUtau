@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
@@ -18,8 +18,8 @@ namespace OpenUtau.Core.Ustx {
         public int duration;
         public int tone;
         public string lyric = NotePresets.Default.DefaultLyric;
-        public UPitch pitch;
-        public UVibrato vibrato;
+        public UPitch pitch = new UPitch();
+        public UVibrato vibrato = new UVibrato();
         public int tuning;
         [YamlMember(Alias = "phonemizer", ApplyNamingConventions = false)]
         public string? PhonemizerOverride { get; set; } = null;
@@ -59,7 +59,7 @@ namespace OpenUtau.Core.Ustx {
             return note;
         }
 
-        public int CompareTo(object obj) {
+        public int CompareTo(object? obj) {
             if (obj == null) return 1;
 
             if (!(obj is UNote other))
@@ -117,7 +117,7 @@ namespace OpenUtau.Core.Ustx {
         static List<Phonemizer.PhonemeAttributes> attributesBuffer = new List<Phonemizer.PhonemeAttributes>();
         internal Phonemizer.Note ToPhonemizerNote(UTrack track, UPart part) {
             string lrc = lyric;
-            string phoneticHint = null;
+            string? phoneticHint = null;
             lrc = phoneticHintPattern.Replace(lrc, match => {
                 phoneticHint = match.Groups[1].Value;
                 return "";
@@ -136,10 +136,10 @@ namespace OpenUtau.Core.Ustx {
                     attributesBuffer.Add(new Phonemizer.PhonemeAttributes());
                 }
                 Phonemizer.PhonemeAttributes attr = attributesBuffer[posInBuffer];
-                attr.index = exp.index.Value;
+                attr.index = exp.index ?? 0;
                 if (exp.abbr == Format.Ustx.VEL) {
                     attr.consonantStretchRatio = Math.Pow(2, 1.0 - exp.value / 100.0);
-                } else if (exp.abbr == Format.Ustx.ALT) {
+                } else if (exp.abbr == Format.Ustx.ALT && exp.value != 0) { // 0 means no alt (nothing added)
                     attr.alternate = (int)exp.value;
                 } else if (exp.abbr == Format.Ustx.CLR && track.VoiceColorExp != null) {
                     int optionIdx = (int)exp.value;
@@ -155,7 +155,7 @@ namespace OpenUtau.Core.Ustx {
             attributesBuffer.Clear();
             return new Phonemizer.Note() {
                 lyric = lrc.Trim(),
-                phoneticHint = phoneticHint?.Trim(),
+                phoneticHint = phoneticHint?.Trim() ?? string.Empty,
                 tone = tone,
                 position = part.position + position,
                 duration = duration,
@@ -173,7 +173,7 @@ namespace OpenUtau.Core.Ustx {
         }
 
         public List<Tuple<float, bool>> GetExpression(UProject project, UTrack track, string abbr) {
-            track.TryGetExpDescriptor(project, abbr, out var descriptor);
+            float defaultValue = track.TryGetExpDescriptor(project, abbr, out var descriptor) ? descriptor.CustomDefaultValue : 0f;
             var list = new List<Tuple<float, bool>>();
 
             if (phonemeIndexes != null && phonemeIndexes.Length > 0) {
@@ -187,7 +187,7 @@ namespace OpenUtau.Core.Ustx {
                         if (phonemizerExp != null) {
                             list.Add(Tuple.Create(phonemizerExp.value, false));
                         } else {
-                            list.Add(Tuple.Create(descriptor.CustomDefaultValue, false));
+                            list.Add(Tuple.Create(defaultValue, false));
                         }
                     }
                 }
@@ -492,7 +492,7 @@ namespace OpenUtau.Core.Ustx {
             return new PitchPoint(X, Y, shape);
         }
 
-        public int CompareTo(PitchPoint other) { return X.CompareTo(other.X); }
+        public int CompareTo(PitchPoint? other) { return other == null ? 1 : X.CompareTo(other.X); }
         public override string ToString() {
             return $"x: {X}, y: {Y}, shape: {shape}";
         }

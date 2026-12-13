@@ -44,8 +44,7 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
-            6.0.x
-            8.0.x
+            10.0.x
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -60,7 +59,9 @@ jobs:
 
       # Test
       - name: Test
-        run: dotnet test OpenUtau.Test
+        run: |
+          dotnet test --project OpenUtau.Test/OpenUtau.Test.csproj -c Release
+          dotnet test --project OpenUtau.UiTest/OpenUtau.UiTest.csproj -c Release
 
       # Build
       - name: Restore

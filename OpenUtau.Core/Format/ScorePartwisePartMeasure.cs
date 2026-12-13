@@ -41,7 +41,7 @@ namespace OpenUtau.Core.Format.MusicXMLSchema {
         /// </summary>
         [System.ComponentModel.DataAnnotations.MinLength(1)]
         [XmlAttribute("text")]
-        public string Text { get; set; }
+        public string Text { get; set; } = string.Empty;
 
         [XmlAttribute("implicit")]
         public YesNo Implicit { get; set; } = YesNo.No;
@@ -76,9 +76,9 @@ namespace OpenUtau.Core.Format.MusicXMLSchema {
         public bool WidthSpecified { get; set; }
 
         [XmlAttribute("id")]
-        public string Id { get; set; }
+        public string Id { get; set; } = string.Empty;
 
-        public System.Xml.Schema.XmlSchema GetSchema() => null;
+        public System.Xml.Schema.XmlSchema? GetSchema() => null;
 
         public void WriteXml(XmlWriter writer) {
             throw new System.NotImplementedException();
@@ -121,12 +121,16 @@ namespace OpenUtau.Core.Format.MusicXMLSchema {
             }
 
             // 2. Enter the Measure element (read start tag)
+            bool isEmpty = reader.IsEmptyElement;
             reader.ReadStartElement();
+            if (isEmpty) {
+                return;
+            }
 
             // 3. Loop to read all child elements inside Measure
             while (reader.NodeType != XmlNodeType.EndElement && reader.NodeType != XmlNodeType.None) {
                 if (reader.NodeType == XmlNodeType.Element) {
-                    IMeasureElement element = null;
+                    IMeasureElement? element = null;
                     string elementName = reader.LocalName;
 
                     // All possible elements in measure: 
@@ -194,13 +198,13 @@ namespace OpenUtau.Core.Format.MusicXMLSchema {
             reader.ReadEndElement();
         }
         
-        private T DeserializeElement<T>(XmlReader reader) where T : IMeasureElement{
+        private T? DeserializeElement<T>(XmlReader reader) where T : IMeasureElement{
             // 使用一个临时的 XmlSerializer 来处理 T 类型的元素
             var serializer = new XmlSerializer(typeof(T));
             
             // Deserialize 方法会自动消耗掉 T 元素的起始标签和结束标签
             // 所以主循环的 reader 会自动定位到下一个元素。
-            return (T)serializer.Deserialize(reader);
+            return (T?)serializer.Deserialize(reader);
         }
     }
 }

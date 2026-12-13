@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using OpenUtau.Core.Ustx;
 
@@ -56,7 +56,8 @@ namespace OpenUtau.Core {
     public class DelTempoChangeCommand : AddTempoChangeCommand {
         public DelTempoChangeCommand(UProject project, int tick) : base(project) {
             this.tick = tick;
-            var tempo = project.tempos.Find(tempo => tempo.position == tick);
+            var tempo = project.tempos.Find(tempo => tempo.position == tick)
+                ?? throw new InvalidOperationException($"Tempo at tick {tick} not found.");
             bpm = tempo.bpm;
         }
         public override void Execute() {
@@ -105,7 +106,8 @@ namespace OpenUtau.Core {
     public class DelTimeSigCommand : AddTimeSigCommand {
         public DelTimeSigCommand(UProject project, int bar) : base(project) {
             this.bar = bar;
-            var timeSig = project.timeSignatures.Find(timSig => timSig.barPosition == bar);
+            var timeSig = project.timeSignatures.Find(timSig => timSig.barPosition == bar)
+                ?? throw new InvalidOperationException($"Time signature at bar {bar} not found.");
             beatPerBar = timeSig.beatPerBar;
             beatUnit = timeSig.beatUnit;
         }
@@ -165,8 +167,8 @@ namespace OpenUtau.Core {
     public class ConfigureExpressionsCommand : ProjectCommand {
         readonly UExpressionDescriptor[] oldProjectDescriptors;
         readonly UExpressionDescriptor[] newProjectDescriptors;
-        readonly UExpressionDescriptor[] oldTrackDescriptors;
-        readonly UExpressionDescriptor[] newTrackDescriptors;
+        readonly UExpressionDescriptor[]? oldTrackDescriptors;
+        readonly UExpressionDescriptor[]? newTrackDescriptors;
         readonly UTrack? track;
         public override ValidateOptions ValidateOptions => new ValidateOptions {
             SkipTiming = true,
@@ -192,7 +194,7 @@ namespace OpenUtau.Core {
         public override void Execute() {
             project.expressions = newProjectDescriptors.ToDictionary(descriptor => descriptor.abbr);
             Format.Ustx.AddDefaultExpressions(project);
-            if (track != null) {
+            if (track != null && newTrackDescriptors != null) {
                 track.TrackExpressions = newTrackDescriptors.ToList();
             }
             project.parts
@@ -203,7 +205,7 @@ namespace OpenUtau.Core {
         }
         public override void Unexecute() {
             project.expressions = oldProjectDescriptors.ToDictionary(descriptor => descriptor.abbr);
-            if (track != null) {
+            if (track != null && oldTrackDescriptors != null) {
                 track.TrackExpressions = oldTrackDescriptors.ToList();
             }
             project.parts

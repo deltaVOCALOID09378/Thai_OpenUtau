@@ -1,13 +1,9 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
-#pragma warning disable CS8632
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using Classic;
 using OpenUtau.Api;
-using OpenUtau.Classic;
 using OpenUtau.Core.Ustx;
 
 #if DEBUG
@@ -17,8 +13,8 @@ namespace OpenUtau.Plugin.Builtin {
     public class PresampSamplePhonemizer : Phonemizer {
         // Supporting: [VOWEL][CONSONANT][PRIORITY][REPLACE][ALIAS(VCPAD,VCVPAD)]
 
-        private USinger singer;
-        private Presamp presamp;
+        private USinger? singer;
+        private Presamp presamp = new Presamp();
         public override void SetSinger(USinger singer) {
             if (this.singer == singer) {
                 return;
@@ -42,6 +38,9 @@ namespace OpenUtau.Plugin.Builtin {
 
         public override Result Process(Note[] notes, Note? prev, Note? next, Note? prevNeighbour, Note? nextNeighbour, Note[] prevNeighbours) {
             var lyric = notes[0].lyric;
+            if (singer == null) {
+                return MakeSimpleResult(lyric);
+            }
             foreach (var pair in presamp.Replace) { // replace (exact match)
                 if (pair.Key == lyric) {
                     lyric = pair.Value;
@@ -49,41 +48,41 @@ namespace OpenUtau.Plugin.Builtin {
             }
 
             string consonant = lyric;
-            if (presamp.PhonemeList.TryGetValue(lyric, out PresampPhoneme currentPhoneme)) {
+            if (presamp.PhonemeList.TryGetValue(lyric, out PresampPhoneme? currentPhoneme) && currentPhoneme != null) {
                 consonant = currentPhoneme.Consonant;
             }
             string prevVowel = "-";
             if (prevNeighbour != null) {
                 var prevLyric = prevNeighbour.Value.lyric;
-                if (presamp.PhonemeList.TryGetValue(prevLyric, out PresampPhoneme prevPhoneme)) {
+                if (presamp.PhonemeList.TryGetValue(prevLyric, out PresampPhoneme? prevPhoneme) && prevPhoneme != null) {
                     prevVowel = prevPhoneme.Vowel;
                 }
             }
-            ;
             string vcpad = presamp.AliasRules.VCPAD;
 
             var attr0 = notes[0].phonemeAttributes?.FirstOrDefault(attr => attr.index == 0) ?? default;
             var attr1 = notes[0].phonemeAttributes?.FirstOrDefault(attr => attr.index == 1) ?? default;
             if (lyric == "-" || lyric.ToLowerInvariant() == "r") {
-                if (singer.TryGetMappedOto($"{prevVowel}{vcpad}R", notes[0].tone + attr0.toneShift, attr0.voiceColor, out var oto1)) {
+                if (singer.TryGetMappedOto($"{prevVowel}{vcpad}R", notes[0].tone + (attr0.toneShift ?? GetParentToneShift()), attr0.voiceColor ?? GetParentVoiceColor(), out var oto1)) {
                     return MakeSimpleResult(oto1.Alias);
                 }
                 return MakeSimpleResult($"{prevVowel}{vcpad}R");
             }
             int totalDuration = notes.Sum(n => n.duration);
-            if (singer.TryGetMappedOto($"{prevVowel}{vcpad}{lyric}", notes[0].tone + attr0.toneShift, attr0.voiceColor, out var oto)) {
+            if (singer.TryGetMappedOto($"{prevVowel}{vcpad}{lyric}", notes[0].tone + (attr0.toneShift ?? GetParentToneShift()), attr0.voiceColor ?? GetParentVoiceColor(), out var oto)) {
                 return MakeSimpleResult(oto.Alias);
             }
             int vcLen = 120;
-            if (singer.TryGetMappedOto(lyric, notes[0].tone + attr0.toneShift, attr0.voiceColor, out var cvOto)) {
+            if (singer.TryGetMappedOto(lyric, notes[0].tone + (attr0.toneShift ?? GetParentToneShift()), attr0.voiceColor ?? GetParentVoiceColor(), out var cvOto)) {
+                int startTick = notes[0].position;
                 if (cvOto.Overlap < 0) {
-                    vcLen = MsToTick(cvOto.Preutter - cvOto.Overlap);
+                    vcLen = -timeAxis.MsToTickAt(-(cvOto.Preutter - cvOto.Overlap), startTick);
                 } else {
-                    vcLen = MsToTick(cvOto.Preutter);
+                    vcLen = -timeAxis.MsToTickAt(-cvOto.Preutter, startTick);
                 }
-                vcLen = Convert.ToInt32(Math.Min(totalDuration / 2, vcLen * (attr0.consonantStretchRatio ?? 1)));
+                vcLen = Convert.ToInt32(Math.Min(totalDuration / 2, vcLen * (attr0.consonantStretchRatio ?? GetParentConsonantStretchRatio())));
             }
-            if (singer.TryGetMappedOto($"{prevVowel}{vcpad}{consonant}", notes[0].tone + attr0.toneShift, attr0.voiceColor, out oto)) {
+            if (singer.TryGetMappedOto($"{prevVowel}{vcpad}{consonant}", notes[0].tone + (attr0.toneShift ?? GetParentToneShift()), attr0.voiceColor ?? GetParentVoiceColor(), out oto)) {
                 return new Result {
                     phonemes = new Phoneme[] {
                         new Phoneme() {

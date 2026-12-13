@@ -72,7 +72,7 @@ namespace OpenUtau.Core.AutoPitch {
                 };
 
                 // ใช้ using เพื่อให้ระบบจัดการคืน Memory อัตโนมัติเมื่อสิ้นสุดการทำงาน ป้องกัน Memory Leak
-                using (Process process = Process.Start(startInfo)) {
+                using (Process? process = Process.Start(startInfo)) {
                     if (process != null) {
                         process.WaitForExit(); // รอจนกว่าการประมวลผลจะเสร็จสิ้นอย่างเสถียร
                     }

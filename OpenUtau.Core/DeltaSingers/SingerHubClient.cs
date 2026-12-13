@@ -7,9 +7,7 @@
 // 6. รายละเอียดการแก้ไขงาน: เพิ่ม GroupType ใน SingerHubEntry รองรับการจำแนกสถานะนักร้อง DELTA SYNTH (Private / Unreleased / Official)
 // ============================================================================
 
-#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
-#pragma warning disable CS8632
 
 using System;
 using System.Collections.Generic;
@@ -324,7 +322,7 @@ namespace OpenUtau.Core.SingerHub {
                         if (!string.IsNullOrEmpty(fallbackVersion)) {
                             result.Add(new InstalledHubSinger {
                                 FolderPath = singer.Location,
-                                DisplayName = singer.Name.Trim(),
+                                DisplayName = (singer.Name ?? string.Empty).Trim(),
                                 Version = fallbackVersion,
                                 IsDelta = IsDeltaSinger(singer.Location),
                             });

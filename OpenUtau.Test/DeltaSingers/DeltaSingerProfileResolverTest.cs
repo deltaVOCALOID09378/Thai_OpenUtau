@@ -10,12 +10,13 @@
 //   - v1.2 (30/11/2026): Added ResolveVoicebanksRoot deterministic fallback test.
 // ============================================================================
 
+#nullable enable
+
 using System;
 using System.IO;
 using OpenUtau.Core.SingerHub;
 using OpenUtau.Plugin.Builtin;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace OpenUtau.Test.DeltaSingers {
     public class DeltaSingerProfileResolverTest {
@@ -39,7 +40,7 @@ namespace OpenUtau.Test.DeltaSingers {
             var g2p = ArpasingPhonemizer.GetOrLoadEnglishArpDictionary(string.Empty);
             Assert.NotNull(g2p);
 
-            string[] result = g2p.Query("a");
+            string[]? result = g2p.Query("a");
             Assert.NotNull(result);
             // ตรวจสอบว่าคำว่า a ได้รับผลลัพธ์เป็นสระตัวเดียว (ah) เท่านั้น ห้ามหั่นเป็น 13 ชิ้น
             output.WriteLine($"Phonemes for 'a': {string.Join(" ", result)}");
@@ -53,7 +54,7 @@ namespace OpenUtau.Test.DeltaSingers {
             var g2p = ArpasingPhonemizer.GetOrLoadEnglishArpDictionary(string.Empty);
             Assert.NotNull(g2p);
 
-            string[] resultWas = g2p.Query("was");
+            string[]? resultWas = g2p.Query("was");
             Assert.NotNull(resultWas);
             output.WriteLine($"Phonemes for 'was': {string.Join(" ", resultWas)}");
             Assert.True(resultWas.Length >= 2);

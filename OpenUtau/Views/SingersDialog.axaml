@@ -407,7 +407,7 @@
               </Button>
 
               <c:WorkspacePanelTextBox Text="{Binding SearchAlias}" Classes="workspacePanelTextBox"
-                                       Watermark="{DynamicResource singers.editoto.searchalias}"
+                                       PlaceholderText="{DynamicResource singers.editoto.searchalias}"
                                        MinWidth="180" HorizontalAlignment="Stretch" Focusable="True"
                                        IsVisible="{Binding UseSearchAlias}"/>
             </StackPanel>
@@ -467,13 +467,19 @@
                   IsEnabled="{Binding Singer, Converter={x:Static ObjectConverters.IsNotNull}}"/>
         </StackPanel>
 
-        <!-- ***** Splitter 1 ***** -->
-        <GridSplitter Grid.Row="2" Grid.ColumnSpan="3"
-                      Height="8" Background="Transparent"
-                      IsVisible="{Binding ShowOtoEditor}"/>
-
-        <!-- ***** แถว 3: Oto Grid (แสดงเมื่อไม่ใช่ DiffSinger) ***** -->
-        <DataGrid Name="OtoGrid" Grid.Row="3" Grid.ColumnSpan="3"
+        <!-- ***** แถว 2: Tabs สำหรับ Oto Editor / character.yaml / dsconfig.yaml ***** -->
+        <TabControl Name="Tabs" Grid.Row="3" Grid.RowSpan="3" Grid.ColumnSpan="3" Margin="0,4,0,0" Padding="0">
+          <TabControl.Styles>
+            <Style Selector="TabItem">
+              <Setter Property="FontSize" Value="13"/>
+              <Setter Property="MinHeight" Value="28"/>
+              <Setter Property="Padding" Value="10,2"/>
+            </Style>
+          </TabControl.Styles>
+          <TabItem Name="OtoTab" Header="{DynamicResource singers.oto}">
+            <Grid RowDefinitions="2*,8,3*" Margin="0,6,0,0">
+              <!-- ***** แถว 0: Oto Grid (แสดงเมื่อไม่ใช่ DiffSinger) ***** -->
+              <DataGrid Name="OtoGrid" Grid.Row="0"
                   IsVisible="{Binding ShowOtoEditor}"
                   CanUserResizeColumns="True" BorderThickness="1"
                   BorderBrush="{DynamicResource SystemControlForegroundBaseMediumBrush}"
@@ -513,12 +519,12 @@
         </DataGrid>
 
         <!-- ***** Splitter 2 ***** -->
-        <GridSplitter Grid.Row="4" Grid.ColumnSpan="3"
+        <GridSplitter Grid.Row="1"
                       Height="8" Background="Transparent"
                       IsVisible="{Binding ShowOtoEditor}"/>
 
-        <!-- ***** แถว 5: OtoPlot (แสดงเมื่อไม่ใช่ DiffSinger) ***** -->
-        <Border Grid.Row="5" Grid.ColumnSpan="3"
+        <!-- ***** แถว 2: OtoPlot (แสดงเมื่อไม่ใช่ DiffSinger) ***** -->
+        <Border Grid.Row="2"
                 IsVisible="{Binding ShowOtoEditor}"
                 BorderThickness="1" CornerRadius="6"
                 BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
@@ -549,7 +555,7 @@
         <!-- ================================================================== -->
         <!-- แผงแสดงผลคลัง DiffSinger AI (แทนที่ OtoGrid + OtoPlot เมื่อเลือก DiffSinger) -->
         <!-- ================================================================== -->
-        <Grid Grid.Row="3" Grid.RowSpan="3" Grid.ColumnSpan="3"
+        <Grid Grid.Row="0" Grid.RowSpan="3"
               IsVisible="{Binding IsDiffSinger}"
               RowDefinitions="Auto,Auto,Auto,*" Margin="0,4,0,0">
 
@@ -695,6 +701,15 @@
             </Grid>
           </Border>
         </Grid>
+            </Grid>
+          </TabItem>
+          <TabItem Name="CharacterYamlTab" Header="character.yaml" IsVisible="{Binding HasCharacterYaml}">
+            <c:YamlEditor Name="CharacterYamlEditor" Margin="0,6,0,0"/>
+          </TabItem>
+          <TabItem Name="DsConfigTab" Header="dsconfig.yaml" IsVisible="{Binding HasDsConfig}">
+            <c:YamlEditor Name="DsConfigEditor" Margin="0,6,0,0"/>
+          </TabItem>
+        </TabControl>
       </Grid>
     </DockPanel>
   </Border>

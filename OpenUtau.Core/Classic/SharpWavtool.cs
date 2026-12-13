@@ -1,4 +1,4 @@
-﻿/*
+/*
  * Made And Checked By DELTA SYNTH & Gemini AI
  * Original by OpenUtau Contributors
  * Version: 2.0 (Resilient Wavtool Concatenation Engine with Failure Isolation)
@@ -31,12 +31,12 @@ namespace OpenUtau.Classic {
         }
 
         class Segment {
-            public float[] samples;
+            public float[] samples = Array.Empty<float>();
             public double posMs;
             public int posSamples;
             public int skipSamples;
             public int correction = 0;
-            public IList<Vector2> envelope;
+            public IList<Vector2> envelope = Array.Empty<Vector2>();
             public int headWindowStart;
             public double headWindowF0;
             public double? headPhase;
@@ -47,7 +47,7 @@ namespace OpenUtau.Classic {
 
         public float[] Concatenate(List<ResamplerItem> resamplerItems, string tempPath, CancellationTokenSource cancellation) {
             if (cancellation.IsCancellationRequested || resamplerItems == null || resamplerItems.Count == 0) {
-                return null;
+                return Array.Empty<float>();
             }
             var phrase = resamplerItems[0].phrase;
             var segments = new List<Segment>();
@@ -61,8 +61,8 @@ namespace OpenUtau.Classic {
                             } else {
                                 using (var waveStream = Wave.OpenFile(item.inputFile)) {
                                     float[] samples = Wave.GetSamples(waveStream.ToSampleProvider().ToMono(1, 0));
-                                    int offset = (int)(item.phone.oto.Offset / 1000.0 * 44100.0);
-                                    int cutoff = (int)(item.phone.oto.Cutoff / 1000.0 * 44100.0);
+                                    int offset = (int)(item.offset / 1000.0 * 44100.0);
+                                    int cutoff = (int)(item.cutoff / 1000.0 * 44100.0);
                                     int length = cutoff >= 0 ? (samples.Length - offset - cutoff) : -cutoff;
                                     if (length < 0) length = 0;
                                     segment.samples = samples.Skip(Math.Max(0, offset)).Take(length).ToArray();

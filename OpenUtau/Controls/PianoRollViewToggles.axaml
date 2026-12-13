@@ -1,7 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:OpenUtau.App.ViewModels"
              xmlns:c="clr-namespace:OpenUtau.App.Controls"
-             x:Class="OpenUtau.App.Controls.PianoRollViewToggles">
+             x:DataType="vm:PianoRollViewModel"
+        x:Class="OpenUtau.App.Controls.PianoRollViewToggles">
   <Grid RowDefinitions="*,Auto,Auto,Auto,Auto,Auto">
     <c:PianoRollMainViewToggles Grid.Row="0" LayoutOrientation="Vertical"
                                 ShowDiffSingerToolbar="{Binding IsDiffSingerTrack}"/>

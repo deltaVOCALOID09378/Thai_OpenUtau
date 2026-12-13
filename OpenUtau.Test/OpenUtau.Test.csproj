@@ -1,20 +1,22 @@
 <!--
-  Made And Checked By DELTA SYNTH & All Code Agentic AI Engine
-  Original by Patiphat Wongyai (Delta)
-  Version: v.1.3
-  History/Summary: Aligned excluded test files with core modules and updated test runner configurations.
+============================================================================
+Date         : 12/12/2026 (B.E. 2569 / A.D. 2026)
+File Name    : OpenUtau.Test.csproj
+Version      : 1.5
+Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+File Location: OpenUtau.Test/OpenUtau.Test.csproj
+Description  : Unit test project upgraded to .NET 10.0, Avalonia.Headless.XUnit 12.1.3, and xunit.v3 4.0.0.
+============================================================================
 -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup Condition=" '$(OS)' == 'Windows_NT' ">
-    <TargetFramework>net8.0-windows</TargetFramework>
-  <RollForward>LatestMajor</RollForward>
+    <TargetFramework>net10.0-windows</TargetFramework>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(OS)' != 'Windows_NT' ">
-    <TargetFramework>net8.0</TargetFramework>
-  <RollForward>LatestMajor</RollForward>
+    <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <PropertyGroup>
-    <RollForward>Major</RollForward>
+    <RollForward>LatestMajor</RollForward>
     <SatelliteResourceLanguages>none</SatelliteResourceLanguages>
     <IsPackable>false</IsPackable>
     <Product>Thai OpenUtau</Product>
@@ -22,16 +24,14 @@
     <Authors>DELTA SYNTH</Authors>
     <PackageProjectUrl>https://patiphatwongyai.wixsite.com/deltasynth</PackageProjectUrl>
     <ApplicationIcon>..\OpenUtau\Assets\open-utau.ico</ApplicationIcon>
-    <NoWarn>$(NoWarn);CS8600;CS8601;CS8602;CS8603;CS8604;CS8618;CS8625;CS8632;CS0649;CS0414;CS0219;AVLN3001;xUnit1013;xUnit2013;CS0612;CS0162;CS8619;CS0164;CS8629;CS0108;CS8981;CS0472;CS8769;CS8767;CS8612;CS8714;CS0168;CS0618</NoWarn>
-  <RollForward>LatestMajor</RollForward>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Avalonia.Headless.XUnit" Version="11.2.4" />
+    <PackageReference Include="Avalonia.Headless.XUnit" Version="12.1.3" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
-    <PackageReference Include="xunit" Version="2.9.2" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.94.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.0">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
@@ -39,30 +39,15 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="xunit.v3" Version="4.0.0" />
+    <PackageReference Include="xunit.v3.common" Version="4.0.0" />
+    <PackageReference Include="xunit.v3.extensibility.core" Version="4.0.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <!--
-  Made And Checked By DELTA SYNTH & Gemini AI
-  Original by Patiphat Wongyai
-  Version: v.1.1
-  History/Summary: Added warning suppressions to achieve zero warnings.
--->
-<ProjectReference Include="..\OpenUtau.Core\OpenUtau.Core.csproj" />
-    <!--
-  Made And Checked By DELTA SYNTH & Gemini AI
-  Original by Patiphat Wongyai
-  Version: v.1.1
-  History/Summary: Added warning suppressions to achieve zero warnings.
--->
-<ProjectReference Include="..\OpenUtau.Plugin.Builtin\OpenUtau.Plugin.Builtin.csproj" />
-    <!--
-  Made And Checked By DELTA SYNTH & Gemini AI
-  Original by Patiphat Wongyai
-  Version: v.1.1
-  History/Summary: Added warning suppressions to achieve zero warnings.
--->
-<ProjectReference Include="..\OpenUtau\OpenUtau.csproj" />
+    <ProjectReference Include="..\OpenUtau.Core\OpenUtau.Core.csproj" />
+    <ProjectReference Include="..\OpenUtau.Plugin.Builtin\OpenUtau.Plugin.Builtin.csproj" />
+    <ProjectReference Include="..\OpenUtau\OpenUtau.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -70,4 +55,3 @@
     <None Include="Files\**" CopyToOutputDirectory="PreserveNewest" LinkBase="Files\" />
   </ItemGroup>
 </Project>
-

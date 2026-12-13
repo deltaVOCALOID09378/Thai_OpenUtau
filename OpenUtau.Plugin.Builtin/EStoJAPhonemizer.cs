@@ -1,6 +1,4 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
-#pragma warning disable CS8632
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,10 +16,10 @@ namespace OpenUtau.Plugin.Builtin {
         /// This phonemizer always uses seseo, because the Japanese "z" is very different from the Spanish "z".
         ///</summary>
         protected override string[] GetVowels() => vowels;
-        private static readonly string[] vowels =
+        private new static readonly string[] vowels =
             "a i u e o".Split();
         protected override string[] GetConsonants() => consonants;
-        private static readonly string[] consonants =
+        private new static readonly string[] consonants =
             "b by B By ch d dy D Dy f g gy G Gy h hh hy I j k ky l ly m my n ny p py r ry rr rry s sh t ty ts U w x y Y z".Split();
         protected override string GetDictionaryName() => "cmudict_es.txt";
 
@@ -437,7 +435,7 @@ namespace OpenUtau.Plugin.Builtin {
         protected override List<string> ProcessSyllable(Syllable syllable) {
             // Skip processing if this note extends the prevous syllable
             if (CanMakeAliasExtension(syllable)) {
-                return new List<string> { null };
+                return new List<string>();
             }
 
             var prevV = syllable.prevV;
@@ -672,6 +670,40 @@ namespace OpenUtau.Plugin.Builtin {
             var hiragana = WanaKana.ToHiragana(romaji);
             hiragana = hiragana.Replace("ゔ", "ヴ");
             return hiragana;
+        }
+
+        // Endings has 50 ticks gap
+        protected override bool NoGap => true;
+
+        protected override double GetTransitionBasicLengthMs(string alias, int tone, PhonemeAttributes attr) {
+            double otoLength = GetTransitionBasicLengthMsByOto(alias, tone, attr);
+
+            var parts = alias.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            bool isVcv = false;
+
+            if (parts.Length == 2) {
+                var startingVowels = new[] { "a", "i", "u", "e", "o", "n", "N", "-" }; 
+                var endingVowels = vowels;
+                
+                // First part must be a vowel (or a rest)
+                if (startingVowels.Contains(parts[0])) {
+                    string cv = parts[1];
+                    
+                    // Second part must end in a vowel (Romaji CV) OR be Japanese (Hiragana/Katakana)
+                    bool isRomajiVcv = endingVowels.Contains(cv.Last().ToString());
+                    bool isJapaneseVcv = cv.Any(c => c > 0xFF);
+
+                    if (isRomajiVcv || isJapaneseVcv) {
+                        isVcv = true;
+                    }
+                }
+            }
+
+            if (isVcv) {
+                return GetTransitionBasicLengthMsByConstant() * 1.0;
+            }
+
+            return otoLength;
         }
     }
 }

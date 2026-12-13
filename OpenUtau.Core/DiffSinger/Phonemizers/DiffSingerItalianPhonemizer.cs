@@ -5,7 +5,7 @@ namespace OpenUtau.Core.DiffSinger {
     [Phonemizer("DiffSinger Italian Phonemizer", "Italian", language: "DiffSinger")]
     public class DiffSingerItalianPhonemizer : DiffSingerG2pPhonemizer {
         protected override string GetDictionaryName() => "dsdict-it.yaml";
-        protected override string GetLangCode()=>"it";
+        public override string GetLangCode()=>"it";
         protected override IG2p LoadBaseG2p() => new ItalianG2p();
         protected override string[] GetBaseG2pVowels() => new string[] {
             "a", "e", "EE", "i", "o", "OO", "u"

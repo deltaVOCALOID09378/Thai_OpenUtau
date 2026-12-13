@@ -13,9 +13,9 @@ using System.Linq;
 using System.Net.Http;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
-using Newtonsoft.Json;
-using Newtonsoft.Json.Linq;
 using Serilog;
 using SharpCompress.Archives;
 using SharpCompress.Readers;
@@ -62,10 +62,12 @@ namespace OpenUtau.Core {
 
     public class OudepMetadata {
         public string id = string.Empty;
-        [Obsolete] public string? name = null;
+        /// <summary>Legacy package identifier field for backward compatibility.</summary>
+        public string? name = null;
         public string version = string.Empty;
         public string description = string.Empty;
-        [Obsolete] public string @class = string.Empty;
+        /// <summary>Legacy entrypoint loader class field for backward compatibility.</summary>
+        public string @class = string.Empty;
         public OudepEntrypoint[] entrypoints = [];
     }
 
@@ -84,10 +86,10 @@ namespace OpenUtau.Core {
 
             List<RegistrySoftware> list = new List<RegistrySoftware>();
             try {
-                var token = JToken.Parse(body);
-                var items = token["items"];
-                if (items != null && items.Type == JTokenType.Array) {
-                    list = items.ToObject<List<RegistrySoftware>>() ?? new List<RegistrySoftware>();
+                var token = JsonObject.Parse(body);
+                var items = token?["items"];
+                if (items?.GetValueKind() == JsonValueKind.Array) {
+                    list = Json.Deserialize<List<RegistrySoftware>>(items) ?? new List<RegistrySoftware>();
                 }
             } catch (Exception e) {
                 Log.Warning(e, "Failed to parse registry JSON");
@@ -104,16 +106,44 @@ namespace OpenUtau.Core {
             public string EntrypointPath => Path.Combine(PackagePath, Entrypoint.path);
         }
 
-        public async Task<List<InstalledEntrypoint>> GetInstalledEntrypointsAsync() {
+        public Task<List<InstalledEntrypoint>> GetInstalledEntrypointsAsync() => Task.Run(GetInstalledEntrypoints);
+
+        public List<InstalledEntrypoint> GetInstalledEntrypoints() {
             var list = new List<InstalledEntrypoint>();
             var depPath = PathManager.Inst.DependencyPath;
             if (!Directory.Exists(depPath)) {
                 return list;
             }
-            return await Task.Run(() => {
-                var dirs = Directory.GetDirectories(depPath);
-                foreach (var dir in dirs) {
-                    OudepMetadata? metadata = null;
+            foreach (var dir in Directory.GetDirectories(depPath)) {
+                list.AddRange(GetEntrypoints(dir));
+            }
+            return list;
+        }
+
+        /// <summary>
+        /// Reads the entry points of the package extracted in <paramref name="dir"/>.
+        /// </summary>
+        public static List<InstalledEntrypoint> GetEntrypoints(string dir) {
+            var list = new List<InstalledEntrypoint>();
+            OudepMetadata? metadata = null;
+            try {
+                var yamlPath = Path.Combine(dir, "oudep.yaml");
+                using var reader = new StreamReader(yamlPath, Encoding.UTF8);
+                metadata = Core.Yaml.DefaultDeserializer.Deserialize<OudepMetadata>(reader) ?? new OudepMetadata();
+                if (string.IsNullOrEmpty(metadata.id)) {
+                    metadata.id = Path.GetFileName(dir);
+                }
+                if (string.IsNullOrEmpty(metadata.version)) {
+                    metadata.version = string.Empty;
+                }
+            } catch (Exception e) {
+                Log.Error(e, "Failed to read oudep.yaml in {dir}", dir);
+                return list;
+            }
+
+            // Collect entry points from the entrypoints array
+            if (metadata.entrypoints != null) {
+                foreach (var ep in metadata.entrypoints) {
                     try {
                         var yamlPath = Path.Combine(dir, "oudep.yaml");
                         if (!FileSystemSafety.IsReadableLocalFile(yamlPath)) {
@@ -127,45 +157,30 @@ namespace OpenUtau.Core {
                         if (string.IsNullOrEmpty(metadata.version)) {
                             metadata.version = string.Empty;
                         }
+                        list.Add(new InstalledEntrypoint {
+                            Package = metadata,
+                            Entrypoint = ep,
+                            PackagePath = dir,
+                        });
                     } catch (Exception e) {
-                        Log.Error(e, "Failed to read oudep.yaml in {dir}", dir);
-                        continue;
-                    }
-
-                    // Collect entry points from the entrypoints array
-                    if (metadata.entrypoints != null) {
-                        foreach (var ep in metadata.entrypoints) {
-                            try {
-                                if (string.IsNullOrEmpty(ep.loader) || string.IsNullOrEmpty(ep.path)) {
-                                    Log.Warning("Skipping entrypoint in package {id} with empty loader or path", metadata.id);
-                                    continue;
-                                }
-                                list.Add(new InstalledEntrypoint {
-                                    Package = metadata,
-                                    Entrypoint = ep,
-                                    PackagePath = dir,
-                                });
-                            } catch (Exception e) {
-                                Log.Error(e, "Failed to load entrypoint '{path}' in package {id}", ep.path, metadata.id);
-                            }
-                        }
-                    }
-
-                    // Fallback: if no entrypoints defined but @class is set, treat the package root as a single entry point
-                    if ((metadata.entrypoints == null || metadata.entrypoints.Length == 0) && !string.IsNullOrEmpty(metadata.@class)) {
-                        try {
-                            list.Add(new InstalledEntrypoint {
-                                Package = metadata,
-                                Entrypoint = new OudepEntrypoint { loader = metadata.@class, path = string.Empty },
-                                PackagePath = dir,
-                            });
-                        } catch (Exception e) {
-                            Log.Error(e, "Failed to load fallback @class entrypoint in package {id}", metadata.id);
-                        }
+                        Log.Error(e, "Failed to load entrypoint '{path}' in package {id}", ep.path, metadata.id);
                     }
                 }
-                return list;
-            });
+            }
+
+            // Fallback: if no entrypoints defined but @class is set, treat the package root as a single entry point
+            if ((metadata.entrypoints == null || metadata.entrypoints.Length == 0) && !string.IsNullOrEmpty(metadata.@class)) {
+                try {
+                    list.Add(new InstalledEntrypoint {
+                        Package = metadata,
+                        Entrypoint = new OudepEntrypoint { loader = metadata.@class, path = string.Empty },
+                        PackagePath = dir,
+                    });
+                } catch (Exception e) {
+                    Log.Error(e, "Failed to load fallback @class entrypoint in package {id}", metadata.id);
+                }
+            }
+            return list;
         }
 
         public async Task<List<OudepMetadata>> GetInstalledAsync() {
@@ -272,6 +287,8 @@ namespace OpenUtau.Core {
         public static bool IsValidRelativePath(string path) {
             if (string.IsNullOrEmpty(path)) return false;
             if (path.Contains("..") || Path.IsPathRooted(path)) return false;
+            if (path.Length >= 2 && path[1] == ':' && char.IsLetter(path[0])) return false;
+            if (path.StartsWith('/') || path.StartsWith('\\')) return false;
             return !Path.GetInvalidPathChars().Any(c => path.Contains(c));
         }
 
@@ -348,6 +365,8 @@ namespace OpenUtau.Core {
             } catch (Exception e) {
                 Log.Warning(e, "Failed to uninstall dependency {id}", id);
                 throw;
+            } finally {
+                DocManager.Inst.ExecuteCmd(new PackagesChangedNotification());
             }
         }
 
@@ -425,6 +444,7 @@ namespace OpenUtau.Core {
                 }
             });
             DocManager.Inst.ExecuteCmd(new ProgressBarNotification(0, $"Installed dependency \"{id}\""));
+            DocManager.Inst.ExecuteCmd(new PackagesChangedNotification());
         }
 
         public string? GetInstalledPath(string id) {

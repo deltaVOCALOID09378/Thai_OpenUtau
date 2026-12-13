@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -75,9 +75,7 @@ namespace OpenUtau.Core.Vogen {
                     }
                     if (result.samples == null) {
                         result.samples = InvokeVogen(phrase);
-                        var source = new WaveSource(0, 0, 0, 1);
-                        source.SetSamples(result.samples);
-                        WaveFileWriter.CreateWaveFile16(wavPath, new ExportAdapter(source).ToMono(1, 0));
+                        Wave.WriteMono16Wav(wavPath, result.samples);
                     }
                     if (result.samples != null) {
                         Renderers.ApplyDynamics(phrase, result);
@@ -145,7 +143,8 @@ namespace OpenUtau.Core.Vogen {
                 new DenseTensor<string>(phonemes.ToArray(), new int[] { phonemes.Count })));
             inputs.Add(NamedOnnxValue.CreateFromTensor("phDurs",
                 new DenseTensor<long>(phDurs.ToArray(), new int[] { phonemes.Count })));
-            using (var session = Onnx.getInferenceSession(Data.VogenRes.f0_man, OnnxRunnerChoice.CPU)) {
+            using (var session = Onnx.getInferenceSession(Data.VogenRes.f0_man, OnnxRunnerChoice.CPU)
+                ?? throw new InvalidOperationException("Failed to create Vogen f0 ONNX session.")) {
                 using var outputs = session.Run(inputs);
                 var f0Out = outputs.First().AsTensor<float>();
                 var f0Path = Path.Join(PathManager.Inst.CachePath, $"vog-{phrase.hash:x16}-f0.npy");
@@ -169,12 +168,18 @@ namespace OpenUtau.Core.Vogen {
                 new DenseTensor<float>(breAmp, new int[] { 1, f0.Length })));
             double[,] sp;
             double[,] ap;
-            using (var session = Onnx.getInferenceSession(singer.model, OnnxRunnerChoice.CPU)) {
+            if (singer == null || singer.model == null || singer.model.Length == 0) {
+                throw new InvalidOperationException("Vogen singer or model is missing.");
+            }
+            using (var session = Onnx.getInferenceSession(singer.model, OnnxRunnerChoice.CPU)
+                ?? throw new InvalidOperationException("Failed to create Vogen ONNX session.")) {
                 using var outputs = session.Run(inputs);
                 var mgc = outputs.First().AsTensor<float>().Select(f => (double)f).ToArray();
                 var bap = outputs.Last().AsTensor<float>().Select(f => (double)f).ToArray();
-                sp = Worldline.DecodeMgc(f0.Length, mgc, fftSize, fs);
-                ap = Worldline.DecodeBap(f0.Length, bap, fftSize, fs);
+                sp = Worldline.DecodeMgc(f0.Length, mgc, fftSize, fs)
+                    ?? throw new InvalidOperationException("Failed to decode Vogen MGC.");
+                ap = Worldline.DecodeBap(f0.Length, bap, fftSize, fs)
+                    ?? throw new InvalidOperationException("Failed to decode Vogen BAP.");
             }
             var gender = SampleCurve(phrase, phrase.gender, 0.5, totalFrames, headFrames, tailFrames, x => 0.5 + 0.005 * x);
             var tension = SampleCurve(phrase, phrase.tension, 0.5, totalFrames, headFrames, tailFrames, x => 0.5 + 0.005 * x);
@@ -189,7 +194,7 @@ namespace OpenUtau.Core.Vogen {
             return samples.Select(f => (float)f).ToArray();
         }
 
-        double[] SampleCurve(RenderPhrase phrase, float[] curve, double defaultValue, int length, int headFrames, int tailFrames, Func<double, double> convert) {
+        double[] SampleCurve(RenderPhrase phrase, float[]? curve, double defaultValue, int length, int headFrames, int tailFrames, Func<double, double> convert) {
             const int interval = 5;
             var result = new double[length];
             if (curve == null) {
@@ -209,7 +214,7 @@ namespace OpenUtau.Core.Vogen {
             return result;
         }
 
-        public RenderPitchResult LoadRenderedPitch(RenderPhrase phrase) {
+        public RenderPitchResult? LoadRenderedPitch(RenderPhrase phrase) {
             var f0Path = Path.Join(PathManager.Inst.CachePath, $"vog-{phrase.hash:x16}-f0.npy");
             if (!File.Exists(f0Path)) {
                 return null;

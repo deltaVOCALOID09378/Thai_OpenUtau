@@ -1,4 +1,4 @@
-﻿using Melanchall.DryWetMidi.Common;
+using Melanchall.DryWetMidi.Common;
 using System.Collections.Generic;
 using Melanchall.DryWetMidi.Core;
 using Melanchall.DryWetMidi.Interaction;
@@ -26,7 +26,7 @@ namespace OpenUtau.Core.Format {
             return "";
         }
 
-        public Encoding Detect() {
+        public Encoding? Detect() {
             stream.Seek(0, SeekOrigin.Begin);
             var detectionResult = CharsetDetector.DetectFromStream(stream);
             if (detectionResult.Detected != null && detectionResult.Detected.Confidence > 0.5) {
@@ -56,7 +56,9 @@ namespace OpenUtau.Core.Format {
             var ReadingSettings = BaseReadingSettings();
             ReadingSettings.TextEncoding = lyricEncoding;
             var midi = MidiFile.Read(file, ReadingSettings);
-            TicksPerQuarterNoteTimeDivision timeDivision = midi.TimeDivision as TicksPerQuarterNoteTimeDivision;
+            if (midi.TimeDivision is not TicksPerQuarterNoteTimeDivision timeDivision) {
+                throw new InvalidDataException("Unsupported MIDI time division.");
+            }
             var PPQ = timeDivision.TicksPerQuarterNote;
             //Parse tempo
             var tempoMap = midi.GetTempoMap();
@@ -113,7 +115,9 @@ namespace OpenUtau.Core.Format {
             var ReadingSettings = BaseReadingSettings();
             ReadingSettings.TextEncoding = lyricEncoding;
             var midi = MidiFile.Read(file, ReadingSettings);
-            TicksPerQuarterNoteTimeDivision timeDivision = midi.TimeDivision as TicksPerQuarterNoteTimeDivision;
+            if (midi.TimeDivision is not TicksPerQuarterNoteTimeDivision timeDivision) {
+                throw new InvalidDataException("Unsupported MIDI time division.");
+            }
             var PPQ = timeDivision.TicksPerQuarterNote;
             return ParseParts(midi, PPQ, project);
         }
@@ -202,8 +206,8 @@ namespace OpenUtau.Core.Format {
                                 (int)(midiNote.Length * project.resolution / PPQ)
                             );
                             //handle lyric import
-                            bool hasLyric = lyrics.TryGetValue(midiNote.Time, out string lyric);
-                            if (!hasLyric) {
+                            bool hasLyric = lyrics.TryGetValue(midiNote.Time, out string? lyric);
+                            if (!hasLyric || lyric == null) {
                                 lyric = defaultLyric;
                             }
                             if (lyric == "-") {

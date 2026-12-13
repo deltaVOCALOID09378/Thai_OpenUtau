@@ -29,7 +29,7 @@ namespace OpenUtau.Core.DiffSinger {
             public List<string> FromList {
                 get {
                     if (from is string s) return new List<string> { s };
-                    if (from is IEnumerable<object> list) return list.Select(x => x.ToString()).ToList();
+                    if (from is IEnumerable<object> list) return list.Select(x => x?.ToString() ?? string.Empty).ToList();
                     return new List<string>();
                 }
             }
@@ -40,7 +40,7 @@ namespace OpenUtau.Core.DiffSinger {
             public List<string> ToList {
                 get {
                     if (to is string s) return new List<string> { s };
-                    if (to is IEnumerable<object> list) return list.Select(x => x.ToString()).ToList();
+                    if (to is IEnumerable<object> list) return list.Select(x => x?.ToString() ?? string.Empty).ToList();
                     return new List<string>();
                 }
             }
@@ -76,7 +76,7 @@ namespace OpenUtau.Core.DiffSinger {
                     // If 'from' is an array (more than one element), add to merge dict
                     if (fromList.Count > 1 && toList.Count == 1) {
                         string fromKey = string.Join("|", fromList);
-                        dict[fromKey] = r.to.ToString();
+                        dict[fromKey] = r.to?.ToString() ?? string.Empty;
                     }
                 }
             }
@@ -95,7 +95,10 @@ namespace OpenUtau.Core.DiffSinger {
 
                     // If 'to' is an array (more than one element), add to split dict
                     if (fromList.Count == 1 && toList.Count > 1) {
-                        dict[r.from.ToString()] = string.Join("|", toList);
+                        string? key = r.from?.ToString();
+                        if (key != null) {
+                            dict[key] = string.Join("|", toList);
+                        }
                     }
                 }
             }
@@ -178,21 +181,21 @@ namespace OpenUtau.Core.DiffSinger {
         #region Fields and Properties
 
         // Core singer and configuration
-        protected USinger singer;
-        protected DsConfig dsConfig;
-        protected string rootPath;
+        protected USinger? singer;
+        protected DsConfig? dsConfig;
+        protected string rootPath = string.Empty;
 
         // Machine learning models and their hashes
-        protected InferenceSession linguisticModel;
-        protected InferenceSession durationModel;
+        protected InferenceSession? linguisticModel;
+        protected InferenceSession? durationModel;
         protected ulong linguisticHash;
         protected ulong durationHash;
 
         // Phoneme processing infrastructure
-        protected IG2p g2p;
-        protected Dictionary<string, int> phonemeTokens;
+        protected IG2p? g2p;
+        protected Dictionary<string, int>? phonemeTokens;
         protected Dictionary<string, int> languageIds = new Dictionary<string, int>();
-        protected DiffSingerSpeakerEmbedManager speakerEmbedManager;
+        protected DiffSingerSpeakerEmbedManager? speakerEmbedManager;
 
         // Symbol validation and replacement dictionaries
         private Dictionary<string, bool> phonemeSymbols = new Dictionary<string, bool>();
@@ -208,8 +211,8 @@ namespace OpenUtau.Core.DiffSinger {
 
         // Abstract methods for customization
         protected virtual string GetDictionaryName() => "dsdict.yaml";
-        protected virtual string GetLangCode() => string.Empty;
-        protected virtual IG2p LoadBaseG2p() => null;
+        public virtual string GetLangCode() => string.Empty;
+        protected virtual IG2p? LoadBaseG2p() => null;
         protected virtual string[] GetBaseG2pVowels() => new string[] { };
         protected virtual string[] GetBaseG2pConsonants() => new string[] { };
 
@@ -249,7 +252,7 @@ namespace OpenUtau.Core.DiffSinger {
                 : singer.Location;
 
             // Load configuration
-            if (!LoadConfiguration()) return false;
+            if (!LoadConfiguration() || dsConfig == null) return false;
 
             // Load language IDs if needed
             if (dsConfig.use_lang_id) {
@@ -274,7 +277,7 @@ namespace OpenUtau.Core.DiffSinger {
             try {
                 var configTxt = File.ReadAllText(configPath);
                 dsConfig = Yaml.DefaultDeserializer.Deserialize<DsConfig>(configTxt);
-                return true;
+                return dsConfig != null;
             } catch (Exception e) {
                 Log.Error(e, $"failed to load dsconfig from {configPath}");
                 return false;
@@ -285,7 +288,7 @@ namespace OpenUtau.Core.DiffSinger {
         /// Loads language ID mappings if required by the configuration
         /// </summary>
         private bool LoadLanguageIds() {
-            if (dsConfig.languages == null) {
+            if (dsConfig?.languages == null) {
                 Log.Error("\"languages\" field is not specified in dsconfig.yaml");
                 return false;
             }
@@ -303,6 +306,9 @@ namespace OpenUtau.Core.DiffSinger {
         /// Loads the phoneme token mappings
         /// </summary>
         private bool LoadPhonemeTokens() {
+            if (dsConfig == null) {
+                return false;
+            }
             string phonemesPath = Path.Combine(rootPath, dsConfig.phonemes);
             try {
                 phonemeTokens = DiffSingerUtils.LoadPhonemes(phonemesPath);
@@ -317,6 +323,9 @@ namespace OpenUtau.Core.DiffSinger {
         /// Loads the linguistic and duration prediction models
         /// </summary>
         private bool LoadModels() {
+            if (dsConfig == null) {
+                return false;
+            }
             // Load linguistic model
             var linguisticModelPath = Path.Join(rootPath, dsConfig.linguistic);
             try {
@@ -490,6 +499,9 @@ namespace OpenUtau.Core.DiffSinger {
         /// Returns empty string if phoneme is unsupported
         /// </summary>
         string ValidatePhoneme(string phoneme) {
+            if (g2p == null || phonemeTokens == null) {
+                return string.Empty;
+            }
             if (g2p.IsValidSymbol(phoneme) && phonemeTokens.ContainsKey(phoneme)) {
                 return phoneme;
             }
@@ -515,7 +527,7 @@ namespace OpenUtau.Core.DiffSinger {
         /// Checks if a phoneme is valid without applying language prefixes
         /// </summary>
         public bool IsValidPhoneme(string phoneme) {
-            return g2p.IsValidSymbol(phoneme) && phonemeTokens.ContainsKey(phoneme);
+            return g2p != null && phonemeTokens != null && g2p.IsValidSymbol(phoneme) && phonemeTokens.ContainsKey(phoneme);
         }
 
         /// <summary>
@@ -555,10 +567,12 @@ namespace OpenUtau.Core.DiffSinger {
             }
 
             // Priority 2: Query G2P dictionary
-            var g2presult = g2p.Query(note.lyric)
-                ?? g2p.Query(note.lyric.ToLowerInvariant());
-            if (g2presult != null) {
-                return g2presult;
+            if (g2p != null) {
+                var g2presult = g2p.Query(note.lyric)
+                    ?? g2p.Query(note.lyric.ToLowerInvariant());
+                if (g2presult != null) {
+                    return g2presult;
+                }
             }
 
             // Priority 3: Treat lyric as phonetic hint
@@ -575,6 +589,9 @@ namespace OpenUtau.Core.DiffSinger {
         /// Gets the speaker suffix for a phoneme at a specific index in a note
         /// </summary>
         string GetSpeakerAtIndex(Note note, int index) {
+            if (singer == null) {
+                return string.Empty;
+            }
             var attr = note.phonemeAttributes?.FirstOrDefault(attr => attr.index == index) ?? default;
             var speaker = singer.Subbanks
                 .Where(subbank => subbank.Color == attr.voiceColor && subbank.toneSet.Contains(note.tone))
@@ -794,7 +811,7 @@ namespace OpenUtau.Core.DiffSinger {
             List<Tuple<string, int>> phonemes,
             Note currentNote,
             int currentNoteDur,
-            Note[] nextNote,
+            Note[]? nextNote,
             int? nextFirstPhonemeDur) {
 
             // Input validation
@@ -954,6 +971,9 @@ namespace OpenUtau.Core.DiffSinger {
         /// Processes a word by distributing phonemes across its notes
         /// </summary>
         List<phPerNote> ProcessWord(Note[] notes, string[] symbols) {
+            if (g2p == null) {
+                return new List<phPerNote>();
+            }
             // Apply phoneme replacements and transformations
             var processedSymbols = ApplyPhonemeReplacements(symbols.ToList(), 0, notes).ToArray();
 
@@ -1064,6 +1084,9 @@ namespace OpenUtau.Core.DiffSinger {
         /// </summary>
         public DiffSingerSpeakerEmbedManager getSpeakerEmbedManager() {
             if (speakerEmbedManager is null) {
+                if (dsConfig == null) {
+                    throw new InvalidOperationException("DiffSinger config is not loaded.");
+                }
                 speakerEmbedManager = new DiffSingerSpeakerEmbedManager(dsConfig, rootPath);
             }
             return speakerEmbedManager;
@@ -1073,9 +1096,13 @@ namespace OpenUtau.Core.DiffSinger {
         /// Converts a phoneme symbol to its token index
         /// </summary>
         int PhonemeTokenize(string phoneme) {
+            if (phonemeTokens == null) {
+                throw new InvalidOperationException("DiffSinger phoneme tokens are not loaded.");
+            }
             bool success = phonemeTokens.TryGetValue(phoneme, out int token);
             if (!success) {
-                throw new Exception($"Phoneme \"{phoneme}\" isn't supported by timing model. Please check {Path.Combine(rootPath, dsConfig.phonemes)}");
+                var phonemesFile = dsConfig?.phonemes ?? "phonemes.txt";
+                throw new Exception($"Phoneme \"{phoneme}\" isn't supported by timing model. Please check {Path.Combine(rootPath, phonemesFile)}");
             }
             return token;
         }
@@ -1088,6 +1115,9 @@ namespace OpenUtau.Core.DiffSinger {
         /// Main processing method that handles phrase-level phonemization
         /// </summary>
         protected override void ProcessPart(Note[][] phrase) {
+            if (dsConfig == null || phonemeTokens == null || linguisticModel == null || durationModel == null) {
+                return;
+            }
             float padding = 500f; // Padding time for consonants at the beginning of a sentence, ms
             float frameMs = dsConfig.frameMs();
 
@@ -1275,7 +1305,6 @@ namespace OpenUtau.Core.DiffSinger {
             }
 
             // Convert positions to tick format and fill result list
-            int index = 1;
             var tempResults = new Dictionary<int, List<Tuple<string, int>>>();
 
             // First pass: Process phonemes without timing edits to collect all results
@@ -1321,7 +1350,7 @@ namespace OpenUtau.Core.DiffSinger {
                 var wordDur = word.Sum(n => n.duration);
 
                 // Get next note information if available
-                Note[] nextWord = (wordIndex + 1 < phrase.Length) ? phrase[wordIndex + 1] : null;
+                Note[]? nextWord = (wordIndex + 1 < phrase.Length) ? phrase[wordIndex + 1] : null;
 
                 // Get first phoneme duration from next note if available
                 int? nextFirstPhonemeDur = null;

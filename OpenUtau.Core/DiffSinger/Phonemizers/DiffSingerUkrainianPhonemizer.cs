@@ -1,11 +1,11 @@
-using OpenUtau.Api;
+﻿using OpenUtau.Api;
 using OpenUtau.Core.G2p;
 
 namespace OpenUtau.Core.DiffSinger {
-    [Phonemizer("DiffSinger Ukrainian Phonemizer", "Ukrainian", language: "DiffSinger")]
+    [Phonemizer("DiffSinger Ukrainian Phonemizer", "DIFFS UK", language: "UK")]
     public class DiffSingerUkrainianPhonemizer : DiffSingerG2pPhonemizer {
         protected override string GetDictionaryName() => "dsdict-uk.yaml";
-        protected override string GetLangCode() => "uk";
+        public override string GetLangCode() => "uk";
         protected override IG2p LoadBaseG2p() => new UkrainianG2p();
         protected override string[] GetBaseG2pVowels() => new string[] {
             "a", "e", "i", "o", "u", "y"

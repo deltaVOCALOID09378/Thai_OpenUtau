@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -13,28 +13,15 @@ namespace OpenUtau.Core.Enunu {
     public class EnunuPhonemizer : Phonemizer {
         readonly string PhonemizerType = "ENUNU";
 
-        protected EnunuSinger singer;
-        protected string port;
+        protected EnunuSinger? singer;
         Dictionary<Note[], Phoneme[]> partResult = new Dictionary<Note[], Phoneme[]>();
-
-        struct TimingResult {
-            public string path_full_timing;
-            public string path_mono_timing;
-        }
-
-        struct TimingResponse {
-            public string error;
-            public TimingResult result;
-        }
 
         public override void SetSinger(USinger singer) {
             this.singer = singer as EnunuSinger;
-            if (port == null) {
-                port = EnunuUtils.SetPortNum();
-            }
         }
 
         public override void SetUp(Note[][] notes, UProject project, UTrack track) {
+            base.SetUp(notes, project, track);
             partResult.Clear();
             if (notes.Length == 0 || singer == null || !singer.Found) {
                 return;
@@ -51,10 +38,7 @@ namespace OpenUtau.Core.Enunu {
             if (!File.Exists(scorePath) || !File.Exists(timingPath)) {
                 Log.Information(this.singer.Name + ":" + voicebankNameHash);
                 EnunuUtils.WriteUst(enunuNotes, bpm, singer, ustPath);
-                var response = EnunuClient.Inst.SendRequest<TimingResponse>(new string[] { "timing", ustPath,"", voicebankNameHash, "600" }, port);
-                if (response.error != null) {
-                    throw new Exception(response.error);
-                }
+                EnunuConnection.Inst.Timing(ustPath, voicebankNameHash);
             }
             var noteIndexes = LabelToNoteIndex(scorePath, enunuNotes);
             var timing = ParseLabel(timingPath);
@@ -73,11 +57,13 @@ namespace OpenUtau.Core.Enunu {
             using (var stream = new MemoryStream()) {
                 using (var writer = new BinaryWriter(stream)) {
                     writer.Write(this.PhonemizerType);
-                    writer.Write(this.singer.Location);
+                    writer.Write(this.singer?.Location ?? string.Empty);
                     writer.Write(bpm);
                     foreach (var ns in notes) {
                         foreach (var n in ns) {
                             writer.Write(n.lyric);
+                            // Lyrics outside the table are sent as rests (NoteGroupsToEnunu).
+                            writer.Write(singer?.IsKnownLyric(n.lyric) ?? true);
                             if(n.phoneticHint!= null) {
                                 writer.Write("["+n.phoneticHint+"]");
                             }
@@ -107,6 +93,10 @@ namespace OpenUtau.Core.Enunu {
                     position = notes[index][0].position;
                 } else {
                     var lyric = notes[index][0].lyric;
+                    // Lyrics outside the table would reach the model as unknown phonemes; sing them as rests.
+                    if (singer != null && !singer.IsKnownLyric(lyric)) {
+                        lyric = "R";
+                    }
                     result.Add(new EnunuNote {
                         lyric = lyric,
                         length = notes[index].Sum(n => n.duration),
@@ -140,6 +130,9 @@ namespace OpenUtau.Core.Enunu {
             using (var reader = new StreamReader(path, Encoding.UTF8)) {
                 while (!reader.EndOfStream) {
                     var line = reader.ReadLine();
+                    if (line == null) {
+                        continue;
+                    }
                     var parts = line.Split();
                     if (parts.Length == 3 &&
                         long.TryParse(parts[0], out long pos) &&
@@ -159,7 +152,7 @@ namespace OpenUtau.Core.Enunu {
                 return new Result {
                     phonemes = phonemes.Select(p => {
                         double posMs = p.position * 0.1;
-                        p.position = MsToTick(posMs) - notes[0].position;
+                        p.position = timeAxis.MsPosToTickPos(posMs) - notes[0].position;
                         return p;
                     }).ToArray(),
                 };

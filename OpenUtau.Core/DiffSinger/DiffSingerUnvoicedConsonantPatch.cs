@@ -5,6 +5,15 @@ using OpenUtau.Core.Render;
 using OpenUtau.Core.Util;
 
 namespace OpenUtau.Core.DiffSinger {
+    internal readonly struct VariancePatchRange {
+        public readonly int start;
+        public readonly int end;
+        public VariancePatchRange(int start, int end) {
+            this.start = start;
+            this.end = end;
+        }
+    }
+
     /// <summary>
     /// Smooths acoustic-model F0 on unvoiced consonants before diffusion render.
     /// Target phonemes come from the voicebank dsunvoiced.yaml file.
@@ -66,7 +75,7 @@ namespace OpenUtau.Core.DiffSinger {
 
         static void ApplyInterpolation(float[] f0, IReadOnlyList<VariancePatchRange> ranges, float frameMs) {
             int crossfadeFrames = Math.Clamp((int)Math.Round(CrossfadeMs / frameMs), 1, 20);
-            var weights = DiffSingerVariancePatch.BuildWeights(f0.Length, ranges, crossfadeFrames);
+            var weights = BuildWeights(f0.Length, ranges, crossfadeFrames);
             foreach (var range in ranges) {
                 int left = range.start - 1;
                 int right = range.end;
@@ -83,6 +92,31 @@ namespace OpenUtau.Core.DiffSinger {
                     f0[i] = f0[i] + weight * (target - f0[i]);
                 }
             }
+        }
+
+
+        internal static float[] BuildWeights(int length, IReadOnlyList<VariancePatchRange> ranges, int crossfadeFrames) {
+            var weights = new float[length];
+            foreach (var range in ranges) {
+                int start = Math.Clamp(range.start, 0, length);
+                int end = Math.Clamp(range.end, start, length);
+                for (int i = start; i < end; ++i) {
+                    weights[i] = 1f;
+                }
+                int leftStart = Math.Max(0, start - crossfadeFrames);
+                int leftLength = start - leftStart;
+                for (int i = leftStart; i < start; ++i) {
+                    float weight = (float)(i - leftStart + 1) / (leftLength + 1);
+                    weights[i] = Math.Max(weights[i], weight);
+                }
+                int rightEnd = Math.Min(length, end + crossfadeFrames);
+                int rightLength = rightEnd - end;
+                for (int i = end; i < rightEnd; ++i) {
+                    float weight = 1f - (float)(i - end + 1) / (rightLength + 1);
+                    weights[i] = Math.Max(weights[i], weight);
+                }
+            }
+            return weights;
         }
 
         internal static List<VariancePatchRange> FindTargetPhoneRanges(

@@ -1,13 +1,13 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace OpenUtau.Classic {
     public class IniLine {
-        public string file;
+        public string file = string.Empty;
         public int lineNumber;
-        public string line;
+        public string line = string.Empty;
 
         public override string ToString() {
             return $"\"{file}\"\nat line {lineNumber + 1}:\n\"{line}\"";
@@ -15,7 +15,7 @@ namespace OpenUtau.Classic {
     }
 
     public class IniBlock {
-        public string header;
+        public string header = string.Empty;
         public List<IniLine> lines = new List<IniLine>();
     }
 
@@ -25,12 +25,12 @@ namespace OpenUtau.Classic {
             var blocks = new List<IniBlock>();
             var lineNumber = -1;
             while (!reader.EndOfStream) {
-                string line;
-                if (trim) {
-                    line = reader.ReadLine().Trim();
-                } else {
-                    line = reader.ReadLine();
+                var rawLine = reader.ReadLine();
+                if (rawLine == null) {
+                    lineNumber++;
+                    continue;
                 }
+                string line = trim ? rawLine.Trim() : rawLine;
                 lineNumber++;
                 if (string.IsNullOrEmpty(line)) {
                     continue;

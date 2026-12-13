@@ -3,7 +3,7 @@ using OpenUtau.App;
 using OpenUtau.Core.Format;
 
 namespace OpenUtau.App.ViewModels {
-  public class ImportProjectDialogViewModel {
+  public partial class ImportProjectDialogViewModel {
     public string FileName { get; }
     public bool ImportNotes { get; set; } = true;
     public bool ImportPitch { get; set; } = true;

@@ -1,9 +1,8 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using Newtonsoft.Json;
+using OpenUtau.Core;
 
 namespace OpenUtau.Plugin.Builtin.EnunuOnnx {
     public class ScalerLine {
@@ -20,13 +19,13 @@ namespace OpenUtau.Plugin.Builtin.EnunuOnnx {
 
     public class Scaler : List<ScalerLine> {
 
-        public static Scaler load(string path, Encoding encoding = null) {
+        public static Scaler load(string path, Encoding? encoding = null) {
             //Encoding is UTF-8 by default
             if (encoding == null) {
                 encoding = Encoding.UTF8;
             }
-            return JsonConvert.DeserializeObject<Scaler>(
-                File.ReadAllText(path, encoding));
+            return Json.Deserialize<Scaler>(
+                File.ReadAllText(path, encoding)) ?? new Scaler();
         }
 
         public void transform(IList<float> x) {

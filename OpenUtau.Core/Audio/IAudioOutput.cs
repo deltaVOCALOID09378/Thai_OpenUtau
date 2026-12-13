@@ -1,11 +1,11 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using NAudio.Wave;
 
 namespace OpenUtau.Audio {
     public class AudioOutputDevice {
-        public string name;
-        public string api;
+        public string name = string.Empty;
+        public string api = string.Empty;
         public int deviceNumber;
         public Guid guid;
 

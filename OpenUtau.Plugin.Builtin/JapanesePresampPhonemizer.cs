@@ -1,13 +1,13 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
-#pragma warning disable CS8632
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Classic;
 using OpenUtau.Api;
 using OpenUtau.Core.Ustx;
+using OpenUtau.Core;
 //using Serilog;
 
 namespace OpenUtau.Plugin.Builtin {
@@ -22,10 +22,13 @@ namespace OpenUtau.Plugin.Builtin {
         // Supporting: [VOWEL][CONSONANT][PRIORITY][REPLACE][ALIAS(VCPAD,VCVPAD)]
         // Partial supporting: [NUM][APPEND][PITCH] -> Using to exclude useless characters in lyrics
 
-        private USinger singer;
-        private Presamp presamp;
-        private UProject project;
-        private UTrack track;
+        private USinger? singer;
+        private Presamp? presamp;
+        private static int globalPresampGeneration = 0;
+        private int localPresampGeneration = 0;
+        private static PresampWatcher? presampWatcher;
+        private static string? currentlyWatchedPresampDir;
+
 
         // in case voicebank is missing certain symbols
         static readonly string[] substitution = new string[] {
@@ -43,22 +46,41 @@ namespace OpenUtau.Plugin.Builtin {
                 .ToDictionary(t => t.Item1, t => t.Item2);
         }
 
-        public override void SetUp(Note[][] groups, UProject project, UTrack track) {
-            this.project = project;
-            this.track = track;
-        }
-
         public override void SetSinger(USinger singer) {
-            if (this.singer == singer) {
+            bool generationChanged = this.localPresampGeneration != globalPresampGeneration;
+            if (this.singer == singer && !generationChanged) {
                 return;
             }
             this.singer = singer;
             if (this.singer == null) {
                 return;
             }
+            this.localPresampGeneration = globalPresampGeneration;
+            if (this.presamp == null || generationChanged) {
+                this.presamp = new Presamp();
+                this.presamp.ReadPresampIni(singer.Location, singer.TextFileEncoding);
+            }
+            SetupPresampWatcher(singer.Location);
+        }
 
-            presamp = new Presamp();
-            presamp.ReadPresampIni(singer.Location, singer.TextFileEncoding);
+        private void SetupPresampWatcher(string directory) {
+            if (string.IsNullOrEmpty(directory) || currentlyWatchedPresampDir == directory) {
+                return;
+            }
+            if (presampWatcher != null) {
+                presampWatcher.Dispose();
+                presampWatcher = null;
+            }
+            currentlyWatchedPresampDir = directory;
+            if (Directory.Exists(directory)) {
+                presampWatcher = new PresampWatcher(directory, () => {
+                    System.Threading.Thread.Sleep(200);
+                    globalPresampGeneration++;
+                    if (this.singer != null) {
+                        OpenUtau.Core.SingerManager.Inst.ScheduleReload(this.singer);
+                    }
+                });
+            }
         }
 
         public override Result Process(Note[] notes, Note? prev, Note? next, Note? prevNeighbour, Note? nextNeighbour, Note[] prevNeighbours) {
@@ -66,6 +88,9 @@ namespace OpenUtau.Plugin.Builtin {
             bool preCFlag = false;
 
             var note = notes[0];
+            if (singer == null || presamp == null) {
+                return MakeSimpleResult(note.lyric);
+            }
             var currentLyric = ParseLyricFromNote(note);
             var currentAlias = ParseAliasFromLyric(currentLyric); // exclude useless characters
             var vcvpad = presamp.AliasRules.VCVPAD;
@@ -118,11 +143,11 @@ namespace OpenUtau.Plugin.Builtin {
                     if (checkOtoUntilHit(tests, note, out var oto)) {
                         currentLyric = oto.Alias;
                     }
-                } else if (TryGetPresampPhoneme(prevAlias, out PresampPhoneme prevPhoneme)) {
+                } else if (TryGetPresampPhoneme(prevAlias, out var prevPhoneme)) {
                     if (currentLyric.Contains("・")) {
                         // Glottal stop
                         var tests = new List<string>();
-                        UOto oto;
+                        UOto? oto;
 
                         if (Regex.IsMatch(currentLyric, vcGlottalStop)) { // current is VC = 2nd phoneme is not needed
                             tests = new List<string> { currentLyric };
@@ -144,7 +169,7 @@ namespace OpenUtau.Plugin.Builtin {
                         if (checkOtoUntilHit(tests, note, out oto)) { // check VCV and CV
                             currentLyric = oto.Alias;
                         }
-                    } else if (TryGetPresampPhoneme(currentLyric, out PresampPhoneme currentPhoneme) && currentPhoneme.IsPriority) {
+                    } else if (TryGetPresampPhoneme(currentLyric, out var currentPhoneme) && currentPhoneme.IsPriority) {
                         // Priority: not VCV, VC (almost C)
                         var tests = new List<string> { currentLyric, initial };
                         if (checkOtoUntilHit(tests, note, out var oto)) {
@@ -160,7 +185,7 @@ namespace OpenUtau.Plugin.Builtin {
                             var axtu1 = $"{prevVow}{vcvpad}{currentLyric}"; // a っ
                             var axtu2 = $"{prevVow}{vcpad}{currentLyric}"; // a っ
                             var tests2 = new List<string> { axtu1, axtu2, currentLyric };
-                            if (TryGetPresampPhoneme(nextAlias, out PresampPhoneme nextPhoneme) && nextPhoneme.HasConsonant) {
+                            if (TryGetPresampPhoneme(nextAlias, out var nextPhoneme) && nextPhoneme.HasConsonant) {
                                 tests2.Insert(2, $"{prevVow}{vcpad}{nextPhoneme.Consonant}"); // VC
                             }
                             if (checkOtoUntilHit(tests2, note, out var oto2)) {
@@ -196,14 +221,14 @@ namespace OpenUtau.Plugin.Builtin {
             if (string.IsNullOrEmpty(note.phoneticHint)
                 && preCFlag
                 && !currentLyric.Contains(vcvpad)
-                && TryGetPresampPhoneme(currentAlias, out PresampPhoneme phoneme)
+                && TryGetPresampPhoneme(currentAlias, out var phoneme)
                 && phoneme.HasConsonant
                 && (presamp.Priorities == null || !presamp.Priorities.Contains(phoneme.Consonant))) {
                 if (checkOtoUntilHit(new List<string> { $"-{vcvpad}{phoneme.Consonant}" }, note, 2, out var cOto, out var color)
                     && checkOtoUntilHit(new List<string> { currentLyric }, note, out var oto)) {
                     int endTick = notes[^1].position + notes[^1].duration;
                     var attr = note.phonemeAttributes?.FirstOrDefault(attr => attr.index == 0) ?? default;
-                    var cLength = Math.Max(30, -timeAxis.MsToTickAt(-oto.Preutter, endTick) * (attr.consonantStretchRatio ?? 1));
+                    var cLength = Math.Max(30, -timeAxis.MsToTickAt(-oto.Preutter, endTick) * (attr.consonantStretchRatio ?? GetParentConsonantStretchRatio()));
 
                     if (prevNeighbour != null) {
                         cLength = Math.Min(prevNeighbour.Value.duration / 2, cLength);
@@ -211,25 +236,26 @@ namespace OpenUtau.Plugin.Builtin {
                         cLength = Math.Min(note.position - prev.Value.position - prev.Value.duration, cLength);
                     }
 
+                    var preCExpressions = new List<PhonemeExpression>();
+                    if (color != null) {
+                        preCExpressions.Add(new PhonemeExpression() { abbr = Core.Format.Ustx.CLR, value = (int)color });
+                    }
+                    if (presamp != null && presamp.CFlags == "p0") {
+                        preCExpressions.Add(new PhonemeExpression() { abbr = Core.Format.Ustx.NORM, value = 0 });
+                    }
                     result.Insert(0, new Phoneme() {
                         phoneme = cOto.Alias,
                         position = Convert.ToInt32(-cLength),
                         index = 2,
-                        expressions = new List<PhonemeExpression>()
+                        expressions = preCExpressions
                     });
-                    if (color != null) {
-                        result[0].expressions.Add(new PhonemeExpression() { abbr = Core.Format.Ustx.CLR, value = (int)color });
-                    }
-                    if (presamp.CFlags == "p0") {
-                        result.First(p => p.index == 2).expressions.Add(new PhonemeExpression() { abbr = Core.Format.Ustx.NORM, value = 0 });
-                    }
                 }
             }
 
             // Insert 2nd phoneme (when next doesn't have hint)
             if (nextNeighbour != null && string.IsNullOrEmpty(nextNeighbour.Value.phoneticHint)) {
                 int totalDuration = notes.Sum(n => n.duration);
-                if (TickToMs(totalDuration) < 100 && presamp.MustVC == false) {
+                if (timeAxis.TickPosToMsPos(totalDuration) < 100 && presamp != null && presamp.MustVC == false) {
                     return new Result { phonemes = result.ToArray() };
                 }
 
@@ -239,7 +265,7 @@ namespace OpenUtau.Plugin.Builtin {
                 int? vcColorIndex;
 
                 // Without current vowel, VC cannot be created
-                if (!TryGetPresampPhoneme(currentAlias, out PresampPhoneme currentPhoneme) || !currentPhoneme.HasVowel) {
+                if (!TryGetPresampPhoneme(currentAlias, out var currentPhoneme) || !currentPhoneme.HasVowel) {
                     return new Result { phonemes = result.ToArray() };
                 }
                 var vowel = currentPhoneme.Vowel;
@@ -280,7 +306,7 @@ namespace OpenUtau.Plugin.Builtin {
                     } else {
 
                         // Without next consonant, VC cannot be created
-                        if (!TryGetPresampPhoneme(nextAlias, out PresampPhoneme nextPhoneme) || !nextPhoneme.HasConsonant) {
+                        if (!TryGetPresampPhoneme(nextAlias, out var nextPhoneme) || !nextPhoneme.HasConsonant) {
                             return new Result { phonemes = result.ToArray() };
                         }
                         var consonant = nextPhoneme.Consonant;
@@ -316,7 +342,7 @@ namespace OpenUtau.Plugin.Builtin {
                     int vcLength = 120;
                     int endTick = notes[^1].position + notes[^1].duration;
                     var nextAttr = nextNeighbour.Value.phonemeAttributes?.FirstOrDefault(attr => attr.index == 0) ?? default;
-                    if (singer.TryGetMappedOto(nextLyric, nextNeighbour.Value.tone + nextAttr.toneShift, nextAttr.voiceColor, out var nextOto)) {
+                    if (singer.TryGetMappedOto(nextLyric, nextNeighbour.Value.tone + (nextAttr.toneShift ?? GetParentToneShift()), nextAttr.voiceColor ?? GetParentVoiceColor(), out var nextOto)) {
                         // If overlap is a negative value, vcLength is longer than Preutter
                         if (nextOto.Overlap < 0) {
                             vcLength = -timeAxis.MsToTickAt(-(nextOto.Preutter - nextOto.Overlap), endTick);
@@ -325,73 +351,78 @@ namespace OpenUtau.Plugin.Builtin {
                         }
                     }
                     // Minimam is 30 tick, maximum is half of note
-                    vcLength = Convert.ToInt32(Math.Min(totalDuration / 2, Math.Max(30, vcLength * (nextAttr.consonantStretchRatio ?? 1))));
+                    vcLength = Convert.ToInt32(Math.Min(totalDuration / 2, Math.Max(30, vcLength * (nextAttr.consonantStretchRatio ?? GetParentConsonantStretchRatio()))));
 
+                    var vcExpressions = new List<PhonemeExpression>();
+                    if (vcColorIndex != null) {
+                        vcExpressions.Add(new PhonemeExpression() { abbr = Core.Format.Ustx.CLR, value = (int)vcColorIndex });
+                    }
                     result.Add(new Phoneme() {
                         phoneme = vcPhoneme,
                         position = totalDuration - vcLength,
                         index = 1,
-                        expressions = new List<PhonemeExpression>()
+                        expressions = vcExpressions
                     });
-                    if (vcColorIndex != null) {
-                        result.First(p => p.index == 1).expressions.Add(new PhonemeExpression() { abbr = Core.Format.Ustx.CLR, value = (int)vcColorIndex });
-                    }
                 }
             }
 
             return new Result { phonemes = result.ToArray() };
         }
 
-        // make it quicker to check multiple oto occurrences at once rather than spamming if else if
-        private bool checkOtoUntilHit(List<string> input, Note note, out UOto oto) {
-            oto = default;
+        private bool checkOtoUntilHit(List<string> input, Note note, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out UOto? oto) {
+            oto = null;
+            if (singer == null) {
+                return false;
+            }
             var attr = note.phonemeAttributes?.FirstOrDefault(attr => attr.index == 0) ?? default;
-            // track.TryGetExpression(project, Core.Format.Ustx.CLR, out var trackExp);
-            // string color = attr.voiceColor ?? trackExp.descriptor.options[(int)trackExp.value];
-            string color = attr.voiceColor ?? string.Empty;
+            string color = attr.voiceColor ?? GetParentVoiceColor();
+            int shift = attr.toneShift ?? GetParentToneShift();
+            int? alt = attr.alternate ?? GetParentAlternate();
 
             var otos = new List<UOto>();
             foreach (string test in input) {
-                if (singer.TryGetMappedOto(test + attr.alternate, note.tone + attr.toneShift, color, out var otoAlt)) {
+                if (singer.TryGetMappedOto(test + alt, note.tone + shift, color, out var otoAlt)) {
                     otos.Add(otoAlt);
-                } else if (singer.TryGetMappedOto(test, note.tone + attr.toneShift, color, out var otoCandidacy)) {
+                } else if (singer.TryGetMappedOto(test, note.tone + shift, color, out var otoCandidacy)) {
                     otos.Add(otoCandidacy);
                 }
             }
 
             if (otos.Count > 0) {
-                oto = otos.FirstOrDefault(oto => oto.IsColorMatch(color));
-                if (oto == null) {
-                    oto = otos.First();
-                }
+                oto = otos.FirstOrDefault(o => o.IsColorMatch(color)) ?? otos.First();
                 return true;
             }
             return false;
         }
-        private bool checkOtoUntilHit(List<string> input, Note note, int index, out UOto oto, out int? colorIndex) {
-            oto = default;
+        private bool checkOtoUntilHit(List<string> input, Note note, int index, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out UOto? oto, out int? colorIndex) {
+            oto = null;
             colorIndex = null;
+            if (singer == null) {
+                return false;
+            }
             var attr = note.phonemeAttributes?.FirstOrDefault(attr => attr.index == index) ?? default;
             var attr0 = note.phonemeAttributes?.FirstOrDefault(attr => attr.index == 0) ?? default;
-            string color = attr.voiceColor ?? attr0.voiceColor ?? string.Empty;
+            string color = attr.voiceColor ?? attr0.voiceColor ?? GetParentVoiceColor();
+            int shift = attr.toneShift ?? attr0.toneShift ?? GetParentToneShift();
+            int? alt = attr.alternate ?? GetParentAlternate();
 
             var otos = new List<UOto>();
             foreach (string test in input) {
-                if (singer.TryGetMappedOto(test + attr.alternate, note.tone + attr.toneShift, color, out var otoAlt)) {
+                if (singer.TryGetMappedOto(test + alt, note.tone + shift, color, out var otoAlt)) {
                     otos.Add(otoAlt);
-                } else if (singer.TryGetMappedOto(test, note.tone + attr.toneShift, color, out var otoCandidacy)) {
+                } else if (singer.TryGetMappedOto(test, note.tone + shift, color, out var otoCandidacy)) {
                     otos.Add(otoCandidacy);
                 }
             }
 
             if (otos.Count > 0) {
-                oto = otos.FirstOrDefault(oto => oto.IsColorMatch(color));
+                oto = otos.FirstOrDefault(o => o.IsColorMatch(color));
                 if (oto != null) {
-                    if (track.VoiceColorExp.options.Contains(color)) {
+                    if (track != null && track.VoiceColorExp?.options.Contains(color) == true) {
                         colorIndex = Array.IndexOf(track.VoiceColorExp.options, color);
                     }
                     return true;
-                } else if (index != 1 && index != 2) {
+                } else if (index != 1 && index != 2) { // Main phoneme is required, preC and VC are not required
                     oto = otos.First();
                     return true;
                 }
@@ -405,7 +436,7 @@ namespace OpenUtau.Plugin.Builtin {
                 lyric = note.phoneticHint.Normalize();
             } else {
                 // replace (exact match)
-                if (presamp.Replace != null) {
+                if (presamp?.Replace != null) {
                     foreach (var pair in presamp.Replace) {
                         if (pair.Key == lyric) {
                             lyric = pair.Value;
@@ -417,14 +448,18 @@ namespace OpenUtau.Plugin.Builtin {
         }
 
         private string ParseAliasFromLyric(string lyric) {
-            string alias = presamp.ParseAlias(lyric)[1]; // 0:preVowel, 1:phoneme, 2:suffix
+            string alias = presamp != null ? presamp.ParseAlias(lyric)[1] : lyric; // 0:preVowel, 1:phoneme, 2:suffix
             if (alias != "・" && alias.Contains("・")) {
                 alias = alias.Replace("・", "");
             }
             return alias;
         }
 
-        private bool TryGetPresampPhoneme(string alias, out PresampPhoneme pPhoneme) {
+        private bool TryGetPresampPhoneme(string alias, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out PresampPhoneme? pPhoneme) {
+            if (presamp == null) {
+                pPhoneme = null;
+                return false;
+            }
             if (presamp.PhonemeList.TryGetValue(alias, out pPhoneme)) {
                 return true;
             } else {

@@ -55,11 +55,11 @@ namespace OpenUtau.Plugin.Builtin {
             isDictLoaded = true;
         }
 
-        private bool checkOtoUntilHit(string[] input, Note note, out UOto oto) {
-            oto = default;
+        private bool checkOtoUntilHit(string[] input, Note note, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out UOto? oto) {
+            oto = null;
             var attr = note.phonemeAttributes?.FirstOrDefault(a => a.index == 0) ?? default;
             foreach (string test in input) {
-                if (singer != null && singer.TryGetMappedOto(test, note.tone + attr.toneShift, attr.voiceColor, out var otoCandidacy)) {
+                if (singer != null && singer.TryGetMappedOto(test, note.tone + (attr.toneShift ?? GetParentToneShift()), attr.voiceColor ?? GetParentVoiceColor(), out var otoCandidacy)) {
                     oto = otoCandidacy;
                     return true;
                 }
@@ -216,7 +216,7 @@ namespace OpenUtau.Plugin.Builtin {
                         if (nextId.Consonant != null) nextCheck = nextId.Consonant + nextId.Vowel;
 
                         var nextAttr = nextNeighbour.Value.phonemeAttributes?.FirstOrDefault(a => a.index == 0) ?? default;
-                        if (singer != null && singer.TryGetMappedOto(nextCheck ?? "", nextNeighbour.Value.tone + nextAttr.toneShift, nextAttr.voiceColor, out var nextOto) && oto.Overlap > 0) {
+                        if (singer != null && singer.TryGetMappedOto(nextCheck ?? "", nextNeighbour.Value.tone + (nextAttr.toneShift ?? GetParentToneShift()), nextAttr.voiceColor ?? GetParentVoiceColor(), out var nextOto) && oto != null && oto.Overlap > 0) {
                             int rawPos = noteDuration - timeAxis.MsPosToTickPos(nextOto.Overlap) - timeAxis.MsPosToTickPos(nextOto.Preutter);
                             vcPosition = Math.Clamp(rawPos, (int)Math.Round(noteDuration * 0.60), (int)Math.Round(noteDuration * 0.70));
                         }
@@ -256,7 +256,7 @@ namespace OpenUtau.Plugin.Builtin {
                 bool hasOpening = phonemes.Count > 0 && (phonemes[0].phoneme.StartsWith("- ") || phonemes[0].phoneme.StartsWith("-"));
                 if (!hasOpening) {
                     var attr = note.phonemeAttributes?.FirstOrDefault(a => a.index == 0) ?? default;
-                    if (singer != null && singer.TryGetMappedOto("Breath", note.tone + attr.toneShift, attr.voiceColor, out var breathOto)) {
+                    if (singer != null && singer.TryGetMappedOto("Breath", note.tone + (attr.toneShift ?? GetParentToneShift()), attr.voiceColor ?? GetParentVoiceColor(), out var breathOto)) {
                         phonemes.Insert(0, new Phoneme { phoneme = breathOto.Alias, position = -60 });
                     }
                 }

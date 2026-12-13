@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.ML.OnnxRuntime;
@@ -24,9 +24,9 @@ namespace OpenUtau.Core.G2p {
         };
 
         private static object lockObj = new object();
-        private static Dictionary<string, int> graphemeIndexes;
-        private static IG2p dict;
-        private static InferenceSession session;
+        private static Dictionary<string, int>? graphemeIndexes;
+        private static IG2p? dict;
+        private static InferenceSession? session;
         private static Dictionary<string, string[]> predCache = new Dictionary<string, string[]>();
 
         public GermanG2p() {
@@ -41,9 +41,9 @@ namespace OpenUtau.Core.G2p {
                     session = tuple.Item2;
                 }
             }
-            GraphemeIndexes = graphemeIndexes;
+            GraphemeIndexes = graphemeIndexes!;
             Phonemes = phonemes;
-            Dict = dict;
+            Dict = dict!;
             Session = session;
             PredCache = predCache;
         }

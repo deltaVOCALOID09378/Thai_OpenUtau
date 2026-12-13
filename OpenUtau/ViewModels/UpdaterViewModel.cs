@@ -21,30 +21,29 @@ using NetSparkleUpdater.SignatureVerifiers;
 using Newtonsoft.Json;
 using OpenUtau.Core;
 using OpenUtau.Core.Util;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.SourceGenerators;
 using Serilog;
 
 namespace OpenUtau.App.ViewModels {
-    public class UpdaterViewModel : ViewModelBase {
-        class GithubReleaseAsset {
+    public partial class UpdaterViewModel : ViewModelBase {
+        public class GithubReleaseAsset {
             public string name = string.Empty;
             public string browser_download_url = string.Empty;
         }
-        class GithubRelease {
-#pragma warning disable 0649
+        public class GithubRelease {
             public string html_url = string.Empty;
             public long id = long.MaxValue;
             public bool draft;
             public bool prerelease;
+            public string tag_name = string.Empty;
             public string name = string.Empty;
             public GithubReleaseAsset[] assets = new GithubReleaseAsset[0];
-#pragma warning restore 0649
         }
         public string AppVersion => $"v{System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version}";
         public bool IsDarkMode => ThemeManager.IsDarkMode;
-        [Reactive] public string UpdaterStatus { get; set; }
-        [Reactive] public bool UpdateAvailable { get; set; }
-        [Reactive] public FontWeight UpdateButtonFontWeight { get; set; }
+        [Reactive] public partial string UpdaterStatus { get; set; }
+        [Reactive] public partial bool UpdateAvailable { get; set; }
+        [Reactive] public partial FontWeight UpdateButtonFontWeight { get; set; }
         public Action? CloseApplication { get; set; }
 
         private SparkleUpdater? sparkle;
@@ -87,12 +86,23 @@ namespace OpenUtau.App.ViewModels {
             }
         }
 
+        public static bool IsReleaseForChannel(GithubRelease release, string channel) {
+            if (release.draft) {
+                return false;
+            }
+            return channel switch {
+                "alpha" => release.prerelease,
+                "beta" => release.prerelease && !release.tag_name.EndsWith("-alpha"),
+                _ => !release.prerelease,
+            };
+        }
+
         static async Task<GithubRelease?> SelectRelease() {
             using var client = new HttpClient();
             client.DefaultRequestHeaders.Add("Accept", "application/json");
             client.DefaultRequestHeaders.Add("User-Agent", "Other");
             client.Timeout = TimeSpan.FromSeconds(30);
-            using var resposne = await client.GetAsync("https://api.github.com/repos/keirokeer/OpenUtau-DiffSinger-Lunai/releases");
+            using var resposne = await client.GetAsync("https://api.github.com/repos/keirokeer/OpenUtau-DiffSinger-Lunai/releases?per_page=100");
             resposne.EnsureSuccessStatusCode();
             string respBody = await resposne.Content.ReadAsStringAsync();
             List<GithubRelease>? releases = JsonConvert.DeserializeObject<List<GithubRelease>>(respBody);
@@ -100,7 +110,7 @@ namespace OpenUtau.App.ViewModels {
                 return null;
             }
             return releases
-                .Where(r => !r.draft && r.prerelease == Preferences.Default.Beta)
+                .Where(r => IsReleaseForChannel(r, Preferences.Default.Channel))
                 .OrderByDescending(r => r.id)
                 .FirstOrDefault();
         }
@@ -198,7 +208,7 @@ namespace OpenUtau.App.ViewModels {
     }
 
     // Check installed system version first; only offer updates when remote version is strictly newer.
-    public class DowngradableFilter : IAppCastFilter {
+    public partial class DowngradableFilter : IAppCastFilter {
         static int Norm(int part) => part < 0 ? 0 : part;
 
         public static Version NormalizeVersion(Version v) {
@@ -226,7 +236,7 @@ namespace OpenUtau.App.ViewModels {
         }
     }
 
-    public class ZipUpdater : SparkleUpdater {
+    public partial class ZipUpdater : SparkleUpdater {
         public ZipUpdater(string appcastUrl, ISignatureVerifier signatureVerifier) :
             base(appcastUrl, signatureVerifier) { }
         public ZipUpdater(string appcastUrl, ISignatureVerifier signatureVerifier, string referenceAssembly) :

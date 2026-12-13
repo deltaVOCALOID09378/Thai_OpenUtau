@@ -1258,4 +1258,288 @@ Spacebar: สั่งเล่นเพลงหรือหยุดฟัง<
   <system:String x:Key="[DELTA SYNTH] Native Accent Autopitch (Vietnamese 6 Tones)">[DELTA SYNTH] จูนสำเนียงภาษาเวียดนาม 6 วรรณยุกต์ (Vietnamese 6 Tones)</system:String>
   <system:String x:Key="[DELTA SYNTH] Native Accent Autopitch (Japanese Mora &amp; Accent)">[DELTA SYNTH] จูนสำเนียงภาษาญี่ปุ่น (Japanese Mora &amp; Pitch Accent)</system:String>
   <system:String x:Key="pianoroll.menu.part.generateharmonies">สร้างเสียงประสาน (Generate harmonies)...</system:String>
+
+  <!-- Merged additional localization keys -->
+  <system:String x:Key="command.expressiongraph.edit">แก้ไขกราฟพารามิเตอร์ (Expression Graphs)</system:String>
+  <system:String x:Key="command.expressiongraph.import">นำเข้ากราฟพารามิเตอร์</system:String>
+<system:String x:Key="context.note.merge">Merge notes</system:String>
+  <system:String x:Key="dawintegration.autoconnect">เชื่อมต่ออัตโนมัติ</system:String>
+  <system:String x:Key="dawintegration.autoconnect.tooltip">เชื่อมต่อกับ OpenUtau Bridge ทุกอินสแตนซ์ทันทีที่ปรากฏใน DAW โดยไม่ต้องเปิดหน้าต่างนี้ ต้องบันทึกโปรเจกต์ก่อน ปลั๊กอินที่ยกเลิกการเชื่อมต่อจากหน้านี้จะยังไม่ถูกเชื่อมต่อจนกว่าจะถูกโหลดใหม่</system:String>
+  <system:String x:Key="dawintegration.bpmmismatch">จังหวะของโปรเจกต์ DAW ไม่ตรงกับโปรเจกต์นี้ ไทม์ไลน์ทั้งสองจะตรงกันในระดับวินาทีเท่านั้น แต่ไม่ตรงในระดับห้องเพลง (Bars) — โปรดปรับจังหวะ Tempo ให้ตรงกันเพื่อให้ระบบซิงค์กันอย่างสมบูรณ์</system:String>
+  <system:String x:Key="dawintegration.caption">การเชื่อมต่อ DAW (DAW Integration)</system:String>
+<system:String x:Key="dawintegration.col.apiversion">API</system:String>
+  <system:String x:Key="dawintegration.col.compatibility">สถานะ</system:String>
+  <system:String x:Key="dawintegration.col.name">ปลั๊กอิน</system:String>
+  <system:String x:Key="dawintegration.col.port">พอร์ต</system:String>
+  <system:String x:Key="dawintegration.col.state">การเชื่อมต่อ</system:String>
+  <system:String x:Key="dawintegration.compatible">เข้ากันได้</system:String>
+  <system:String x:Key="dawintegration.connect">เชื่อมต่อ</system:String>
+  <system:String x:Key="dawintegration.connectall">เชื่อมต่อทั้งหมด</system:String>
+  <system:String x:Key="dawintegration.connectall.failed">ไม่สามารถเชื่อมต่อกับปลั๊กอินจำนวน {0} ตัว: {1}</system:String>
+  <system:String x:Key="dawintegration.connected">เชื่อมต่อกับ {0} แล้ว</system:String>
+  <system:String x:Key="dawintegration.connected.count">เชื่อมต่อกับปลั๊กอินจำนวน {0} ตัวแล้ว</system:String>
+  <system:String x:Key="dawintegration.connecting">กำลังเชื่อมต่อ...</system:String>
+  <system:String x:Key="dawintegration.disconnect">ยกเลิกการเชื่อมต่อ</system:String>
+  <system:String x:Key="dawintegration.disconnected">ไม่ได้เชื่อมต่อ</system:String>
+  <system:String x:Key="dawintegration.guide.caps.1">ติดตามทุกการแก้ไขอัตโนมัติ — ตัวโปรเจกต์และแต่ละพาร์ทที่เรนเดอร์แล้ว จะถูกส่งไปยังปลั๊กอินแบบเรียลไทม์ขณะที่คุณกำลังทำงาน</system:String>
+  <system:String x:Key="dawintegration.guide.caps.2">หนึ่งปลั๊กอินต่อหนึ่งแทร็ก DAW; เลือกแทร็ก OpenUtau ที่แต่ละอินสแตนซ์จะทำการเล่นเสียงได้โดยตรงจากหน้าต่างปลั๊กอิน หรือแผงควบคุมออโตเมชันของ DAW</system:String>
+  <system:String x:Key="dawintegration.guide.caps.3">ซิงค์จุดเล่น (Playhead sync) — เคอร์เซอร์หัวอ่านของ OpenUtau จะเคลื่อนที่ตาม transport ควบคุมการเล่นของ DAW คุณโดยอัตโนมัติ</system:String>
+  <system:String x:Key="dawintegration.guide.caps.4">เป็นมิตรกับการส่งออก (Export-friendly) — การ bounce ออดิโอเพื่อส่งออกใน DAW จะหยุดรอพาร์ทที่กำลังติดค้างเรนเดอร์อยู่ใน OpenUtau เสมอ ทำให้ได้ไฟล์ผลลัพธ์ที่ตรงกับตอนเล่นฟังสดๆ</system:String>
+  <system:String x:Key="dawintegration.guide.caps.header">สิ่งที่ทำได้</system:String>
+  <system:String x:Key="dawintegration.guide.caption">วิธีใช้งาน (How to use)</system:String>
+  <system:String x:Key="dawintegration.guide.download">ดาวน์โหลดสำหรับ {0}</system:String>
+  <system:String x:Key="dawintegration.guide.install.clap">ติดตั้งปลั๊กอิน CLAP</system:String>
+  <system:String x:Key="dawintegration.guide.install.clap.reinstall">ติดตั้งปลั๊กอิน CLAP ใหม่อีกครั้ง</system:String>
+  <system:String x:Key="dawintegration.guide.install.done">ทำการติดตั้งไปยัง {0} แล้ว กรุณาสแกนรีเฟรชปลั๊กอินใหม่ใน DAW ของคุณ จากนั้นค่อยคลิกรีเฟรชที่หน้าต่างนี้</system:String>
+  <system:String x:Key="dawintegration.guide.install.downloading">กำลังดาวน์โหลด... {0}%</system:String>
+  <system:String x:Key="dawintegration.guide.install.elevfail">การติดตั้งด้วยสิทธิ์ผู้ดูแลระบบล้มเหลว ({0}) ปลั๊กอินจึงถูกนำไปติดตั้งที่โฟลเดอร์ผู้ใช้ {1} แทน กรุณาสแกนปลั๊กอินใหม่ใน DAW ของคุณ จากนั้นค่อยคลิกรีเฟรชที่หน้าต่างนี้</system:String>
+  <system:String x:Key="dawintegration.guide.install.extracting">กำลังแตกไฟล์แพ็กเกจ...</system:String>
+  <system:String x:Key="dawintegration.guide.install.failed">การติดตั้งล้มเหลว: {0}</system:String>
+  <system:String x:Key="dawintegration.guide.install.fallback">เนื่องจากสิทธิ์ผู้ดูแลระบบถูกปฏิเสธ ปลั๊กอินจึงถูกนำไปติดตั้งที่โฟลเดอร์ผู้ใช้ {1} แทน กรุณาสแกนปลั๊กอินใหม่ใน DAW ของคุณ จากนั้นค่อยคลิกรีเฟรชที่หน้าต่างนี้</system:String>
+  <system:String x:Key="dawintegration.guide.install.header">ติดตั้งปลั๊กอิน (ตรวจพบในเครื่องนี้)</system:String>
+  <system:String x:Key="dawintegration.guide.install.preparing">กำลังเตรียมการดาวน์โหลด...</system:String>
+  <system:String x:Key="dawintegration.guide.install.vst3">ติดตั้งปลั๊กอิน VST3</system:String>
+  <system:String x:Key="dawintegration.guide.install.vst3.reinstall">ติดตั้งปลั๊กอิน VST3 ใหม่อีกครั้ง</system:String>
+  <system:String x:Key="dawintegration.guide.installed.no">ยังไม่ได้ติดตั้ง</system:String>
+  <system:String x:Key="dawintegration.guide.installed.ok">ติดตั้งเรียบร้อยแล้ว</system:String>
+  <system:String x:Key="dawintegration.guide.manual">คู่มือฉบับเต็ม</system:String>
+<system:String x:Key="dawintegration.guide.manual.zh">使用手册（中文）</system:String>
+<system:String x:Key="dawintegration.guide.paths.linux">VST3: ~/.vst3
+CLAP: ~/.clap</system:String>
+<system:String x:Key="dawintegration.guide.paths.mac">VST3: ~/Library/Audio/Plug-Ins/VST3
+CLAP: ~/Library/Audio/Plug-Ins/CLAP</system:String>
+  <system:String x:Key="dawintegration.guide.paths.win">VST3: C:\Program Files\Common Files\VST3
+CLAP: C:\Program Files\Common Files\CLAP
+หากไม่มีสิทธิ์ผู้ดูแลระบบ? ระบบจะใช้ทางเลือก %LOCALAPPDATA%\Programs\Common\VST3 (หรือ ...\CLAP) แทนให้</system:String>
+  <system:String x:Key="dawintegration.guide.releases">ดูเวอร์ชันทั้งหมดที่มีจำหน่าย</system:String>
+  <system:String x:Key="dawintegration.guide.scope.1">ตัว Bridge จะทำงานได้บนคอมพิวเตอร์เครื่องเดียวกันเท่านั้น และ DAW ของคุณจะต้องรองรับการเสียบปลั๊กอินประเภทเครื่องดนตรี VST3 หรือ CLAP (เช่น REAPER, Cubase, FL Studio, Studio One, Ableton Live, Bitwig, ...)</system:String>
+  <system:String x:Key="dawintegration.guide.scope.2">ไทม์ไลน์ทั้งสองจะอิงเวลาตามความยาวจริงเป็นหลัก — กรุณาตั้งค่า BPM ของทั้งสองโปรเจกต์ให้มีค่าเท่ากันเสมอ เพื่อให้เส้นบาร์และจังหวะตรงกัน</system:String>
+  <system:String x:Key="dawintegration.guide.scope.3">OpenUtau จะส่งเฉพาะเสียงร้องเปล่าๆ เท่านั้น: ส่วนระดับความดัง, แพน (Pan), ปิดเสียง (Mute) และเอฟเฟกต์ต่างๆ คุณจะต้องไปตั้งค่าจัดการที่มิกเซอร์ของ DAW แทน</system:String>
+  <system:String x:Key="dawintegration.guide.scope.header">ขอบเขตและข้อจำกัด</system:String>
+  <system:String x:Key="dawintegration.guide.step1">1. ติดตั้งปลั๊กอิน: คลิกปุ่มติดตั้งด้านบน (และกดยืนยันหากมีหน้าต่างขอสิทธิ์ผู้ดูแลระบบเด้งขึ้นมา) หรือคุณสามารถดาวน์โหลดแบบ ZIP ด้วยตนเองแล้วคัดลอกทั้งโฟลเดอร์ "OpenUtau Bridge.vst3" นำไปวางใส่ไว้ในโฟลเดอร์ปลั๊กอินของ DAW ก็ได้:</system:String>
+  <system:String x:Key="dawintegration.guide.step2">2. ใน DAW ของคุณ ให้เพิ่มแทร็กเครื่องดนตรีใหม่ขึ้นมา และเลือกใส่ "OpenUtau Bridge" (ผู้ผลิต OpenUTAU) โปรดทำขั้นตอนนี้ขณะที่ OpenUtau ยังปิดอยู่เท่านั้น — DAW ต้องมาก่อนเสมอ</system:String>
+  <system:String x:Key="dawintegration.guide.step3">3. เปิด OpenUtau ขึ้นมา และกดบันทึกโปรเจกต์ของคุณ 1 รอบ จากนั้นกลับมาที่หน้านี้: กดรีเฟรช เลือกปลั๊กอิน แล้วกดปุ่มเชื่อมต่อ</system:String>
+  <system:String x:Key="dawintegration.guide.steps.header">การตั้งค่า (เพียง 3 ขั้นตอน)</system:String>
+  <system:String x:Key="dawintegration.guide.what">OpenUtau Bridge เป็นปลั๊กอินฟรี (VST3/CLAP) สำหรับการมิกซ์ใน DAW ของคุณ มันจะรับหน้าต่างโปรเจกต์และเสียงออดิโอที่เรนเดอร์แล้วจาก OpenUtau ไปวางทาบลงบนไทม์ไลน์ของ DAW ให้ทันที: คุณจึงสามารถเขียนและจูนเสียงใน OpenUtau ต่อไปได้เรื่อยๆ แล้วค่อยทำการมิกซ์ทีเดียวใน DAW ตัวมันเองไม่ได้สร้างเสียงใดๆ เพิ่มเติม และไม่ต้องตั้งค่าอะไรเพิ่มใน OpenUtau เลย</system:String>
+  <system:String x:Key="dawintegration.hint">เชื่อมต่อกับปลั๊กอิน DAW ที่ทำงานอยู่บนเครื่องนี้ การแก้ไขจะยังคงอยู่ใน OpenUtau; ปลั๊กอินจะรับอัปเดตตัวโปรเจกต์และออดิโอที่เรนเดอร์แล้วไปเล่นโดยตรง</system:String>
+  <system:String x:Key="dawintegration.incompatible">ไม่รองรับ API เวอร์ชันนี้</system:String>
+  <system:String x:Key="dawintegration.lost">การเชื่อมต่อหลุด: {0}</system:String>
+  <system:String x:Key="dawintegration.none">ไม่พบปลั๊กอิน DAW โปรดโหลด OpenUtau Bridge ลงในแทร็กเครื่องดนตรีใน DAW ของคุณ แล้วคลิกรีเฟรช หากเพิ่งเคยใช้งาน โปรดขยาย "วิธีใช้งาน" ด้านบน</system:String>
+  <system:String x:Key="dawintegration.none.installed">ติดตั้งปลั๊กอิน Bridge แล้ว แต่ไม่พบอินสแตนซ์ที่กำลังทำงานอยู่ โปรดโหลด OpenUtau Bridge ลงในแทร็กเครื่องดนตรีใน DAW ของคุณ แล้วคลิกรีเฟรช</system:String>
+  <system:String x:Key="dawintegration.reconnecting">กำลังพยายามเชื่อมต่อกับ {0} ใหม่อีกครั้ง...</system:String>
+  <system:String x:Key="dawintegration.refresh">รีเฟรช</system:String>
+  <system:String x:Key="dawintegration.state.connected">เชื่อมต่อแล้ว</system:String>
+  <system:String x:Key="dawintegration.state.connecting">กำลังเชื่อมต่อ</system:String>
+  <system:String x:Key="dawintegration.state.free">ไม่ได้เชื่อมต่อ</system:String>
+  <system:String x:Key="dawintegration.state.reconnecting">กำลังเชื่อมต่อใหม่</system:String>
+  <system:String x:Key="dawintegration.unsavedproject">โปรเจกต์ยังไม่ได้ถูกบันทึก กรุณาบันทึกโปรเจกต์ก่อน แล้วค่อยเชื่อมต่อกับปลั๊กอิน DAW — โปรเจกต์ที่ยังไม่ได้บันทึกจะไม่สามารถส่งข้อมูลไปยัง DAW ได้</system:String>
+<system:String x:Key="debug.filter">Filter</system:String>
+<system:String x:Key="debug.filter.level">Lowest level shown</system:String>
+<system:String x:Key="debug.livereload">Live Reload Packages</system:String>
+<system:String x:Key="debug.livereload.tooltip">While this window is open, reload JavaScript phonemizers and themes when a file in the Dependencies folder changes.</system:String>
+<system:String x:Key="debug.packages">Packages</system:String>
+<system:String x:Key="debug.packages.createphonemizer">Create New Phonemizer...</system:String>
+<system:String x:Key="debug.packages.createphonemizer.prompt">Package id, also its folder name in Dependencies.</system:String>
+<system:String x:Key="debug.packages.openlocation">Open Packages Location</system:String>
+  <system:String x:Key="errors.failed.prerender">การเรนเดอร์ในพื้นหลังล้มเหลว</system:String>
+  <system:String x:Key="errors.failed.synth.consonantexceedscutoff">Oto error: ความยาวพยัญชนะ (consonant) เกินจุดตัด (cutoff)</system:String>
+  <system:String x:Key="errors.resampler.failed.message">Resampler ไม่สามารถสร้างไฟล์เสียงผลลัพธ์ได้ ข้อผิดพลาดในลักษณะนี้มักเกิดจากการตั้งค่า oto.ini ที่มีปัญหา โปรดพิจารณาสร้างรายงานข้อผิดพลาดนักร้องเพื่อตรวจสอบปัญหาดังกล่าว</system:String>
+  <system:String x:Key="errors.toast.details">(คลิกที่นี่เพื่อดูรายละเอียด)</system:String>
+  <system:String x:Key="expressiongraph.category.input">ขาเข้า (Inputs)</system:String>
+  <system:String x:Key="expressiongraph.category.logic">ตรรกะ (Logic)</system:String>
+  <system:String x:Key="expressiongraph.category.math">คณิตศาสตร์ (Math)</system:String>
+  <system:String x:Key="expressiongraph.category.output">ขาออก (Outputs)</system:String>
+  <system:String x:Key="expressiongraph.category.time">เวลา (Time)</system:String>
+  <system:String x:Key="expressiongraph.copy">คัดลอก (copy)</system:String>
+<system:String x:Key="expressiongraph.copynodes">Copy</system:String>
+  <system:String x:Key="expressiongraph.cycle">การเชื่อมโยงนั้นจะทำให้เกิดการวนลูป</system:String>
+  <system:String x:Key="expressiongraph.default">ค่าเริ่มต้นของตัวเรนเดอร์นี้</system:String>
+  <system:String x:Key="expressiongraph.delete">ลบ (Delete)</system:String>
+  <system:String x:Key="expressiongraph.deletenode">ลบโหนด (Delete Node)</system:String>
+  <system:String x:Key="expressiongraph.duplicate">ทำซ้ำ (Duplicate)</system:String>
+<system:String x:Key="expressiongraph.duplicatenodes">Duplicate</system:String>
+  <system:String x:Key="expressiongraph.error">ไม่ถูกนำมาใช้ เนื่องจาก</system:String>
+  <system:String x:Key="expressiongraph.export">ส่งออก...</system:String>
+  <system:String x:Key="expressiongraph.graph">กราฟ</system:String>
+<system:String x:Key="expressiongraph.help">How to use</system:String>
+<system:String x:Key="expressiongraph.help.add">Add a node</system:String>
+<system:String x:Key="expressiongraph.help.add.gesture">Right-click empty space</system:String>
+<system:String x:Key="expressiongraph.help.copy">Copy / Cut / Paste</system:String>
+<system:String x:Key="expressiongraph.help.fit">Fit all nodes</system:String>
+<system:String x:Key="expressiongraph.help.link">Link</system:String>
+<system:String x:Key="expressiongraph.help.link.gesture">Drag from an output to an input</system:String>
+<system:String x:Key="expressiongraph.help.move">Move</system:String>
+<system:String x:Key="expressiongraph.help.move.gesture">Drag a node's title; selected nodes move together</system:String>
+<system:String x:Key="expressiongraph.help.pan">Pan</system:String>
+<system:String x:Key="expressiongraph.help.pan.gesture">Drag empty space, or middle-drag anywhere</system:String>
+<system:String x:Key="expressiongraph.help.select">Select several</system:String>
+<system:String x:Key="expressiongraph.help.select.gesture">Shift-drag empty space, or Shift-click a node's title</system:String>
+<system:String x:Key="expressiongraph.help.selectall">Select all / none</system:String>
+<system:String x:Key="expressiongraph.help.unlink">Unlink</system:String>
+<system:String x:Key="expressiongraph.help.unlink.gesture">Drag a linked input away and drop it</system:String>
+<system:String x:Key="expressiongraph.help.zoom">Zoom</system:String>
+<system:String x:Key="expressiongraph.help.zoom.gesture">Mouse wheel</system:String>
+  <system:String x:Key="expressiongraph.hint">คลิกขวาเพื่อเพิ่มโหนด ลากจากขาออกของโหนดหนึ่งไปยังขาเข้าของอีกโหนดเพื่อเชื่อมต่อ</system:String>
+  <system:String x:Key="expressiongraph.hint.nograph">คลิกสร้างใหม่ (New) เพื่อสร้างกราฟพารามิเตอร์สำหรับตัวเรนเดอร์</system:String>
+  <system:String x:Key="expressiongraph.import">นำเข้า...</system:String>
+  <system:String x:Key="expressiongraph.import.added">เพิ่มพารามิเตอร์แล้ว</system:String>
+  <system:String x:Key="expressiongraph.import.conflicts">มีการกำหนดค่าในโปรเจกต์นี้ไว้ต่างหากแล้ว จึงคงการกำหนดค่าของโปรเจกต์เอาไว้</system:String>
+  <system:String x:Key="expressiongraph.import.invalid">ไม่ใช่ไฟล์กราฟพารามิเตอร์</system:String>
+  <system:String x:Key="expressiongraph.import.newer">ไฟล์กราฟพารามิเตอร์นี้ถูกบันทึกด้วย OpenUtau เวอร์ชันที่ใหม่กว่า</system:String>
+  <system:String x:Key="expressiongraph.input">เข้า (In)</system:String>
+  <system:String x:Key="expressiongraph.missing">ไม่พร้อมใช้งาน</system:String>
+  <system:String x:Key="expressiongraph.name">ชื่อ</system:String>
+  <system:String x:Key="expressiongraph.new">สร้างใหม่ (New)</system:String>
+  <system:String x:Key="expressiongraph.node.abs">ค่าสัมบูรณ์ (Abs)</system:String>
+  <system:String x:Key="expressiongraph.node.add">บวก (Add)</system:String>
+  <system:String x:Key="expressiongraph.node.and">และ (AND)</system:String>
+  <system:String x:Key="expressiongraph.node.clamp">จำกัดช่วง (Clamp)</system:String>
+  <system:String x:Key="expressiongraph.node.compare">เปรียบเทียบ (Compare)</system:String>
+  <system:String x:Key="expressiongraph.node.constant">ค่าคงที่ (Constant)</system:String>
+  <system:String x:Key="expressiongraph.node.curve_input">เส้นโค้งพารามิเตอร์ (Curve)</system:String>
+  <system:String x:Key="expressiongraph.node.curve_output">ผลลัพธ์เส้นโค้ง (Curve Output)</system:String>
+  <system:String x:Key="expressiongraph.node.divide">หาร (Divide)</system:String>
+  <system:String x:Key="expressiongraph.node.if_else">ถ้า / มิฉะนั้น (If / Else)</system:String>
+  <system:String x:Key="expressiongraph.node.lfo">คลื่นความถี่ต่ำ (LFO)</system:String>
+  <system:String x:Key="expressiongraph.node.map_range">แปลงช่วงค่า (Map Range)</system:String>
+<system:String x:Key="expressiongraph.node.masked_curve_input">Masked Curve</system:String>
+  <system:String x:Key="expressiongraph.node.max">ค่าสูงสุด (Max)</system:String>
+  <system:String x:Key="expressiongraph.node.min">ค่าต่ำสุด (Min)</system:String>
+  <system:String x:Key="expressiongraph.node.mix">ผสม (Mix)</system:String>
+  <system:String x:Key="expressiongraph.node.multiply">คูณ (Multiply)</system:String>
+  <system:String x:Key="expressiongraph.node.not">ไม่ (NOT)</system:String>
+<system:String x:Key="expressiongraph.node.note_envelope">Note Envelope</system:String>
+  <system:String x:Key="expressiongraph.node.note_position">ตำแหน่งในโน้ต (Position in Note)</system:String>
+  <system:String x:Key="expressiongraph.node.or">หรือ (OR)</system:String>
+<system:String x:Key="expressiongraph.node.phoneme_input">Phoneme Expression</system:String>
+<system:String x:Key="expressiongraph.node.phoneme_output">Phoneme Expression Output</system:String>
+  <system:String x:Key="expressiongraph.node.phrase_notes">ตัวนับโน้ตในวลี (Phrase Note Counter)</system:String>
+  <system:String x:Key="expressiongraph.node.pitch_input">ระดับเสียง (Pitch)</system:String>
+  <system:String x:Key="expressiongraph.node.pitch_output">ผลลัพธ์ระดับเสียง (Pitch Output)</system:String>
+  <system:String x:Key="expressiongraph.node.random_range">ช่วงสุ่ม (Random Range)</system:String>
+  <system:String x:Key="expressiongraph.node.slew">จำกัดอัตรา (Rate Limiter)</system:String>
+  <system:String x:Key="expressiongraph.node.smooth">ราบรื่น (Smooth: Attack / Release)</system:String>
+  <system:String x:Key="expressiongraph.node.subtract">ลบ (Subtract)</system:String>
+  <system:String x:Key="expressiongraph.node.time">เวลาของโปรเจกต์ (Project Time)</system:String>
+  <system:String x:Key="expressiongraph.noexpression">เลือกพารามิเตอร์</system:String>
+  <system:String x:Key="expressiongraph.output">ออก (Out)</system:String>
+  <system:String x:Key="expressiongraph.param.easing">ความราบรื่น (Easing)</system:String>
+  <system:String x:Key="expressiongraph.param.speed">ความเร็ว (Speed: units/s)</system:String>
+<system:String x:Key="expressiongraph.pastenodes">Paste</system:String>
+  <system:String x:Key="expressiongraph.pitchcurve">วาดและโหลดระดับเสียงลงใน</system:String>
+  <system:String x:Key="expressiongraph.pitchcurve.pitd">ความเบี่ยงเบนระดับเสียง (PITD)</system:String>
+  <system:String x:Key="expressiongraph.pitchcurve.pito">การแทนที่ระดับเสียง (PITO)</system:String>
+  <system:String x:Key="expressiongraph.renderer">ตัวเรนเดอร์ (Renderer)</system:String>
+  <system:String x:Key="expressiongraph.tab">กราฟ (Graphs)</system:String>
+  <system:String x:Key="expressiongraph.unavailable">ไม่สามารถใช้งานได้กับตัวเรนเดอร์ของกราฟนี้</system:String>
+  <system:String x:Key="expressiongraph.unknownnode">โหนดที่ไม่รู้จัก: เวอร์ชันนี้ไม่สามารถทำงานได้</system:String>
+  <system:String x:Key="expressiongraph.unused">ไม่มีแทร็กใดใช้กราฟพารามิเตอร์นี้</system:String>
+  <system:String x:Key="expressiongraph.usedby">ใช้โดย (Used by)</system:String>
+<system:String x:Key="exps.tab">Expressions</system:String>
+<system:String x:Key="exps.type.maskedcurve">Masked Curve</system:String>
+<system:String x:Key="languages.fi">Finnish</system:String>
+<system:String x:Key="languages.uk">Ukrainian</system:String>
+  <system:String x:Key="menu.tools.dawintegration">การเชื่อมต่อ DAW (DAW Integration)...</system:String>
+  <system:String x:Key="pianoroll.menu.lyrics.addphonetichints">เพิ่มข้อความไกด์นำเสียง (Add Phonetic Hint)</system:String>
+  <system:String x:Key="pianoroll.toggle.hidepianoroll">ซ่อนเปียโนโรล (Hide Piano Roll)</system:String>
+  <system:String x:Key="pianoroll.toggle.livepitch.normal">Live Pitch (Normal): สร้างระดับเสียง DiffSinger อัตโนมัติหลังแก้ไข</system:String>
+  <system:String x:Key="pianoroll.toggle.mergephrases">รวมวลีที่อยู่ใกล้เคียงกันอัตโนมัติ (DiffSinger)</system:String>
+  <system:String x:Key="pianoroll.tool.curve.cursor">เครื่องมือเคอร์เซอร์ (Cursor Tool)
+    คลิกซ้ายเพื่อเลือก</system:String>
+  <system:String x:Key="pianoroll.tool.curve.eraser">เครื่องมือยางลบ (Eraser Tool)
+    คลิกเพื่อรีเซ็ต</system:String>
+  <system:String x:Key="pianoroll.tool.curve.horizontalshift">เครื่องมือเลื่อนแนวนอน (Horizontal Shift Tool)
+    คลิกซ้ายเพื่อเลื่อนเส้นโค้งในแนวนอน
+    คลิกขวาเพื่อรีเซ็ต</system:String>
+  <system:String x:Key="pianoroll.tool.curve.horizontalstretch">เครื่องมือยืดแนวนอน (Horizontal Stretch Tool)
+    คลิกซ้ายเพื่อยืดเส้นโค้งในแนวนอน
+    คลิกขวาเพื่อรีเซ็ต</system:String>
+<system:String x:Key="pianoroll.tool.curve.line">Line Tool
+    Left click to draw (draw straight line)
+    Hold Shift + Left click to draw (draw horizontal line)
+    Right click to reset</system:String>
+<system:String x:Key="pianoroll.tool.curve.pen">Pen Tool
+    Left click to draw
+    Hold Shift + Left click to draw (draw horizontal line)
+    Right click to reset</system:String>
+  <system:String x:Key="pianoroll.tool.curve.verticalshift">เครื่องมือเลื่อนแนวตั้ง (Vertical Shift Tool)
+    คลิกซ้ายเพื่อเลื่อนเส้นโค้งในแนวตั้ง
+    คลิกขวาเพื่อรีเซ็ต</system:String>
+  <system:String x:Key="pianoroll.tool.curve.verticalstretch">เครื่องมือยืดแนวตั้ง (Vertical Stretch Tool)
+    คลิกซ้ายเพื่อยืดเส้นโค้งในแนวตั้ง
+    คลิกขวาเพื่อรีเซ็ต</system:String>
+  <system:String x:Key="pianoroll.tool.pitchpoint">เครื่องมือจุดระดับเสียง (Pitch Point Tool) (5)
+    คลิกซ้ายเพื่อเพิ่มจุด
+    ลากเพื่อขยับเฉพาะจุด
+    กด Ctrl ค้างไว้เพื่อเลือก</system:String>
+  <system:String x:Key="prefs.advanced.defaultsnapcurve">Snap เส้นโค้งเป็นค่าเริ่มต้น</system:String>
+  <system:String x:Key="prefs.advanced.wayland">ใช้ Wayland (สำหรับ Linux)</system:String>
+<system:String x:Key="prefs.appearance.customfont">UI font</system:String>
+<system:String x:Key="prefs.appearance.customfont.family">Font family</system:String>
+<system:String x:Key="prefs.appearance.customfont.none">System default</system:String>
+<system:String x:Key="prefs.appearance.customfont.notes">Use UI font for note text</system:String>
+<system:String x:Key="prefs.appearance.customfont.select">Select a TrueType or OpenType font</system:String>
+  <system:String x:Key="prefs.appearance.detachpianoroll">แสดงหน้าเปียโนโรลแบบแยกหน้าต่าง (Separate window)</system:String>
+  <system:String x:Key="prefs.appearance.notehoverglow">เอฟเฟกต์เรืองแสงเมื่อวางเมาส์บนโน้ต</system:String>
+  <system:String x:Key="prefs.appearance.playbacknotebounce">เอฟเฟกต์โน้ตเด้งขณะเล่น</system:String>
+  <system:String x:Key="prefs.appearance.playbacknotehighlight">เน้นสีโน้ตขณะเล่น</system:String>
+  <system:String x:Key="prefs.appearance.reduceanimations">ลดแอนิเมชันเคลื่อนไหว</system:String>
+<system:String x:Key="prefs.appearance.renderbackground">Show render status in track background</system:String>
+<system:String x:Key="prefs.channel">Release Channel</system:String>
+<system:String x:Key="prefs.channel.alpha">Alpha</system:String>
+<system:String x:Key="prefs.channel.beta">Beta</system:String>
+<system:String x:Key="prefs.channel.stable">Stable</system:String>
+<system:String x:Key="prefs.general.sinewhennosinger">Play sine tone when no singer is selected</system:String>
+  <system:String x:Key="prefs.placeholdertext.none">(ไม่มี)</system:String>
+<system:String x:Key="prefs.playback.backend.sdl3">SDL 3</system:String>
+  <system:String x:Key="prefs.playback.metronome.highfrequency">ความถี่สูงเสียงเคาะจังหวะ (Metronome High Frequency)</system:String>
+  <system:String x:Key="prefs.playback.metronome.lowfrequency">ความถี่ต่ำเสียงเคาะจังหวะ (Metronome Low Frequency)</system:String>
+  <system:String x:Key="prefs.playback.metronome.volume">ระดับเสียงเคาะจังหวะ (Metronome Volume)</system:String>
+<system:String x:Key="prefs.rendering.gamebackend">GAME Inference Backend</system:String>
+  <system:String x:Key="prefs.rendering.mergephrases">เวลาในการรวมวลี (วินาที)</system:String>
+<system:String x:Key="singers.oto">Oto</system:String>
+  <system:String x:Key="tip.playback.loop">เล่นวนซ้ำ (Loop playback)</system:String>
+<system:String x:Key="tracks.clearsinger">Remove singer from this track</system:String>
+  <system:String x:Key="tracks.expressiongraph">กราฟพารามิเตอร์ (Expression Graph)</system:String>
+  <system:String x:Key="tracks.expressiongraph.default">ค่าเริ่มต้นของเรนเดอร์ (Renderer default)</system:String>
+  <system:String x:Key="tracks.expressiongraph.none">ไม่มี (none)</system:String>
+<system:String x:Key="tracks.filtertype.all">All</system:String>
+<system:String x:Key="tracks.filtertype.all.tip">Show all singer types</system:String>
+<system:String x:Key="tracks.filtertype.only">Show only {0} singers</system:String>
+  <system:String x:Key="tracks.nosingermatch">ไม่มีนักร้องที่ตรงกัน</system:String>
+  <system:String x:Key="tracks.openlocation">เปิดตำแหน่งที่ตั้งไฟล์</system:String>
+  <system:String x:Key="tracks.removefromrecent">ลบออกจากรายการล่าสุด</system:String>
+  <system:String x:Key="tracks.searchsinger">ค้นหานักร้อง</system:String>
+  <system:String x:Key="tracks.searchterms">คำค้นหา (Search terms)</system:String>
+  <system:String x:Key="tracks.searchterms.edit">แก้ไขคำค้นหา...</system:String>
+  <system:String x:Key="tracks.searchterms.prompt">คำอื่นๆ ที่ใช้สำหรับค้นหานักร้องคนนี้ โดยคั่นด้วยเครื่องหมายจุลภาค (,)</system:String>
+<system:String x:Key="warnings">Warnings</system:String>
+<system:String x:Key="warnings.clear">Clear all</system:String>
+<system:String x:Key="warnings.dismiss">Dismiss</system:String>
+<system:String x:Key="warnings.singers.duplicate">Duplicate voicebank folder "{0}"</system:String>
+<system:String x:Key="warnings.singers.duplicate.detail">Using: {1}
+Ignored: {2}
+Rename the ignored folder to load it.</system:String>
+  <system:String x:Key="yamleditor.default">ค่าเริ่มต้น: {0}</system:String>
+  <system:String x:Key="yamleditor.discarded">{0} มีข้อผิดพลาด จึงไม่สามารถบันทึกได้ การเปลี่ยนแปลงของคุณจึงถูกยกเลิกทิ้ง</system:String>
+  <system:String x:Key="yamleditor.errors">ข้อผิดพลาด: {0}, คำเตือน: {1}. OpenUtau ไม่สามารถโหลดไฟล์นี้ได้; กรุณาแก้ไขข้อผิดพลาดเพื่อบันทึก</system:String>
+  <system:String x:Key="yamleditor.noproblems">ไม่พบปัญหา</system:String>
+  <system:String x:Key="yamleditor.revert">ย้อนกลับ (Revert)</system:String>
+  <system:String x:Key="yamleditor.save">บันทึก</system:String>
+  <system:String x:Key="yamleditor.syntax">รูปแบบ YAML ไม่ถูกต้อง: {0}</system:String>
+  <system:String x:Key="yamleditor.type.bool">true หรือ false</system:String>
+  <system:String x:Key="yamleditor.type.choice">หนึ่งในตัวเลือก {0}</system:String>
+  <system:String x:Key="yamleditor.type.integer">จำนวนเต็ม (whole number)</system:String>
+  <system:String x:Key="yamleditor.type.list">รายการของ {0}</system:String>
+  <system:String x:Key="yamleditor.type.map">โครงสร้างแมป (map) ของ {0}</system:String>
+  <system:String x:Key="yamleditor.type.number">ตัวเลข</system:String>
+  <system:String x:Key="yamleditor.type.section">ส่วนของคีย์ (section of keys)</system:String>
+  <system:String x:Key="yamleditor.type.text">ข้อความ</system:String>
+  <system:String x:Key="yamleditor.unknownkey">คีย์ที่ไม่รู้จัก "{0}", OpenUtau จะเพิกเฉยต่อคีย์นี้ กรุณาตรวจสอบการสะกด</system:String>
+  <system:String x:Key="yamleditor.unsaved">ต้องการบันทึกการเปลี่ยนแปลงใน {0} หรือไม่?</system:String>
+  <system:String x:Key="yamleditor.unsaved.caption">การเปลี่ยนแปลงที่ยังไม่ได้บันทึก</system:String>
+  <system:String x:Key="yamleditor.unsaved.errors">{0} มีข้อผิดพลาด จึงไม่สามารถบันทึกได้ ต้องการทิ้งการเปลี่ยนแปลงของคุณหรือไม่?</system:String>
+  <system:String x:Key="yamleditor.value">ค่า: {0}</system:String>
+  <system:String x:Key="yamleditor.warnings">คำเตือน: {0}. OpenUtau จะเพิกเฉยต่อส่วนนี้; คุณยังคงสามารถบันทึกได้</system:String>
+  <system:String x:Key="yamleditor.wrongtype">ต้องการรูปแบบ {0}</system:String>
 </ResourceDictionary>

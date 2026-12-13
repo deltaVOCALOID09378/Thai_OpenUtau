@@ -1,71 +1,80 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
 using Serilog;
-
-// ============================================================================
-// Made And Checked By DELTA SYNTH & Gemini AI
-// Original by Patiphat Wongyai (Delta)
-// Version: 1.2 | Date: 2026-07-28
-// Description: ใช้ HTTP client ร่วม ลดการเปิดซ็อกเก็ตซ้ำ และเข้ารหัสพารามิเตอร์ URL
-// ============================================================================
 
 namespace OpenUtau.Core.Voicevox {
     class VoicevoxClient : Util.SingletonBase<VoicevoxClient> {
-        private static readonly HttpClient client = new HttpClient {
-            Timeout = TimeSpan.FromSeconds(30),
+        // Give up quickly when the engine is not running.
+        static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(2);
+        // Synthesis of a long phrase can take a while, so the whole request gets more time.
+        static readonly TimeSpan RequestTimeout = TimeSpan.FromMinutes(5);
+        // After a connection failure, fail immediately for this long instead of connecting again.
+        static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(10);
+
+        static readonly HttpClient client = new HttpClient(new SocketsHttpHandler() {
+            ConnectTimeout = ConnectTimeout,
+        }) {
+            Timeout = RequestTimeout,
         };
 
-        internal Tuple<string, byte[]> SendRequest(VoicevoxURL voicevoxURL) {
-            try {
-                using var request = new HttpRequestMessage(
-                    new HttpMethod(voicevoxURL.method.ToUpperInvariant()),
-                    RequestURL(voicevoxURL));
-                request.Headers.TryAddWithoutValidation("accept", voicevoxURL.accept);
-                request.Content = new StringContent(
-                    voicevoxURL.body,
-                    Encoding.UTF8,
-                    "application/json");
+        long lastConnectFailureTicks = DateTime.MinValue.Ticks;
 
-                Log.Information("Voicevox request: {Method} {Url}", request.Method, request.RequestUri);
-                using var response = client.SendAsync(request)
-                    .ConfigureAwait(false)
-                    .GetAwaiter()
-                    .GetResult();
-                byte[] responseBytes = response.Content.ReadAsByteArrayAsync()
-                    .ConfigureAwait(false)
-                    .GetAwaiter()
-                    .GetResult();
-                string responseText = Encoding.UTF8.GetString(responseBytes);
-                // May not fit JSON format.
-                if (!responseText.StartsWith("{") || !responseText.EndsWith("}")) {
-                    responseText = "{ \"json\":" + responseText + "}";
-                }
-                Log.Information("Voicevox response status: {StatusCode}", response.StatusCode);
-                return Tuple.Create(responseText, responseBytes);
-            } catch (Exception ex) {
-                Log.Error(ex, "Voicevox request failed.");
+        public bool IsInCooldown =>
+            DateTime.UtcNow.Ticks - Interlocked.Read(ref lastConnectFailureTicks) < Cooldown.Ticks;
+
+        internal Tuple<string, byte[]> SendRequest(VoicevoxURL voicevoxURL) {
+            if (IsInCooldown) {
+                throw new VoicevoxException("VOICEVOX engine is not reachable.");
             }
-            return Tuple.Create(string.Empty, Array.Empty<byte>());
+            try {
+                using (var request = new HttpRequestMessage(new HttpMethod(voicevoxURL.method.ToUpper()), this.RequestURL(voicevoxURL))) {
+                    request.Headers.TryAddWithoutValidation("accept", voicevoxURL.accept);
+
+                    request.Content = new StringContent(voicevoxURL.body);
+                    request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/json");
+
+                    Log.Information($"VoicevoxProcess sending {request}");
+                    using (var response = client.SendAsync(request).GetAwaiter().GetResult()) {
+                        Log.Information($"VoicevoxProcess received");
+                        string str = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                        //May not fit json format
+                        if (!str.StartsWith("{") || !str.EndsWith("}")) {
+                            str = "{ \"json\":" + str + "}";
+                        }
+                        Log.Information($"VoicevoxResponse StatusCode :{response.StatusCode}");
+                        return new Tuple<string, byte[]>(str, response.Content.ReadAsByteArrayAsync().GetAwaiter().GetResult());
+                    }
+                }
+            } catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException) {
+                // Connection refused or timed out: the engine is probably not running.
+                Interlocked.Exchange(ref lastConnectFailureTicks, DateTime.UtcNow.Ticks);
+                Log.Error($"Could not connect to the VOICEVOX engine: {ex.Message}");
+                throw new VoicevoxException("Could not connect to the VOICEVOX engine.", ex);
+            } catch (Exception ex) {
+                Log.Error($"{ex}");
+                throw new VoicevoxException("VOICEVOX request failed.", ex);
+            }
         }
 
         public string RequestURL(VoicevoxURL voicevoxURL) {
+            if (voicevoxURL.query == null || voicevoxURL.query.Count == 0) {
+                return $"{voicevoxURL.protocol}{voicevoxURL.host}{voicevoxURL.path}";
+            }
             StringBuilder queryStringBuilder = new StringBuilder();
             foreach (var parameter in voicevoxURL.query) {
-                queryStringBuilder.Append(Uri.EscapeDataString(parameter.Key));
-                queryStringBuilder.Append('=');
-                queryStringBuilder.Append(Uri.EscapeDataString(parameter.Value));
-                queryStringBuilder.Append('&');
+                queryStringBuilder.Append($"{Uri.EscapeDataString(parameter.Key)}={Uri.EscapeDataString(parameter.Value ?? string.Empty)}&");
             }
 
-            string baseUrl = $"{voicevoxURL.protocol}{voicevoxURL.host}{voicevoxURL.path}";
-            if (queryStringBuilder.Length == 0) {
-                return baseUrl;
-            }
+            // Remove extra "&" at the end
+            string queryString = "?" + queryStringBuilder.ToString().TrimEnd('&');
 
-            // Remove the extra "&" at the end.
-            return $"{baseUrl}?{queryStringBuilder.ToString().TrimEnd('&')}";
+            string str = $"{voicevoxURL.protocol}{voicevoxURL.host}{voicevoxURL.path}{queryString}";
+            return str;
         }
     }
     public class VoicevoxURL {

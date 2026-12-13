@@ -4,14 +4,15 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:OpenUtau.App.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="OpenUtau.App.Views.PreferencesRecordPane">
+             x:DataType="vm:PreferencesViewModel"
+        x:Class="OpenUtau.App.Views.PreferencesRecordPane">
   <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
     <StackPanel Margin="20,10,20,10" Spacing="10">
       <TextBlock Text="The Video And Picture Record file" FontSize="16" FontWeight="Bold" Margin="0,0,0,10"/>
       
       <StackPanel Spacing="5">
         <TextBlock Text="Filename Format (applies to both picture and video)"/>
-        <TextBox Text="{Binding CaptureFilenameFormat}" Watermark="e.g. name-dd-mm-yy-hh:mm"/>
+        <TextBox Text="{Binding CaptureFilenameFormat}" PlaceholderText="e.g. name-dd-mm-yy-hh:mm"/>
       </StackPanel>
 
       <StackPanel Spacing="5">
@@ -32,7 +33,7 @@
       <StackPanel Spacing="5">
         <TextBlock Text="Export Location"/>
         <Grid ColumnDefinitions="*, Auto">
-          <TextBox Grid.Column="0" Text="{Binding CaptureExportLocation}" Watermark="Directory path" IsReadOnly="True" />
+          <TextBox Grid.Column="0" Text="{Binding CaptureExportLocation}" PlaceholderText="Directory path" IsReadOnly="True" />
           <Button Grid.Column="1" Content="..." Margin="5,0,0,0" Click="OnSelectCaptureExportLocation"/>
         </Grid>
       </StackPanel>

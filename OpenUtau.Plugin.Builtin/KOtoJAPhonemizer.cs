@@ -1,6 +1,4 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
-#pragma warning disable CS8632
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -317,6 +315,7 @@ namespace OpenUtau.Plugin.Builtin {
         /// Apply Korean sandhi rules to Hangeul lyrics.
         /// </summary>
         public override void SetUp(Note[][] groups, UProject project, UTrack track) {
+            base.SetUp(groups, project, track);
             // variate lyrics 
             RomanizeNotes(groups, false);
         }
@@ -377,13 +376,11 @@ namespace OpenUtau.Plugin.Builtin {
             return lastSound;
         }
 
-        private USinger singer;
-
-        // Store singer
-        public override void SetSinger(USinger singer) => this.singer = singer;
-
         public override Result Process(Note[] notes, Note? prev, Note? next, Note? prevNeighbour, Note? nextNeighbour, Note[] prevNeighbours) {
             Note note = notes[0];
+            if (singer == null) {
+                return MakeSimpleResult(note.lyric);
+            }
             string color = string.Empty;
             int shift = 0;
             int? alt;
@@ -396,20 +393,20 @@ namespace OpenUtau.Plugin.Builtin {
             int shift2 = 0;
             int? alt2;
 
-            PhonemeAttributes attr = note.phonemeAttributes.FirstOrDefault(a => a.index == 0);
-            color = attr.voiceColor;
-            shift = attr.toneShift;
-            alt = attr.alternate;
+            PhonemeAttributes attr = note.phonemeAttributes?.FirstOrDefault(a => a.index == 0) ?? default;
+            color = attr.voiceColor ?? GetParentVoiceColor();
+            shift = attr.toneShift ?? GetParentToneShift();
+            alt = attr.alternate ?? GetParentAlternate();
 
-            PhonemeAttributes attr1 = note.phonemeAttributes.FirstOrDefault(a => a.index == 1);
-            color1 = attr1.voiceColor;
-            shift1 = attr1.toneShift;
-            alt1 = attr1.alternate;
+            PhonemeAttributes attr1 = note.phonemeAttributes?.FirstOrDefault(a => a.index == 1) ?? default;
+            color1 = attr1.voiceColor ?? GetParentVoiceColor();
+            shift1 = attr1.toneShift ?? GetParentToneShift();
+            alt1 = attr1.alternate ?? GetParentAlternate();
 
-            PhonemeAttributes attr2 = note.phonemeAttributes.FirstOrDefault(a => a.index == 2);
-            color2 = attr2.voiceColor;
-            shift2 = attr2.toneShift;
-            alt2 = attr2.alternate;
+            PhonemeAttributes attr2 = note.phonemeAttributes?.FirstOrDefault(a => a.index == 2) ?? default;
+            color2 = attr2.voiceColor ?? GetParentVoiceColor();
+            shift2 = attr2.toneShift ?? GetParentToneShift();
+            alt2 = attr2.alternate ?? GetParentAlternate();
 
             string[] currIMF;
             string currPhoneme;
@@ -424,11 +421,11 @@ namespace OpenUtau.Plugin.Builtin {
 
             // Check if notes are romaji
             var currRomaji = IsKoreanRomaji(note.lyric);
-            var prevRomaji = IsKoreanRomaji(prevNeighbour?.lyric);
+            var prevRomaji = prevNeighbour is Note prevNoteRomaji && IsKoreanRomaji(prevNoteRomaji.lyric);
 
             // Improve romaji lyric parsing, to mix with hangeul, vowel endings, and phonetic hint
             var currRomLyric = TryParseKoreanRomaji(note.lyric);
-            var prevRomLyric = TryParseKoreanRomaji(prevNeighbour?.lyric);
+            var prevRomLyric = prevNeighbour is Note prevNoteParsed ? TryParseKoreanRomaji(prevNoteParsed.lyric) : null;
 
             // Check if lyric is R, - or an end breath and return appropriate Result; otherwise, move to next steps
             if (note.lyric == "R" || note.lyric == "-" || note.lyric == "H" || note.lyric == "B" || note.lyric == "bre" || note.lyric == "息" || note.lyric == "吸") {
@@ -509,10 +506,10 @@ namespace OpenUtau.Plugin.Builtin {
             // Convert current note to phoneme
             currPhoneme = $"{currIMF[0]}{currIMF[1]}";
             // Adjust current phoneme based on previous neighbor
-            if (prevNeighbour != null && prevNeighbour?.lyric != "bre" && singer.TryGetMappedOto(prevNeighbour.Value.lyric, note.tone + shift, color, out _)) {
+            if (prevNeighbour is Note pnPrev && pnPrev.lyric != "bre" && singer.TryGetMappedOto(pnPrev.lyric, note.tone + shift, color, out _)) {
                 // Apply alt CV
-                if (singer.TryGetMappedOto($"{GetLastSoundOfAlias(prevNeighbour.Value.lyric)} {ToHiragana(AltCv.ContainsKey(currPhoneme) ? AltCv[currPhoneme] : currPhoneme)}", note.tone + shift, color, out _)) {
-                    currPhoneme = $"{GetLastSoundOfAlias(prevNeighbour.Value.lyric)} {ToHiragana(AltCv.ContainsKey(currPhoneme) ? AltCv[currPhoneme] : currPhoneme)}";
+                if (singer.TryGetMappedOto($"{GetLastSoundOfAlias(pnPrev.lyric)} {ToHiragana(AltCv.ContainsKey(currPhoneme) ? AltCv[currPhoneme] : currPhoneme)}", note.tone + shift, color, out _)) {
+                    currPhoneme = $"{GetLastSoundOfAlias(pnPrev.lyric)} {ToHiragana(AltCv.ContainsKey(currPhoneme) ? AltCv[currPhoneme] : currPhoneme)}";
                 } else if (singer.TryGetMappedOto($"* {ToHiragana(AltCv.ContainsKey(currPhoneme) ? AltCv[currPhoneme] : currPhoneme)}", note.tone + shift, color, out _)) {
                     currPhoneme = $"* {ToHiragana(AltCv.ContainsKey(currPhoneme) ? AltCv[currPhoneme] : currPhoneme)}";
                 } else if (singer.TryGetMappedOto($"- {ToHiragana(AltCv.ContainsKey(currPhoneme) ? AltCv[currPhoneme] : currPhoneme)}", note.tone + shift, color, out _)) {
@@ -520,8 +517,8 @@ namespace OpenUtau.Plugin.Builtin {
                 } else if (singer.TryGetMappedOto($"{ToHiragana(AltCv.ContainsKey(currPhoneme) ? AltCv[currPhoneme] : currPhoneme)}", note.tone + shift, color, out _)) {
                     currPhoneme = $"{ToHiragana(AltCv.ContainsKey(currPhoneme) ? AltCv[currPhoneme] : currPhoneme)}";
                     // Apply conditional alt CV
-                } else if (singer.TryGetMappedOto($"{GetLastSoundOfAlias(prevNeighbour.Value.lyric)} {ToHiragana(ConditionalAlt.ContainsKey(currPhoneme) ? ConditionalAlt[currPhoneme] : currPhoneme)}", note.tone + shift, color, out _)) {
-                    currPhoneme = $"{GetLastSoundOfAlias(prevNeighbour.Value.lyric)} {ToHiragana(ConditionalAlt.ContainsKey(currPhoneme) ? ConditionalAlt[currPhoneme] : currPhoneme)}";
+                } else if (singer.TryGetMappedOto($"{GetLastSoundOfAlias(pnPrev.lyric)} {ToHiragana(ConditionalAlt.ContainsKey(currPhoneme) ? ConditionalAlt[currPhoneme] : currPhoneme)}", note.tone + shift, color, out _)) {
+                    currPhoneme = $"{GetLastSoundOfAlias(pnPrev.lyric)} {ToHiragana(ConditionalAlt.ContainsKey(currPhoneme) ? ConditionalAlt[currPhoneme] : currPhoneme)}";
                 } else if (singer.TryGetMappedOto($"* {ToHiragana(ConditionalAlt.ContainsKey(currPhoneme) ? ConditionalAlt[currPhoneme] : currPhoneme)}", note.tone + shift, color, out _)) {
                     currPhoneme = $"* {ToHiragana(ConditionalAlt.ContainsKey(currPhoneme) ? ConditionalAlt[currPhoneme] : currPhoneme)}";
                 } else if (singer.TryGetMappedOto($"- {ToHiragana(ConditionalAlt.ContainsKey(currPhoneme) ? ConditionalAlt[currPhoneme] : currPhoneme)}", note.tone + shift, color, out _)) {
@@ -530,7 +527,7 @@ namespace OpenUtau.Plugin.Builtin {
                     currPhoneme = $"{ToHiragana(ConditionalAlt.ContainsKey(currPhoneme) ? ConditionalAlt[currPhoneme] : currPhoneme)}";
                 }
             } else {
-                if (prevNeighbour == null || prevNeighbour?.lyric == "R" || prevNeighbour?.lyric == "-" || prevNeighbour?.lyric == "H" || prevNeighbour?.lyric == "B" || prevNeighbour?.lyric == "bre" || prevNeighbour?.lyric == "息" || prevNeighbour?.lyric == "吸") {
+                if (prevNeighbour is not Note pn || pn.lyric == "R" || pn.lyric == "-" || pn.lyric == "H" || pn.lyric == "B" || pn.lyric == "bre" || pn.lyric == "息" || pn.lyric == "吸") {
                     // Apply alt CV
                     if (singer.TryGetMappedOto($"- {ToHiragana(AltCv.ContainsKey(currPhoneme) ? AltCv[currPhoneme] : currPhoneme)}", note.tone + shift, color, out _)) {
                         currPhoneme = $"- {ToHiragana(AltCv.ContainsKey(currPhoneme) ? AltCv[currPhoneme] : currPhoneme)}";
@@ -543,10 +540,10 @@ namespace OpenUtau.Plugin.Builtin {
                         currPhoneme = $"{ToHiragana(ConditionalAlt.ContainsKey(currPhoneme) ? ConditionalAlt[currPhoneme] : currPhoneme)}";
                     }
                 } else {
-                    if (string.IsNullOrEmpty(prevNeighbour?.phoneticHint)) {
-                        byte[] bytes = Encoding.Unicode.GetBytes($"{prevNeighbour?.lyric[0]}");
+                    if (string.IsNullOrEmpty(pn.phoneticHint)) {
+                        byte[] bytes = Encoding.Unicode.GetBytes($"{pn.lyric[0]}");
                         int numval = Convert.ToInt32(bytes[0]) + Convert.ToInt32(bytes[1]) * (16 * 16);
-                        if (prevNeighbour?.lyric.Length == 1 && numval >= 44032 && numval <= 55215) prevIMF = GetIMF(prevNeighbour.Value.lyric);
+                        if (pn.lyric.Length == 1 && numval >= 44032 && numval <= 55215) prevIMF = GetIMF(pn.lyric);
                         else if (prevRomaji && prevRomLyric != null) {
                             prevIMF = GetIMF(prevRomLyric);
                         } else return new Result {
@@ -554,29 +551,29 @@ namespace OpenUtau.Plugin.Builtin {
                         new Phoneme() { phoneme = note.lyric }
                     }
                         };
-                    } else prevIMF = GetIMFFromHint(prevNeighbour.Value.phoneticHint);
-                    string prevConnect;
+                    } else prevIMF = GetIMFFromHint(pn.phoneticHint);
+                    string? prevConnect;
                     string prevBatchim = (prevIMF[1][0] == 'w' || prevIMF[1][0] == 'y') ? prevIMF[1].Remove(0, 1) : prevIMF[1];
                     // Adjust Result if note has batchim
                     if (!string.IsNullOrEmpty(prevIMF[2])) {
                         if (prevIMF[2] == "n") {
-                            if (singer.TryGetMappedOto($"{prevBatchim} {ToHiragana(prevIMF[2])}", prevNeighbour.Value.tone + shift, color, out _)) {
+                            if (singer.TryGetMappedOto($"{prevBatchim} {ToHiragana(prevIMF[2])}", pn.tone + shift, color, out _)) {
                                 prevBatchim += $" {ToHiragana(prevIMF[2])}";
-                            } else if (singer.TryGetMappedOto($"* {ToHiragana(prevIMF[2])}", prevNeighbour.Value.tone + shift, color, out _)) {
+                            } else if (singer.TryGetMappedOto($"* {ToHiragana(prevIMF[2])}", pn.tone + shift, color, out _)) {
                                 prevBatchim = $"* {ToHiragana(prevIMF[2])}";
                             } else {
                                 prevBatchim = $"{ToHiragana(prevIMF[2])}";
                             }
                         } else {
-                            if (singer.TryGetMappedOto($"{prevBatchim} {prevIMF[2]}", prevNeighbour.Value.tone + shift, color, out _)) {
+                            if (singer.TryGetMappedOto($"{prevBatchim} {prevIMF[2]}", pn.tone + shift, color, out _)) {
                                 prevBatchim += $" {prevIMF[2]}";
                                 // Apply alt CV
-                            } else if (singer.TryGetMappedOto($"{prevBatchim} {ToHiragana(AltCv.ContainsKey(prevIMF[2]) ? AltCv[prevIMF[2]] : prevIMF[2])}", prevNeighbour.Value.tone + shift, color, out _)) {
+                            } else if (singer.TryGetMappedOto($"{prevBatchim} {ToHiragana(AltCv.ContainsKey(prevIMF[2]) ? AltCv[prevIMF[2]] : prevIMF[2])}", pn.tone + shift, color, out _)) {
                                 prevBatchim += $" {ToHiragana(AltCv.ContainsKey(prevIMF[2]) ? AltCv[prevIMF[2]] : prevIMF[2])}";
-                            } else if (singer.TryGetMappedOto($"{ToHiragana(AltCv.ContainsKey(prevIMF[2]) ? AltCv[prevIMF[2]] : prevIMF[2])}", prevNeighbour.Value.tone + shift, color, out _)) {
+                            } else if (singer.TryGetMappedOto($"{ToHiragana(AltCv.ContainsKey(prevIMF[2]) ? AltCv[prevIMF[2]] : prevIMF[2])}", pn.tone + shift, color, out _)) {
                                 prevBatchim = $"{ToHiragana(AltCv.ContainsKey(prevIMF[2]) ? AltCv[prevIMF[2]] : prevIMF[2])}";
                                 // Apply conditional alt CV
-                            } else if (singer.TryGetMappedOto($"{prevBatchim} {ToHiragana(ConditionalAlt.ContainsKey(prevIMF[2]) ? ConditionalAlt[prevIMF[2]] : prevIMF[2])}", prevNeighbour.Value.tone + shift, color, out _)) {
+                            } else if (singer.TryGetMappedOto($"{prevBatchim} {ToHiragana(ConditionalAlt.ContainsKey(prevIMF[2]) ? ConditionalAlt[prevIMF[2]] : prevIMF[2])}", pn.tone + shift, color, out _)) {
                                 prevBatchim += $" {ToHiragana(ConditionalAlt.ContainsKey(prevIMF[2]) ? ConditionalAlt[prevIMF[2]] : prevIMF[2])}";
                             } else {
                                 prevBatchim = $"{ToHiragana(ConditionalAlt.ContainsKey(prevIMF[2]) ? ConditionalAlt[prevIMF[2]] : prevIMF[2])}";
@@ -652,7 +649,7 @@ namespace OpenUtau.Plugin.Builtin {
                             }
                         }
                         // vcLength depends on the Vel of the current base note
-                        vcLength = Convert.ToInt32(Math.Min(totalDuration / 2, vcLength * (attr1.consonantStretchRatio ?? 1)));
+                        vcLength = Convert.ToInt32(Math.Min(totalDuration / 2, vcLength * (attr1.consonantStretchRatio ?? GetParentConsonantStretchRatio())));
 
                         if (string.IsNullOrEmpty(prevIMF[2])) {
                             if (prevIMF[1][0] == 'w' || prevIMF[1][0] == 'y') {
@@ -665,22 +662,23 @@ namespace OpenUtau.Plugin.Builtin {
                         }
                         string consonant = "";
                         // look for alt CV
-                        if (consonantLookup.TryGetValue(ToHiragana(AltCv.ContainsKey(currPhoneme) ? AltCv[currPhoneme] : currPhoneme).FirstOrDefault().ToString() ?? string.Empty, out var con)
-                            || (ToHiragana(AltCv.ContainsKey(currPhoneme) ? AltCv[currPhoneme] : currPhoneme).Length >= 2
-                            && consonantLookup.TryGetValue(ToHiragana(AltCv.ContainsKey(currPhoneme) ? AltCv[currPhoneme] : currPhoneme).Substring(0, 2), out con))
-                            ) {
+                        var altCvKey = ToHiragana(AltCv.ContainsKey(currPhoneme) ? AltCv[currPhoneme] : currPhoneme);
+                        var condAltKey = ToHiragana(ConditionalAlt.ContainsKey(currPhoneme) ? ConditionalAlt[currPhoneme] : currPhoneme);
+                        if (consonantLookup.TryGetValue(altCvKey.FirstOrDefault().ToString(), out var con)) {
                             consonant = con;
-                            // look for conditional alt CV
-                        } else if (consonantLookup.TryGetValue(ToHiragana(ConditionalAlt.ContainsKey(currPhoneme) ? ConditionalAlt[currPhoneme] : currPhoneme).FirstOrDefault().ToString() ?? string.Empty, out var con2)
-                            || (ToHiragana(ConditionalAlt.ContainsKey(currPhoneme) ? ConditionalAlt[currPhoneme] : currPhoneme).Length >= 2
-                            && consonantLookup.TryGetValue(ToHiragana(ConditionalAlt.ContainsKey(currPhoneme) ? ConditionalAlt[currPhoneme] : currPhoneme).Substring(0, 2), out con))) {
+                        } else if (altCvKey.Length >= 2 && consonantLookup.TryGetValue(altCvKey.Substring(0, 2), out var con2)) {
                             consonant = con2;
+                            // look for conditional alt CV
+                        } else if (consonantLookup.TryGetValue(condAltKey.FirstOrDefault().ToString(), out var con3)) {
+                            consonant = con3;
+                        } else if (condAltKey.Length >= 2 && consonantLookup.TryGetValue(condAltKey.Substring(0, 2), out var con4)) {
+                            consonant = con4;
                         }
                         var vcPhoneme = $"{prevConnect} {consonant}";
                         var vcPhonemes = new string[] { vcPhoneme, "" };
                         // find potential substitute symbol
-                        if (substituteLookup.TryGetValue(consonant ?? string.Empty, out con)) {
-                            vcPhonemes[1] = $"{prevConnect} {con}";
+                        if (substituteLookup.TryGetValue(consonant, out var subCon)) {
+                            vcPhonemes[1] = $"{prevConnect} {subCon}";
                         }
                         if (singer.TryGetMappedOto(currPhoneme + alt1, note.tone + shift1, color1, out var otoAlt)) {
                             currPhoneme = otoAlt.Alias;
@@ -751,9 +749,9 @@ namespace OpenUtau.Plugin.Builtin {
                             } else if (singer.TryGetMappedOto(currPhoneme, note.tone + shift1, color1, out var oto0)) {
                                 currPhoneme = oto0.Alias;
                             }
-                            if (singer.TryGetMappedOto(vcPhoneme ?? vcPhonemes[1] ?? string.Empty + alt, prevNeighbour.Value.tone + shift, color, out var otoVcAlt)) {
+                            if (singer.TryGetMappedOto(vcPhoneme + alt, prevNeighbour.Value.tone + shift, color, out var otoVcAlt)) {
                                 vcPhoneme = otoVcAlt.Alias;
-                            } else if (singer.TryGetMappedOto(vcPhoneme ?? vcPhonemes[1] ?? string.Empty, prevNeighbour.Value.tone + shift, color, out var otoVc)) {
+                            } else if (singer.TryGetMappedOto(vcPhoneme, prevNeighbour.Value.tone + shift, color, out var otoVc)) {
                                 vcPhoneme = otoVc.Alias;
                             }
                             if (singer.TryGetMappedOto(secondPhoneme + alt2, note.tone + shift2, color2, out var otoAlt3)) {
@@ -781,9 +779,9 @@ namespace OpenUtau.Plugin.Builtin {
                                 };
                             }
                         }
-                        if (singer.TryGetMappedOto(vcPhoneme ?? vcPhonemes[1] ?? string.Empty + alt, prevNeighbour.Value.tone + shift, color, out var otoVcAlt1)) {
+                        if (singer.TryGetMappedOto(vcPhoneme + alt, prevNeighbour.Value.tone + shift, color, out var otoVcAlt1)) {
                             vcPhoneme = otoVcAlt1.Alias;
-                        } else if (singer.TryGetMappedOto(vcPhoneme ?? vcPhonemes[1] ?? string.Empty, prevNeighbour.Value.tone + shift, color, out var otoVc)) {
+                        } else if (singer.TryGetMappedOto(vcPhoneme, prevNeighbour.Value.tone + shift, color, out var otoVc)) {
                             vcPhoneme = otoVc.Alias;
                         }
                         if (singer.TryGetMappedOto(vcPhoneme, note.tone + shift, color, out _)

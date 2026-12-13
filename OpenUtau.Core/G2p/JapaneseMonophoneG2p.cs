@@ -37,28 +37,28 @@ namespace OpenUtau.Core.G2p {
         };
 
         private static object lockObj = new object();
-        private static Dictionary<string, int> graphemeIndexes;
-        private static IG2p hiragana;
-        private static IG2p katakana;
-        private static IG2p romaji;
-        private static IG2p special;
-        private static InferenceSession session;
+        private static Dictionary<string, int>? graphemeIndexes;
+        private static IG2p? hiragana;
+        private static IG2p? katakana;
+        private static IG2p? romaji;
+        private static IG2p? special;
+        private static InferenceSession? session;
         private static Dictionary<string, string[]> predCache = new Dictionary<string, string[]>();
 
-        protected Tuple<IG2p, InferenceSession> LoadPack(
+        protected new Tuple<IG2p, InferenceSession?> LoadPack(
             byte[] data,
-            Func<string, string> prepGrapheme = null,
-            Func<string, string> prepPhoneme = null) {
+            Func<string, string>? prepGrapheme = null,
+            Func<string, string>? prepPhoneme = null) {
             if (data == null || data.Length == 0) {
-                return Tuple.Create((IG2p)G2pDictionary.NewBuilder().Build(), (InferenceSession)null);
+                return Tuple.Create((IG2p)G2pDictionary.NewBuilder().Build(), (InferenceSession?)null);
             }
             prepGrapheme = prepGrapheme ?? ((string s) => s);
             prepPhoneme = prepPhoneme ?? ((string s) => s);
-            string[] hiraganaTxt = Zip.ExtractText(data, "hiragana.txt");
-            string[] katakanaTxt = Zip.ExtractText(data, "katakana.txt");
-            string[] romajiTxt = Zip.ExtractText(data, "romaji.txt");
-            string[] specialTxt = Zip.ExtractText(data, "special.txt");
-            string[] phonesTxt = Zip.ExtractText(data, "phones.txt");
+            string[]? hiraganaTxt = Zip.ExtractText(data, "hiragana.txt");
+            string[]? katakanaTxt = Zip.ExtractText(data, "katakana.txt");
+            string[]? romajiTxt = Zip.ExtractText(data, "romaji.txt");
+            string[]? specialTxt = Zip.ExtractText(data, "special.txt");
+            string[]? phonesTxt = Zip.ExtractText(data, "phones.txt");
             var builder = G2pDictionary.NewBuilder();
             if (phonesTxt != null) {
                 phonesTxt.Select(line => line.Trim())
@@ -126,13 +126,10 @@ namespace OpenUtau.Core.G2p {
                     session = tuple.Item2;
                 }
             }
-            GraphemeIndexes = graphemeIndexes;
+            GraphemeIndexes = graphemeIndexes!;
             Phonemes = phonemes;
             Session = session;
-            Dict = hiragana;
-            Dict = katakana;
-            Dict = romaji;
-            Dict = special;
+            Dict = special!;
             PredCache = predCache;
         }
     }

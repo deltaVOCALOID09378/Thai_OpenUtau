@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenUtau.Core.Ustx;
@@ -68,7 +68,7 @@ namespace OpenUtau.Core.Editing {
             var notePhonemes = NotePhonemes(part);
             var result = selectedNotes.Select(note => {
                 int start = note.position;
-                if(note.Prev.End < note.position 
+                if(note.Prev != null && note.Prev.End < note.position 
                     && notePhonemes.TryGetValue(note, out var phonemes) 
                     && phonemes.Count > 0
                     ){
@@ -127,7 +127,7 @@ namespace OpenUtau.Core.Editing {
                 }
                 else{
                     var selectedTickRanges = SelectionUtils.SelectedTickRanges(part, notes);
-                    int defaultValue = (int)part.curves.First(c => c.abbr == abbr).descriptor.defaultValue;
+                    int defaultValue = (int)(part.curves.First(c => c.abbr == abbr).descriptor?.defaultValue ?? 0);
                     foreach(var range in selectedTickRanges){
                         docManager.ExecuteCmd(new PasteCurveCommand(project, part, Format.Ustx.PITD,
                             range.start, defaultValue,
@@ -286,7 +286,7 @@ namespace OpenUtau.Core.Editing {
                 }
                 else{
                     var selectedTickRanges = SelectionUtils.SelectedTickRanges(part, notes);
-                    int defaultValue = (int)part.curves.First(c => c.abbr == abbr).descriptor.defaultValue;
+                    int defaultValue = (int)(part.curves.First(c => c.abbr == abbr).descriptor?.defaultValue ?? 0);
                     foreach(var range in selectedTickRanges){
                         docManager.ExecuteCmd(new PasteCurveCommand(project, part, abbr,
                             range.start, defaultValue,

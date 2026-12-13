@@ -1,7 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:OpenUtau.App.ViewModels"
              xmlns:c="clr-namespace:OpenUtau.App.Controls"
-             x:Class="OpenUtau.App.Controls.PianoRollDiffSingerQualityToggles">
+             x:DataType="vm:PianoRollViewModel"
+        x:Class="OpenUtau.App.Controls.PianoRollDiffSingerQualityToggles">
   <StackPanel Spacing="0" Orientation="{Binding LayoutOrientation, RelativeSource={RelativeSource AncestorType=c:PianoRollDiffSingerQualityToggles}}">
     <Button Classes="sideToolbarAction" Margin="0" Padding="0" Focusable="False"
             Command="{Binding ApplyDiffSingerQualityPresetCommand}">

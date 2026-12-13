@@ -2,13 +2,8 @@
 
 > **Status:** Active / Enterprise Sustainable R&D  
 > **Standard:** DELTA SYNTH Engineering Protocol (Preserve → Strengthen → Optimize → Verify)  
-<<<<<<< HEAD
-> **Version:** v3.7.0 (Enterprise Zero-Defect Unified Release)  
-> **Last Updated:** 2 ธันวาคม พ.ศ. 2569 / 2 December 2026 (B.E. 2569 / A.D. 2026)  
-=======
-> **Version:** v3.9.5 (Enterprise Zero-Defect Master Edition)  
-> **Last Updated:** 30 พฤศจิกายน พ.ศ. 2569 / 30 November 2026 (B.E. 2569 / A.D. 2026)  
->>>>>>> d0b1bc53a4ae375f718f9b5d46911d991e54ec78
+> **Version:** v3.7.0 (Enterprise Zero-Defect Unified Release — .NET 10.0 + Avalonia 12.1.3)  
+> **Last Updated:** 12 ธันวาคม พ.ศ. 2569 / 12 December 2026 (B.E. 2569 / A.D. 2026)  
 > **Author & Architect Credit:** Made And Checked By DELTA SYNTH & All Code Agentic AI Engine `[ Original by stakira, DELTA SYNTH & OpenUtau Contributors ]`  
 > **File Location:** `d:\Program Developing\Thai_OpenUtau\About_Project.md`
 
@@ -24,20 +19,20 @@
 * **TH:**
   1. **ความคมชัดและเป็นธรรมชาติสูงสุดของระบบ Worldline.dll:** พัฒนาอัลกอริทึมการคำนวณและส่งต่อพารามิเตอร์ `oto.ini` ครบถ้วน 100% สกัดคลื่นเสียงด้วย Acoustic Context Padding (80ms) ไร้การสูญเสียขอบพยัญชนะต้น และใช้ระบบยืดเสียงสระแบบลูปสะท้อนกลับนุ่มนวล (Reflective Vowel Sustain) เพื่อรักษาสมดุลฮาร์โมนิก (Harmonic Brilliance)
   2. **ผสานเสียงร้องทุกเดซิเบลประดุจนักร้องมนุษย์ขับร้องจริง:** ใช้สมการ Equal-Power Cosine S-Curve Crossfade ในการต่อเชื่อม Phrase ป้องกันการตกวูบของพลังงานเสียง (-3dB energy dip) และขจัดเสียงคลิก/ป๊อปในทุกรอยต่อเสียง
-  3. **มาตรฐาน Zero Known Defects:** คอมไพล์ผ่าน 100% ไร้คำเตือนและข้อผิดพลาด (`0 Errors, 0 Warnings`) พร้อมชุดทดสอบอัตโนมัติ 306/306 เทสต์ผ่านสมบูรณ์
+  3. **มาตรฐาน Zero Known Defects:** คอมไพล์ผ่าน 100% ไร้คำเตือนและข้อผิดพลาด (`0 Errors, 0 Warnings`) พร้อมชุดทดสอบอัตโนมัติครบทั้ง `OpenUtau.Test` และ `OpenUtau.UiTest`
   4. **การบริหารจัดการระบบปลั๊กอินและคลังเสียงอเนกประสงค์:** รองรับสถาปัตยกรรมแยกภาษา 21 ภาษา, การฝังพจนานุกรมใน `.dll` แบบอ่านซิงค์เรียลไทม์ และระบบสลับเอนจินเรนเดอร์เสียงอัตโนมัติ
 * **EN:**
   1. **Ultimate Clarity & Acoustic Naturalism via Worldline.dll:** Deliver 100% accurate `oto.ini` parameter extraction with expanded 80ms acoustic context padding, preventing consonant boundary truncation and employing Reflective Vowel Sustain for crystal-clear harmonic brilliance.
   2. **Decibel-Balanced Human-Grade Vocal Blending:** Implement Equal-Power Cosine S-Curve Crossfading across phrases, eliminating power drops and phase clicks.
-  3. **Zero Known Defects Standard:** 100% compilation cleanliness (`0 Errors, 0 Warnings`) with 306/306 automated test suites passing.
+  3. **Zero Known Defects Standard:** 100% compilation cleanliness (`0 Errors, 0 Warnings`) with full automated `OpenUtau.Test` and `OpenUtau.UiTest` verification.
   4. **Modular Multilingual Plugin & Voicebank Ecosystem:** Support 21 individual language packages with embedded hot-reloading dictionaries and dynamic renderer coordination.
 
 ---
 
 ## 3. Required Tooling & MCP Integration (เครื่องมือและ MCP ที่จำเป็น)
-* **Runtime & SDK Stack:** .NET 8.0 SDK (`net8.0`, `net8.0-windows`), C# 12.0, C++20 (MSVC Native Toolchain)
-* **Audio & DSP Libraries:** NAudio 2.2.1, NWaves, NumSharp 0.30.0, Microsoft.ML.OnnxRuntime 1.18.0, DirectML 1.23.0
-* **UI & Presentation Framework:** Avalonia UI 11.2.4, ReactiveUI.Fody, Leelawadee UI Typography
+* **Runtime & SDK Stack:** .NET 10.0 SDK (`net10.0`, `net10.0-windows`), C# 12.0, C++20 (MSVC Native Toolchain)
+* **Audio & DSP Libraries:** NAudio 2.2.1, NWaves, NumSharp 0.30.0, Microsoft.ML.OnnxRuntime, DirectML
+* **UI & Presentation Framework:** Avalonia UI 12.1.3, ReactiveUI 24.2.0 + ReactiveUI.SourceGenerators 3.2.0, Leelawadee UI Typography
 * **MCP Integration:**
   * **Filesystem MCP:** บริหารจัดการไฟล์โค้ด โฟลเดอร์แคช และตรวจเช็คความสมบูรณ์ของโครงสร้างระบบ
   * **Chrome DevTools / Troubleshooting MCP:** สำหรับตรวจสอบหน้าต่างเว็บและการเชื่อมต่อเครื่องมือภายนอก
@@ -53,7 +48,7 @@
 
 ```text
 d:\Program Developing\Thai_OpenUtau/
-├── OpenUtau/                         # Presentation Layer (Avalonia 11.2.4 UI)
+├── OpenUtau/                         # Presentation Layer (Avalonia 12.1.3 UI)
 │   ├── Program.cs                    # Entry Point, Mutex Single-Instance, Logging Init
 │   ├── App.axaml / App.axaml.cs      # Global Themes, Cultures, Accent Colors
 │   ├── Views/                        # UI Windows (MainWindow, PianoRoll, TrackColorDialog)
@@ -81,7 +76,8 @@ d:\Program Developing\Thai_OpenUtau/
 │   ├── ArpasingPhonemizer.cs         # English Arpasing Phonemizer with Embedded Dictionary
 │   ├── ThaiDictionaryManager.cs      # Real-time Dictionary Synchronizer
 │   └── LanguagePackOverrideManager.cs# Dynamic [ PLUGIN ] Tagging & Priority Dispatcher
-├── OpenUtau.Test/                    # Automated Verification & Unit Test Suite (306 Tests)
+├── OpenUtau.Test/                    # Automated Unit Test Suite (xUnit v3)
+├── OpenUtau.UiTest/                  # Automated Headless UI Test Suite (Avalonia.Headless)
 ├── cpp/worldline/                    # Native C++ DSP Synthesis Engine Source
 │   ├── worldline.cpp / .h            # Core Synthesis, F0 Estimation, Spectral Envelope
 │   ├── phrase_synth.cpp / .h         # Multi-segment Phase-aligned Synthesizer
@@ -90,7 +86,7 @@ d:\Program Developing\Thai_OpenUtau/
 ├── Dictionaries/                     # External Custom Dictionaries (.txt)
 ├── History/                          # Permanent Project Archive & Changelog Records
 ├── About_Project.md                  # Master Sustainable R&D Document (This File)
-└── Thai OpenUtau.sln                 # Master Solution File
+└── Thai OpenUtau.sln                 # Master Solution File (All 5 Projects)
 ```
 
 ---
@@ -173,7 +169,7 @@ graph TD
   * ป้องกันการคลิปปิ้งและจัดการระดับความดัง (Dynamics Balance) ให้เสียงร้องกลมกลืนในทุกเดซิเบล
 * **Step 4 (Automated Regression Verification):**
   * รัน `dotnet build` ตรวจสอบ 0 Errors, 0 Warnings
-  * รัน `dotnet test` ยืนยันผลการทดสอบผ่าน 100%
+  * รัน `dotnet test` / Test Runners ยืนยันผลการทดสอบผ่าน 100%
   * ซิงค์ DLLs ทั้งหมดไปยังไดเรกทอรี `d:\Program Files\OpenUtau\`
 
 ---
@@ -181,7 +177,7 @@ graph TD
 ## 11. Correct Improvement Methodology & Anti-Regression Protocol (วิธีการปรับปรุงโปรเจกต์และป้องกันฟีเจอร์สูญหาย)
 * **Strict Scope Discipline (งดโค้ดนอกขอบเขตคำสั่ง):** แก้ไขเฉพาะตำแหน่งที่เป็น Root Cause ของปัญหาที่สั่งเท่านั้น ห้ามลบ รื้อถอน หรือแก้ไขฟีเจอร์และ UI ที่ทำงานได้สมบูรณ์อยู่แล้ว (เช่น ScreenCapture `h264_mf`, LyricsDialog Notepad behavior, TrackHeader `SettingsChip`, PianoRoll Top-Bar/Detach/Capture Toolbar, Luminance Contrast Text, และ `All` Singer Category)
 * **Before-vs-Broken Verification Plan (เทียบสถานะก่อนแก้กับตอนเกิดปัญหา):** ก่อนลงมือแก้ไขทุกครั้ง ต้องตรวจสอบจากไฟล์จริง/Git History/เอกสารหลักว่า **โหมดก่อนทำที่ทำงานได้ (Before)** เป็นอย่างไร ต่างจาก **อาการตอนเกิดปัญหา (Broken)** ตรงไหน และวางแผนคืนกลไกเดิมให้ครบ 100% ก่อนปรับสมดุล
-* **Deployment & Runtime Integrity (.NET 8 Consistency):** ห้ามผสมไฟล์รันไทม์ `--self-contained true` (`hostfxr.dll` / `coreclr.dll` / `includedFrameworks`) กับ `--self-contained false` (`frameworks` โดยไม่มี `shared\`) ในโฟลเดอร์เดียวกันเด็ดขาด สคริปต์ `Compile_Full_Program.bat` และ `Program.Package_And_Build_DragDrop.bat` ต้องล้างไบนารี/คอนฟิกเก่าใน `Publish\` ก่อน Publish เสมอ และ `Start-The-Program.bat` ต้องตรวจสอบความสอดคล้องของ `hostfxr.dll` กับ `OpenUtau.runtimeconfig.json` รวมถึงตรึง `DOTNET_ROLL_FORWARD=Minor` เมื่อรันแบบ framework-dependent บนเครื่องที่มี `.NET 8.x` เพื่อหลีกเลี่ยงบั๊กบน `.NET 11.0`
+* **Deployment & Runtime Integrity (.NET 10 Consistency):** ห้ามผสมไฟล์รันไทม์ `--self-contained true` (`hostfxr.dll` / `coreclr.dll` / `includedFrameworks`) กับ `--self-contained false` (`frameworks` โดยไม่มี `shared\`) ในโฟลเดอร์เดียวกันเด็ดขาด สคริปต์ `Compile_Full_Program.bat` และ `Program.Package_And_Build_DragDrop.bat` ต้องล้างไบนารี/คอนฟิกเก่าใน `Publish\` ก่อน Publish เสมอ และ `Start-The-Program.bat` ต้องตรวจสอบความสอดคล้องของ `hostfxr.dll` กับ `OpenUtau.runtimeconfig.json` รวมถึงตรึง `DOTNET_ROLL_FORWARD=Minor` เมื่อรันแบบ framework-dependent บนเครื่องที่มี `.NET 10.x`
 * **Memory & Allocation Efficiency:** ลดการสร้างออบเจกต์ชั่วคราวใน Hot Loop ของการเรนเดอร์เสียง ใช้บัฟเฟอร์แบบนำกลับมาใช้ซ้ำ (Array Reuse)
 * **Comprehensive Defensive Guards:** มี Fallback ป้องกัน Null, File Not Found, Invalid Format, และ Cancellation Request เสมอ
 * **Mandatory Diagnostic Inspection & UTF-8 Hygiene:** ตรวจสอบไฟล์ Log จาก `OpenUtau/Logs` และรัน Build Gate (`0 Errors, 0 Warnings`) หลังการแก้ไขทุกครั้ง พร้อมบันทึกไฟล์ทั้งหมดเป็น **UTF-8 Without BOM**
@@ -204,6 +200,7 @@ graph TD
 | **2026-11-10** | `3.9.5` | DELTA SYNTH & AI | ยกระดับระบบตรวจสอบเวอร์ชันในเครื่องก่อนแจ้งเตือนหรือดาวน์โหลดทุกจุด (`UpdaterViewModel`, `UpdaterDialog`, `PackageManager`, `Install-File.bat`, `OpenUtau.nsi`, `PrepareDirectML.ps1`), แก้ปัญหา Version Drift (`114.4.18` -> `3.9.5`), เร่งความเร็วสแกนปลั๊กอินใน `DocManager` และจัดระเบียบ Workspace ตามมาตรฐาน `agent-workspace-archive` |
 | **2026-11-11** | `3.9.5` | DELTA SYNTH & AI | สถาปัตยกรรมรูปภาพนักร้องใหม่แยกขาด Full-Body (`E:\A Full Body Picture`) และ Profile (`E:\A Profile for Singer Picture`) ป้องกันภาพสลับกัน 100% พร้อม Sanity Guard ใน `DeltaSingerProfileResolver` (`v1.2`), อัปเดต 101 คลังเสียงบนดิสก์จริง, เพิ่มพรีวิวภาพคู่ Dual Preview ใน `SingersDialog` และเมนูซิงก์ภาพใน MainWindow, ปรับปรุงเอนจินบันทึกหน้าจอสู่ Windows MediaFoundation `h264_mf` ลื่นไหล 60 FPS, แก้ไข Log `No active undoGroup to rollback` ใน `LyricsViewModel`, ผ่าน Release Cycle Pipeline ครบ 7 ขั้นตอน และแพ็กเกจ Standalone .NET 8 Bundled พร้อม SFX Installer สมบูรณ์แบบ |
 | **2026-11-30** | `3.9.5` | DELTA SYNTH & AI | วางแผนป้องกันการถดถอยของฟีเจอร์และการเขียนโค้ดนอกคำสั่ง (Scope-Lock & Anti-Regression Protocol), แก้ต้นเหตุไดอะล็อก `.NET` จากการปะปนไฟล์ self-contained/framework-dependent ใน `Start-The-Program.bat` (`v2.3`), `Compile_Full_Program.bat` (`v3.7.0`), และ `Program.Package_And_Build_DragDrop.bat` (`v1.4`), ซ่อมโฟลเดอร์ Standalone `v3.9.5` และบันทึกบทเรียน `/learn` ลงชุดสกิลกลาง DELTA SYNTH |
+| **2026-12-12** | `3.7.0` | DELTA SYNTH & AI | อัปเดตฐานโค้ดสู่ `.NET 10.0` + `Avalonia 12.1.3` + `ReactiveUI 24.2.0` + `xunit.v3 4.0.0` ผสานฟีเจอร์ upstream ล่าสุด (`Hifisampler`, `DawIntegration`, `MaskedCurveCommands`, `ExpressionGraphEditor`, `SingerFlyout`, `SDL3AudioOutput`, `UnixWavtool`) รักษาฟีเจอร์ Thai OpenUtau / DELTA SYNTH ครบ 100% แก้ไขข้อผิดพลาดและคำเตือนคอมไพเลอร์ด้วย Root-Cause Fix ครบทุกจุด (`0 Errors, 0 Warnings` ทั้ง 5 โปรเจกต์) รวม `OpenUtau.UiTest` เข้าใน Solution และผ่านการทดสอบ `OpenUtau.Test` กับ `OpenUtau.UiTest` 100% |
 
 ---
 

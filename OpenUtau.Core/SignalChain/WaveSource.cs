@@ -20,7 +20,7 @@ namespace OpenUtau.Core.SignalChain {
         public bool HasSamples => data != null;
 
         private readonly object lockObj = new object();
-        private float[] data;
+        private float[]? data;
 
         public WaveSource(double offsetMs, double estimatedLengthMs, double skipOverMs, int channels) {
             this.offsetMs = offsetMs;
@@ -30,7 +30,7 @@ namespace OpenUtau.Core.SignalChain {
             estimatedLength = (int)(estimatedLengthMs * 44100 / 1000) * channels;
         }
 
-        public void SetSamples(float[] samples) {
+        public void SetSamples(float[]? samples) {
             lock (lockObj) {
                 if (samples == null) {
                     data = null;

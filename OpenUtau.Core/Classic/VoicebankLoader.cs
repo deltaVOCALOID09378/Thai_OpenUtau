@@ -171,11 +171,11 @@ namespace OpenUtau.Classic {
             }
             LoadInfo(voicebank, voicebank.File, voicebank.BasePath);
             LoadSubbanks(voicebank);
-            LoadOtoSets(voicebank, Path.GetDirectoryName(voicebank.File));
+            LoadOtoSets(voicebank, Path.GetDirectoryName(voicebank.File) ?? string.Empty);
         }
 
         public static void LoadInfo(Voicebank voicebank, string filePath, string basePath) {
-            var dir = Path.GetDirectoryName(filePath);
+            var dir = Path.GetDirectoryName(filePath) ?? string.Empty;
             var yamlFile = Path.Combine(dir, kCharYaml);
             VoicebankConfig? bankConfig = null;
             if (FileSystemSafety.IsReadableLocalFile(yamlFile)) {
@@ -218,7 +218,7 @@ namespace OpenUtau.Classic {
                 voicebank.TextFileEncoding = encoding;
                 var otherLines = new List<string>();
                 while (!reader.EndOfStream) {
-                    string line = reader.ReadLine().Trim();
+                    string line = (reader.ReadLine() ?? string.Empty).Trim();
                     var s = line.Split('=', 2);
                     if (s.Length < 2) {
                         s = line.Split(':', 2);
@@ -253,7 +253,7 @@ namespace OpenUtau.Classic {
                     }
                 }
                 voicebank.OtherInfo = string.Join("\n", otherLines);
-                voicebank.Id = Path.GetRelativePath(basePath, Path.GetDirectoryName(voicebank.File));
+                voicebank.Id = Path.GetRelativePath(basePath, Path.GetDirectoryName(voicebank.File) ?? basePath);
                 if (string.IsNullOrEmpty(voicebank.Name)) {
                     voicebank.Name = $"No Name ({voicebank.Id})";
                 }
@@ -268,6 +268,9 @@ namespace OpenUtau.Classic {
                 foreach (var kv in bankConfig.LocalizedNames) {
                     bank.LocalizedNames[kv.Key] = kv.Value;
                 }
+            }
+            if (bankConfig.SearchTerms != null) {
+                bank.SearchTerms.AddRange(bankConfig.SearchTerms.Where(term => !string.IsNullOrWhiteSpace(term)));
             }
             if (!string.IsNullOrWhiteSpace(bankConfig.Image)) {
                 bank.Image = bankConfig.Image;
@@ -322,7 +325,7 @@ namespace OpenUtau.Classic {
         }
 
         public static void LoadPrefixMap(Voicebank voicebank) {
-            var dir = Path.GetDirectoryName(voicebank.File);
+            var dir = Path.GetDirectoryName(voicebank.File) ?? string.Empty;
             var filePath = Path.Combine(dir, "prefix.map");
             if (FileSystemSafety.IsReadableLocalFile(filePath)) {
                 LoadMap(voicebank, filePath, string.Empty);
@@ -352,8 +355,8 @@ namespace OpenUtau.Classic {
                         var toneRanges = new List<string>();
                         int? rangeStart = null;
                         int? rangeEnd = null;
-                        for (int i = 24; i <= 108; i++) {
-                            if (kv.Value.Contains(i) && i < 108) {
+                        for (int i = 0; i <= MusicMath.ToneCount; i++) {
+                            if (kv.Value.Contains(i) && i < MusicMath.ToneCount) {
                                 if (rangeStart == null) {
                                     rangeStart = i;
                                 } else {
@@ -382,7 +385,7 @@ namespace OpenUtau.Classic {
             using (var reader = new StreamReader(stream, encoding)) {
                 var result = new Dictionary<Tuple<string, string>, SortedSet<int>>();
                 while (!reader.EndOfStream) {
-                    var s = reader.ReadLine().Split('\t');
+                    var s = (reader.ReadLine() ?? string.Empty).Split('\t');
                     if (s.Length == 3) {
                         int tone = MusicMath.NameToTone(s[0]);
                         var key = Tuple.Create(s[1], s[2]);
@@ -402,7 +405,7 @@ namespace OpenUtau.Classic {
             if (FileSystemSafety.IsReadableLocalFile(otoFile)) {
                 var otoSet = ParseOtoSet(otoFile, voicebank.TextFileEncoding, voicebank.UseFilenameAsAlias);
                 if (otoSet != null) {
-                    var voicebankDir = Path.GetDirectoryName(voicebank.File);
+                    var voicebankDir = Path.GetDirectoryName(voicebank.File) ?? string.Empty;
                     otoSet.Name = Path.GetRelativePath(voicebankDir, dirPath);
                     if (otoSet.Name == ".") {
                         otoSet.Name = string.Empty;
@@ -416,7 +419,7 @@ namespace OpenUtau.Classic {
             }
         }
 
-        public static OtoSet ParseOtoSet(string filePath, Encoding encoding, bool? useFilenameAsAlias) {
+        public static OtoSet? ParseOtoSet(string filePath, Encoding encoding, bool? useFilenameAsAlias) {
             try {
                 var otoDeclaredEncoding = GetOtoDeclaredEncoding(filePath);
                 if (otoDeclaredEncoding != null) {
@@ -467,20 +470,20 @@ namespace OpenUtau.Classic {
                     File = filePath,
                 };
                 while (!reader.EndOfStream) {
-                    var line = reader.ReadLine().Trim();
+                    var line = (reader.ReadLine() ?? string.Empty).Trim();
                     trace.line = line;
                     try {
                         Oto oto = ParseOto(line, trace);
                         if (oto != null) {
                             otoSet.Otos.Add(oto);
-                        }
-                        if (!string.IsNullOrEmpty(oto.Error)) {
-                            Log.Error($"Failed to parse\n{oto.Error}");
+                            if (!string.IsNullOrEmpty(oto.Error)) {
+                                Log.Error($"Failed to parse\n{oto.Error}");
+                            }
                         }
                     } catch (Exception e) {
                         Log.Error(e, $"Failed to parse\n{trace}");
                     }
-                    trace.line = null;
+                    trace.line = string.Empty;
                     trace.lineNumber++;
                 }
             }
@@ -490,7 +493,7 @@ namespace OpenUtau.Classic {
         static void AddAliasForMissingFiles(OtoSet otoSet) {
             // Use filename as alias if not in oto.
             var knownFiles = otoSet.Otos.Where(oto => oto.IsValid).Select(oto => oto.Wav).ToHashSet();
-            var dir = Path.GetDirectoryName(otoSet.File);
+            var dir = Path.GetDirectoryName(otoSet.File) ?? string.Empty;
             foreach (var wav in Directory.EnumerateFiles(dir, "*.wav", SearchOption.TopDirectoryOnly)) {
                 var file = Path.GetFileName(wav);
                 if (!knownFiles.Contains(file)) {
@@ -507,14 +510,14 @@ namespace OpenUtau.Classic {
 
         static void CheckWavExist(OtoSet otoSet) {
             var wavGroups = otoSet.Otos.Where(oto => oto.IsValid).GroupBy(oto => oto.Wav);
-            var dir = Path.GetDirectoryName(otoSet.File);
+            var dir = Path.GetDirectoryName(otoSet.File) ?? string.Empty;
             var NFDFiles = Directory.GetFiles(dir, "*.wav")
                 .Select(file => Path.GetFileName(file))
                 .Where(file => !file.IsNormalized())
                 .ToDictionary(file => file.Normalize());
 
             int missingCount = 0;
-            string lastMissingSample = null;
+            string? lastMissingSample = null;
             foreach (var group in wavGroups) {
                 if (string.IsNullOrEmpty(group.Key) || group.Key == ".wav") {
                     foreach (Oto oto in group) {
@@ -524,7 +527,7 @@ namespace OpenUtau.Classic {
                 }
                 string path = Path.Combine(dir, group.Key);
                 if (!File.Exists(path)) {
-                    if (NFDFiles.TryGetValue(group.Key.Normalize(), out string NFDFile)) {
+                    if (NFDFiles.TryGetValue(group.Key.Normalize(), out string? NFDFile)) {
                         foreach (var oto in group) {
                             oto.Wav = NFDFile;
                         }
@@ -589,7 +592,7 @@ namespace OpenUtau.Classic {
             }
             oto.Wav = parts[0].Trim();
             parts = parts[1].Split(',');
-            oto.Alias = parts.ElementAtOrDefault(0);
+            oto.Alias = parts.ElementAtOrDefault(0) ?? string.Empty;
             if (string.IsNullOrEmpty(oto.Alias)) {
                 oto.Alias = RemoveExtension(oto.Wav);
             }
@@ -618,7 +621,7 @@ namespace OpenUtau.Classic {
             return oto;
         }
 
-        static bool ParseDouble(string s, out double value) {
+        static bool ParseDouble(string? s, out double value) {
             if (string.IsNullOrEmpty(s)) {
                 value = 0;
                 return true;
@@ -650,29 +653,7 @@ namespace OpenUtau.Classic {
                         writer.Write('\n');
                         continue;
                     }
-                    writer.Write(oto.Wav);
-                    writer.Write('=');
-                    writer.Write(oto.Alias);
-                    writer.Write(',');
-                    if (oto.Offset != 0) {
-                        writer.Write(oto.Offset);
-                    }
-                    writer.Write(',');
-                    if (oto.Consonant != 0) {
-                        writer.Write(oto.Consonant);
-                    }
-                    writer.Write(',');
-                    if (oto.Cutoff != 0) {
-                        writer.Write(oto.Cutoff);
-                    }
-                    writer.Write(',');
-                    if (oto.Preutter != 0) {
-                        writer.Write(oto.Preutter);
-                    }
-                    writer.Write(',');
-                    if (oto.Overlap != 0) {
-                        writer.Write(oto.Overlap);
-                    }
+                    writer.Write($"{oto.Wav}={oto.Alias},{oto.Offset},{oto.Consonant},{oto.Cutoff},{oto.Preutter},{oto.Overlap}");
                     writer.Write('\n');
                 }
                 writer.Flush();

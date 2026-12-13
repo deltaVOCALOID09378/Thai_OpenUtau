@@ -5,9 +5,8 @@
         xmlns:vm="using:OpenUtau.App.ViewModels"
         xmlns:c="using:OpenUtau.App.Controls"
         xmlns:views="clr-namespace:OpenUtau.App.Views"
-        xmlns:controls="clr-namespace:Material.Styles.Controls;assembly=Material.Styles"
-        xmlns:styles="clr-namespace:Material.Styles;assembly=Material.Styles"
         mc:Ignorable="d" d:DesignWidth="700" d:DesignHeight="460"
+        x:DataType="vm:PreferencesViewModel"
         x:Class="OpenUtau.App.Views.PreferencesDialog"
         Icon="/Assets/Thai OpenUtau Logo.ico"
         Title="{DynamicResource prefs.caption}"
@@ -41,8 +40,7 @@
 
   
   <Grid Margin="{Binding $parent.WindowDecorationMargin}" ColumnDefinitions="150,*">
-    <ListBox Classes="NoScroll" Name="DrawerList"
-              Focusable="{Binding ElementName=LeftDrawer, Path=LeftDrawerOpened}">
+    <ListBox Classes="NoScroll" Name="DrawerList">
       <ListBox.Styles>
         <Style Selector="ListBoxItem">
           <Setter Property="Height" Value="48" />
@@ -100,7 +98,7 @@
             <c:WorkspacePanelTextBox Grid.Column="0" 
                 Classes="workspacePanelTextBox"
                 Text="{Binding ShortcutSearchText}" 
-                Watermark="{DynamicResource prefs.shortcut.search.watermark}" />
+                PlaceholderText="{DynamicResource prefs.shortcut.search.watermark}" />
             <Button Grid.Column="1" 
                 Margin="10,0,0,0" 
                 Content="{DynamicResource pianoroll.menu.reset}" 

@@ -16,7 +16,9 @@ namespace OpenUtau.Core.Format {
         const string midiMatch = "MThd";
         const string ufdataMatch = "\"formatVersion\":";
         const string musicxmlMatch = "score-partwise";
-        const string svpMatch = "\"version\"";
+        const string svpVersion = "\"version\":";
+        const string svpdata = "\"database\":";
+        const string svp2 = "\"mouthOpening\":";
 
         public static ProjectFormats DetectProjectFormat(string file) {
             var ext = Path.GetExtension(file).ToLowerInvariant();
@@ -29,7 +31,9 @@ namespace OpenUtau.Core.Format {
             var lines = new List<string>();
             using (var reader = new StreamReader(file)) {
                 for (int i = 0; i < 10 && !reader.EndOfStream; ++i) {
-                    lines.Add(reader.ReadLine());
+                    if (reader.ReadLine() is string line) {
+                        lines.Add(line);
+                    }
                 }
             }
             string contents = string.Join("\n", lines);
@@ -47,7 +51,7 @@ namespace OpenUtau.Core.Format {
                 return ProjectFormats.Ufdata;
             } else if (contents.Contains(musicxmlMatch)) {
                 return ProjectFormats.Musicxml;
-            } else if (ext == ".svp" || contents.Contains(svpMatch)) {
+            } else if (ext == ".svp" || contents.Contains(svp2) || contents.Contains(svpVersion) || contents.Contains(svpdata)) {
                 return ProjectFormats.Svp;
             } else {
                 return ProjectFormats.Unknown;
@@ -65,6 +69,15 @@ namespace OpenUtau.Core.Format {
             }
             ProjectFormats format = DetectProjectFormat(files[0]);
             UProject? project = null;
+            var lines = new List<string>();
+            using (var reader = new StreamReader(files[0])) {
+                for (int i = 0; i < 10 && !reader.EndOfStream; ++i) {
+                    if (reader.ReadLine() is string line) {
+                        lines.Add(line);
+                    }
+                }
+            }
+            string contents = string.Join("\n", lines);
             switch (format) {
                 case ProjectFormats.Ustx:
                     project = Ustx.Load(files[0]);
@@ -86,7 +99,13 @@ namespace OpenUtau.Core.Format {
                     project = MusicXML.LoadProject(files[0]);
                     break;
                 case ProjectFormats.Svp:
-                    project = Svp.Load(files[0], options ?? ProjectImportOptions.CreateDefault());
+                    if (contents.Contains(svp2)) {
+                        project = SVP2.Load(files[0]);
+                    } else if (options != null) {
+                        project = Svp.Load(files[0], options);
+                    } else {
+                        project = Svp.Load(files[0], ProjectImportOptions.CreateDefault());
+                    }
                     break;
                 default:
                     throw new FileFormatException("Unknown file format");
@@ -99,7 +118,7 @@ namespace OpenUtau.Core.Format {
         /// </summary>
         /// <param name="files">Names of the files to be loaded</param>
         public static void LoadProject(string[] files, ProjectImportOptions? options = null) {
-            UProject project = ReadProject(files, options);
+            UProject? project = ReadProject(files, options);
             if (project != null) {
                 DocManager.Inst.ExecuteCmd(new LoadProjectNotification(project));
             }
@@ -131,7 +150,7 @@ namespace OpenUtau.Core.Format {
         /// </summary>
         /// <param name="files">Names of the files to be loaded</param>
         public static void RecoveryProject(string[] files) {
-            UProject project = ReadProject(files);
+            UProject? project = ReadProject(files);
             if (project != null) {
                 string originalPath = project.FilePath.Replace("-autosave.ustx", ".ustx").Replace("-backup.ustx", ".ustx");
                 if (File.Exists(originalPath)) {

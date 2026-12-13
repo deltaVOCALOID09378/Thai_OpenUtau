@@ -1,12 +1,3 @@
-﻿// ============================================================================
-// 1. วัน/เดือน/ปี: 31 ตุลาคม พ.ศ. 2569 / 31 October 2026
-// 2. ชื่อไฟล์โค้ด: USTx.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 1.1
-// 4. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Core/Format/USTx.cs
-// 5. หน้าที่: จัดการโครงสร้างไฟล์โปรเจกต์ USTX และกำหนดค่าคงที่ Expression มาตรฐาน (เพิ่ม CLRY และ XSY)
-// 6. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Agentic AI | Original by OpenUtau Authors
-// ============================================================================
-
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -24,8 +15,6 @@ namespace OpenUtau.Core.Format {
         public const string DYN = "dyn";
         public const string PITD = "pitd";
         public const string CLR = "clr";
-        public const string CLRY = "clry";
-        public const string XSY = "xsy";
         public const string ENG = "eng";
         public const string VEL = "vel";
         public const string VOL = "vol";
@@ -46,15 +35,18 @@ namespace OpenUtau.Core.Format {
         public const string TENC = "tenc";
         public const string VOIC = "voic";
         public const string OPEC = "opec";
+        public const string CLRY = "clry";
+        public const string XSY = "xsy";
+        public const string GRWC = "grwc";
+        public const string RPIT = "rpit";
+        public const string PITO = "pito";
 
         public static readonly string[] required = { DYN, PITD, CLR, ENG, VEL, VOL, ATK, DEC };
 
         public static void AddDefaultExpressions(UProject project) {
             project.RegisterExpression(new UExpressionDescriptor("dynamics (curve)", DYN, -240, 120, 0) { type = UExpressionType.Curve });
-            project.RegisterExpression(new UExpressionDescriptor("pitch deviation (curve)", PITD, -8192, 8192, 0) { type = UExpressionType.Curve });
+            project.RegisterExpression(new UExpressionDescriptor("pitch deviation (curve)", PITD, -1200, 1200, 0) { type = UExpressionType.Curve });
             project.RegisterExpression(new UExpressionDescriptor("voice color", CLR, false, new string[0]));
-            project.RegisterExpression(new UExpressionDescriptor("voice color (secondary)", CLRY, false, new string[0]));
-            project.RegisterExpression(new UExpressionDescriptor("cross-synthesis", XSY, 0, 100, 0) { type = UExpressionType.Curve });
             project.RegisterExpression(new UExpressionDescriptor("resampler engine", ENG, false, new string[] { "", WorldlineResampler.name }));
             project.RegisterExpression(new UExpressionDescriptor("velocity", VEL, 0, 200, 100));
             project.RegisterExpression(new UExpressionDescriptor("volume", VOL, 0, 200, 100));
@@ -74,6 +66,13 @@ namespace OpenUtau.Core.Format {
             project.RegisterExpression(new UExpressionDescriptor("tone shift (curve)", SHFC, -1200, 1200, 0) { type = UExpressionType.Curve });
             project.RegisterExpression(new UExpressionDescriptor("tension (curve)", TENC, -100, 100, 0) { type = UExpressionType.Curve });
             project.RegisterExpression(new UExpressionDescriptor("voicing (curve)", VOIC, 0, 100, 100) { type = UExpressionType.Curve });
+            project.RegisterExpression(new UExpressionDescriptor("voice color y", CLRY, false, new string[0]));
+            project.RegisterExpression(new UExpressionDescriptor("cross synthesis (curve)", XSY, 0, 100, 0) { type = UExpressionType.Curve });
+            project.RegisterExpression(new UExpressionDescriptor("growl (curve)", GRWC, 0, 100, 0) { type = UExpressionType.Curve });
+            // Absolute pitches in cents, for expression graphs: the pitch the DiffSinger pitch model rendered, and
+            // the user's own pitch override.
+            project.RegisterExpression(new UExpressionDescriptor("rendered pitch (masked curve)", RPIT, 2400, 10800, 6000) { type = UExpressionType.MaskedCurve });
+            project.RegisterExpression(new UExpressionDescriptor("pitch override (masked curve)", PITO, 2400, 10800, 6000) { type = UExpressionType.MaskedCurve });
 
             string message = string.Empty;
             if (ValidateExpression(project, "g", GEN)) {
@@ -93,7 +92,6 @@ namespace OpenUtau.Core.Format {
                 DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(e));
             }
         }
-
         private static bool ValidateExpression(UProject project, string flag, string abbr) {
             if (project.expressions.Any(e => e.Value.flag == flag && e.Value.abbr != abbr)) {
                 var oldExp = project.expressions.First(e => e.Value.flag == flag && e.Value.abbr != abbr);
@@ -160,8 +158,7 @@ namespace OpenUtau.Core.Format {
                     exp.name = "attack";
                     project.expressions[ATK] = exp;
                     project.parts
-                        .Where(part => part is UVoicePart)
-                        .Select(part => part as UVoicePart)
+                        .OfType<UVoicePart>()
                         .SelectMany(part => part.notes)
                         .SelectMany(note => note.phonemeExpressions)
                         .Where(exp => exp.abbr == "acc")
@@ -172,8 +169,7 @@ namespace OpenUtau.Core.Format {
             }
             if (project.ustxVersion < new Version(0, 5)) {
                 project.parts
-                    .Where(part => part is UVoicePart)
-                    .Select(part => part as UVoicePart)
+                    .OfType<UVoicePart>()
                     .SelectMany(part => part.notes)
                     .Where(note => note.lyric.StartsWith("..."))
                     .ToList()
@@ -181,10 +177,8 @@ namespace OpenUtau.Core.Format {
                 project.ValidateFull();
             }
             if (project.ustxVersion < new Version(0, 6)) {
-#pragma warning disable CS0612 // Type or member is obsolete
                 project.timeSignatures = new List<UTimeSignature> { new UTimeSignature(0, project.beatPerBar, project.beatUnit) };
                 project.tempos = new List<UTempo> { new UTempo(0, project.bpm) };
-#pragma warning restore CS0612 // Type or member is obsolete
                 project.ValidateFull();
             }
             if (project.ustxVersion < new Version(0, 7)) {

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.ML.OnnxRuntime;
@@ -23,9 +23,9 @@ namespace OpenUtau.Core.G2p {
         };
 
         private static object lockObj = new object();
-        private static IG2p dict;
-        private static Dictionary<string, int> graphemeIndexes;
-        private static InferenceSession session;
+        private static IG2p? dict;
+        private static Dictionary<string, int>? graphemeIndexes;
+        private static InferenceSession? session;
         private static Dictionary<string, string[]> predCache = new Dictionary<string, string[]>();
 
         public ArpabetPlusG2p() {
@@ -43,9 +43,9 @@ namespace OpenUtau.Core.G2p {
                     session = tuple.Item2;
                 }
             }
-            Dict = dict;
+            Dict = dict!;
             PredCache = predCache;
-            GraphemeIndexes = graphemeIndexes;
+            GraphemeIndexes = graphemeIndexes!;
             Phonemes = phonemes;
             Session = session;
         }

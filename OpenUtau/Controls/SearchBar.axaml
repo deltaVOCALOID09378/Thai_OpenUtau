@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:OpenUtau.App.ViewModels"
              xmlns:c="using:OpenUtau.App.Controls"
+             x:DataType="vm:SearchNoteViewModel"
              x:Class="OpenUtau.App.Controls.SearchBar" Focusable="False">
   <Grid ColumnDefinitions="Auto,Auto,100,40,28,28,28,28" Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
     <RadioButton Grid.Column="0" Content="{DynamicResource pianoroll.menu.searchnote.note}" Margin="2,0,0,0" IsChecked="{Binding NoteMode}"/>
@@ -11,7 +12,7 @@
     <RadioButton Grid.Column="1" Content="{DynamicResource pianoroll.menu.searchnote.alias}" Margin="2,0,4,0" IsChecked="{Binding !NoteMode, Mode=OneWay}"/>
     
     <c:WorkspacePanelTextBox Grid.Column="2" Name="box" Classes="workspacePanelTextBox" Margin="0" VerticalAlignment="Center" HorizontalAlignment="Stretch"
-             Text="{Binding SearchWord}" Focusable="True" Watermark="{Binding Watermark}"
+             Text="{Binding SearchWord}" Focusable="True" PlaceholderText="{Binding Watermark}"
              GotFocus="Box_GotFocus"  KeyDown="Box_KeyDown"/>
     
     <TextBlock Grid.Column="3" Text="{Binding ResultCount}" Width="54" VerticalAlignment="Center" TextAlignment="Center"/>

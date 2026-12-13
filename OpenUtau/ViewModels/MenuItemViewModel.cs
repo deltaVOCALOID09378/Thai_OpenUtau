@@ -13,7 +13,7 @@ using OpenUtau.App.Controls;
 using OpenUtau.Core.Ustx;
 
 namespace OpenUtau.App.ViewModels {
-    public class MenuItemViewModel {
+    public partial class MenuItemViewModel {
         public object? Header { get; set; }
         public ICommand? Command { get; set; }
         public ICommand? SecondaryCommand { get; set; }
@@ -69,7 +69,7 @@ namespace OpenUtau.App.ViewModels {
         public override object HeaderViewModel => Header!;
     }
 
-    public class PhonemizerMenuItemViewModel : MenuItemViewModel {
+    public partial class PhonemizerMenuItemViewModel : MenuItemViewModel {
         public override object HeaderViewModel => this;
 
         public PhonemizerMenuItemViewModel(
@@ -109,7 +109,7 @@ namespace OpenUtau.App.ViewModels {
         }
     }
 
-    public class SingerMenuItemViewModel : MenuItemViewModel {
+    public partial class SingerMenuItemViewModel : MenuItemViewModel {
         Grid? singerMenuRow;
         public override object HeaderViewModel => singerMenuRow ??= SingerMenuRow.Create(this);
         public new object? Icon => null;

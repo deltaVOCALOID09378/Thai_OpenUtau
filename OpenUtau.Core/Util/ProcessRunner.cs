@@ -1,4 +1,4 @@
-﻿// ============================================================================
+// ============================================================================
 // 1. วัน/เดือน/ปี: 1 พฤศจิกายน พ.ศ. 2569 / 01 November 2026
 // 2. ชื่อไฟล์โค้ด: ProcessRunner.cs
 // 3. ลำดับเวอร์ชันของไฟล์: 1.2
@@ -18,7 +18,7 @@ namespace OpenUtau.Core.Util {
     public static class ProcessRunner {
         public static bool DebugSwitch { get; set; }
 
-        public static string Run(string file, string args, ILogger logger, string workDir = null, int timeoutMs = 60000) {
+        public static string Run(string file, string args, ILogger logger, string? workDir = null, int timeoutMs = 60000) {
             if (!File.Exists(file)) {
                 throw new FileNotFoundException($"Executable {file} not found.");
             }
@@ -26,6 +26,7 @@ namespace OpenUtau.Core.Util {
             var output = new StringBuilder();
             var outputLock = new object();
 
+            // Signals used to ensure the async stdout/stderr readers have flushed all data before we read `output`.
             using var stdoutDone = new ManualResetEventSlim(false);
             using var stderrDone = new ManualResetEventSlim(false);
             using (var proc = new Process()) {
@@ -35,7 +36,7 @@ namespace OpenUtau.Core.Util {
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
                     CreateNoWindow = true,
-                    WorkingDirectory = workDir,
+                    WorkingDirectory = workDir ?? string.Empty,
                 };
 
                 proc.OutputDataReceived += (o, e) => {
@@ -58,6 +59,9 @@ namespace OpenUtau.Core.Util {
                     }
                     if (!string.IsNullOrEmpty(e.Data)) {
                         logger.Error($"ProcessRunner >>> [thread-{threadId}] {e.Data}");
+                    }
+                    lock (outputLock) {
+                        output.AppendLine(e.Data);
                     }
                     lock (outputLock) {
                         output.AppendLine(e.Data);

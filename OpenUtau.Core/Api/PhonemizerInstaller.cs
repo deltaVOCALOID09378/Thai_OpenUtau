@@ -12,7 +12,7 @@ namespace OpenUtau.Core.Api
             new Task(() => {
                 DocManager.Inst.ExecuteCmd(new SingersChangedNotification());
                 DocManager.Inst.ExecuteCmd(new ProgressBarNotification(0, $"Installed {fileName}"));
-            }).Start(DocManager.Inst.MainScheduler);
+            }).Start(DocManager.Inst.MainScheduler ?? TaskScheduler.Default);
         }
     }
 }

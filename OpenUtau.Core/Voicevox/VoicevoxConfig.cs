@@ -1,9 +1,9 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using Newtonsoft.Json.Linq;
+using System.Text.Json.Nodes;
 using OpenUtau.Classic;
 using OpenUtau.Core.Ustx;
 using OpenUtau.Core.Util;
@@ -17,67 +17,77 @@ using Serilog;
 namespace OpenUtau.Core.Voicevox {
     public class VoicevoxConfig {
         //Information that each Singer has
-        public Supported_features supported_features;
+        public Supported_features supported_features = new Supported_features();
         public string name = string.Empty;
         public string speaker_uuid = string.Empty;
-        public List<Styles> styles;
+        public List<Styles> styles = new List<Styles>();
         public string version = string.Empty;
         public string policy = string.Empty;
         public string portraitPath = string.Empty;
 
-        public List<Style_infos> style_infos;
+        public List<Style_infos>? style_infos;
         //Prepare for future additions of Teacher Singer.
-        public List<(string name, Styles styles)> base_singer_style;
+        public List<(string name, Styles styles)>? base_singer_style;
         public string base_singer_name = string.Empty;
         public string base_singer_style_name = string.Empty;
 
         public static VoicevoxConfig Load(USinger singer) {
             try {
                 var response = VoicevoxClient.Inst.SendRequest(new VoicevoxURL() { method = "GET", path = "/engine_manifest" });
-                var jObj = JObject.Parse(response.Item1);
-                if (jObj.ContainsKey("detail")) {
+                var jObj = JsonObject.Parse(response.Item1);
+                if (jObj?.AsObject().ContainsKey("detail") == true) {
                     var errorMessage = $"Response was incorrect. : {jObj}";
                     Log.Error(errorMessage);
                     throw new VoicevoxException(errorMessage);
                 }
-                var manifest = jObj.ToObject<Engine_manifest>();
-                manifest.SaveLicenses(singer.Location);
+                var manifest = Json.Deserialize<Engine_manifest>(jObj);
+                if (manifest != null) {
+                    try {
+                        manifest.SaveLicenses(singer.Location);
+                    } catch (Exception e) {
+                        // Licenses are not needed to sing, so keep loading the singer.
+                        // The version file is not updated, so saving is retried next time.
+                        Log.Error(e, "Could not save Licenses.");
+                    }
+                }
             } catch (Exception e) {
-                var errorMessage = $"Could not load Licenses.:{e}";
+                var errorMessage = $"Could not load engine manifest.:{e}";
                 Log.Error(errorMessage);
                 throw new VoicevoxException(errorMessage, e);
             }
             try {
 
                 var response = VoicevoxClient.Inst.SendRequest(new VoicevoxURL() { method = "GET", path = "/singers" });
-                var jObj = JObject.Parse(response.Item1);
-                if (jObj.ContainsKey("detail")) {
+                var jObj = JsonObject.Parse(response.Item1);
+                if (jObj?.AsObject().ContainsKey("detail") == true) {
                     var errorMessage = $"Response was incorrect. : {jObj}";
                     Log.Error(errorMessage);
                     throw new VoicevoxException(errorMessage);
                 }
-                var configs = jObj["json"].ToObject<List<RawVoicevoxConfig>>();
-                var parentDirectory = Directory.GetParent(singer.Location).ToString();
+                var configs = Json.Deserialize<List<RawVoicevoxConfig>>(jObj?["json"]);
+                var parentDirectory = Directory.GetParent(singer.Location)?.ToString() ?? singer.Location;
                 List<VoicevoxConfig> vvList = new List<VoicevoxConfig>();
-                foreach (RawVoicevoxConfig rowVoicevoxConfig in configs) {
+                foreach (RawVoicevoxConfig rowVoicevoxConfig in configs ?? Enumerable.Empty<RawVoicevoxConfig>()) {
                     VoicevoxConfig voicevoxConfig = rowVoicevoxConfig.Convert();
                     var folderPath = Path.Join(parentDirectory, voicevoxConfig.name);
                     var filePath = Path.Join(folderPath, "character.yaml");
-                    if (!File.Exists(filePath)) {
+                    if (!File.Exists(filePath) || !string.Equals(singer.Version, voicevoxConfig.version, StringComparison.Ordinal)) {
                         Directory.CreateDirectory(folderPath);
-                        string typename = string.Empty;
-                        SingerTypeUtils.SingerTypeNames.TryGetValue(USingerType.Voicevox, out typename);
+                        SingerTypeUtils.SingerTypeNames.TryGetValue(USingerType.Voicevox, out string? typename);
                         var config = new VoicebankConfig() {
                             Name = voicevoxConfig.name,
                             TextFileEncoding = Encoding.UTF8.WebName,
-                            SingerType = typename,
+                            SingerType = typename ?? string.Empty,
                             PortraitHeight = 600,
-                            Portrait = $"{voicevoxConfig.name}_portrait.png"
+                            Portrait = $"{voicevoxConfig.name}_portrait.png",
+                            Image = voicevoxConfig.styles != null && voicevoxConfig.styles.Count > 0
+                                    ? $"{voicevoxConfig.name}_{voicevoxConfig.styles[0].name}_icon.png"
+                                    : $"{voicevoxConfig.name}_icon.png",
+                            Version = voicevoxConfig.version
                         };
                         using (var stream = File.Open(filePath, FileMode.Create)) {
                             config.Save(stream);
                         }
-                        //Create an empty file to read. May write information in the future?
                         File.WriteAllText(Path.Join(folderPath, "character.txt"), string.Empty);
                     }
                     vvList.Add(voicevoxConfig);
@@ -88,18 +98,16 @@ namespace OpenUtau.Core.Voicevox {
                 Log.Error(errorMessage);
                 throw new VoicevoxException(errorMessage, e);
             }
-
-            return new VoicevoxConfig();
         }
         public void LoadInfo(VoicevoxConfig voicevoxConfig, string location) {
             if (voicevoxConfig.style_infos == null) {
                 var queryurl = new VoicevoxURL() { method = "GET", path = "/singer_info", query = new Dictionary<string, string> { { "speaker_uuid", voicevoxConfig.speaker_uuid } } };
                 var response = VoicevoxClient.Inst.SendRequest(queryurl);
-                var jObj = JObject.Parse(response.Item1);
-                if (jObj.ContainsKey("detail")) {
+                var jObj = JsonObject.Parse(response.Item1);
+                if (jObj?.AsObject().ContainsKey("detail") == true) {
                     Log.Error($"Response was incorrect. : {jObj}");
                 } else {
-                    var rawSinger_Info = jObj.ToObject<RawSinger_info>();
+                    var rawSinger_Info = Json.Deserialize<RawSinger_info>(jObj);
                     if (rawSinger_Info != null) {
                         rawSinger_Info.SetInfo(voicevoxConfig, location);
                     }
@@ -111,16 +119,16 @@ namespace OpenUtau.Core.Voicevox {
 
     public class Engine_manifest {
         public class Update_infos {
-            public string version;
-            public IList<string> descriptions;
-            public IList<string> contributors;
+            public string version = string.Empty;
+            public IList<string> descriptions = new List<string>();
+            public IList<string> contributors = new List<string>();
 
         }
         public class Dependency_licenses {
-            public string name;
-            public string version;
-            public string license;
-            public string text;
+            public string name = string.Empty;
+            public string version = string.Empty;
+            public string license = string.Empty;
+            public string text = string.Empty;
 
         }
         public class Supported_features {
@@ -137,36 +145,64 @@ namespace OpenUtau.Core.Voicevox {
 
         }
 
-        public string manifest_version;
-        public string name;
-        public string brand_name;
-        public string uuid;
-        public string url;
-        public string icon;
+        public string manifest_version = string.Empty;
+        public string name = string.Empty;
+        public string brand_name = string.Empty;
+        public string uuid = string.Empty;
+        public string url = string.Empty;
+        public string icon = string.Empty;
         public int default_sampling_rate;
-        public int frame_rate;
-        public string terms_of_service;
-        public IList<Update_infos> update_infos;
-        public IList<Dependency_licenses> dependency_licenses;
-        public string supported_vvlib_manifest_version;
-        public Supported_features supported_features;
+        public double frame_rate;
+        public string terms_of_service = string.Empty;
+        public IList<Update_infos> update_infos = new List<Update_infos>();
+        public IList<Dependency_licenses> dependency_licenses = new List<Dependency_licenses>();
+        public string supported_vvlib_manifest_version = string.Empty;
+        public Supported_features supported_features = new Supported_features();
+
+        const string VersionFileName = "manifest_version.txt";
 
         public void SaveLicenses(string location) {
-            var parentDirectory = Directory.GetParent(location).ToString();
+            var parentDirectory = Directory.GetParent(location)?.ToString() ?? location;
             var licenseDirectory = Path.Join(parentDirectory, "Licenses");
-            if (!Directory.Exists(licenseDirectory)) {
-                Directory.CreateDirectory(licenseDirectory);
+            Directory.CreateDirectory(licenseDirectory);
+
+            var versionFilePath = Path.Join(licenseDirectory, VersionFileName);
+            string savedVersion = File.Exists(versionFilePath)
+                ? File.ReadAllText(versionFilePath).Trim()
+                : string.Empty;
+            if (savedVersion.Equals(manifest_version)) {
+                return;
             }
-            var filePath = Path.Join(licenseDirectory, "terms_of_service.txt");
-            if (!string.IsNullOrEmpty(terms_of_service)) {
-                File.WriteAllText(filePath, terms_of_service);
-            }
-            foreach (var item in dependency_licenses) {
-                item.name = item.name.Replace("\"","");
-                filePath = Path.Join(licenseDirectory, $"{item.name}_License.txt");
-                if (!string.IsNullOrEmpty(item.text)) {
-                    File.WriteAllText(filePath, $"license:{item.license}\nversion:{item.version}\n\n" + item.text);
+
+            foreach (var file in Directory.GetFiles(licenseDirectory)) {
+                if (Path.GetFileName(file).Equals(VersionFileName, StringComparison.OrdinalIgnoreCase)) {
+                    continue;
                 }
+                try {
+                    File.Delete(file);
+                } catch (Exception e) {
+                    Log.Warning($"Could not delete {file}: {e.Message}");
+                }
+            }
+
+            if (!string.IsNullOrEmpty(terms_of_service)) {
+                File.WriteAllText(Path.Join(licenseDirectory, "terms_of_service.txt"), terms_of_service);
+            }
+            if (dependency_licenses != null) {
+                var invalidChars = Path.GetInvalidFileNameChars();
+                foreach (var item in dependency_licenses) {
+                    if (string.IsNullOrEmpty(item.name) || string.IsNullOrEmpty(item.text)) {
+                        continue;
+                    }
+                    var fileName = new string(item.name.Replace("\"", "")
+                        .Select(c => invalidChars.Contains(c) ? '_' : c).ToArray());
+                    File.WriteAllText(Path.Join(licenseDirectory, $"{fileName}_License.txt"),
+                        $"license:{item.license}\nversion:{item.version}\n\n" + item.text);
+                }
+            }
+
+            if (!string.IsNullOrEmpty(manifest_version)) {
+                File.WriteAllText(versionFilePath, manifest_version);
             }
         }
     }
@@ -224,23 +260,23 @@ namespace OpenUtau.Core.Voicevox {
     }
 
     public class Supported_features {
-        public string permitted_synthesis_morphing;
+        public string permitted_synthesis_morphing = string.Empty;
 
     }
     public class Styles {
-        public string name;
+        public string name = string.Empty;
         public int id;
-        public string type;
+        public string type = string.Empty;
 
     }
     class RawVoicevoxConfig {
-        public Supported_features supported_features;
-        public string name;
-        public string speaker_uuid;
-        public List<Styles> styles;
-        public string version;
-        public string base_singer_name;
-        public string base_singer_style_name;
+        public Supported_features supported_features = new Supported_features();
+        public string name = string.Empty;
+        public string speaker_uuid = string.Empty;
+        public List<Styles> styles = new List<Styles>();
+        public string version = string.Empty;
+        public string base_singer_name = string.Empty;
+        public string base_singer_style_name = string.Empty;
 
         public VoicevoxConfig Convert() {
             VoicevoxConfig voicevoxConfig = new VoicevoxConfig();

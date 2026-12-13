@@ -14,18 +14,23 @@ using OpenUtau.Core.Ustx;
 using Serilog;
 
 namespace OpenUtau.Core {
-    public abstract class MachineLearningPhonemizer : Phonemizer {
-        protected readonly Dictionary<int, List<Tuple<string, int>>> partResult = new();
-        protected readonly Dictionary<int, string> unrecognizedLyrics = new();
+    public abstract class MachineLearningPhonemizer : Phonemizer
+    {
+        protected Dictionary<int, List<Tuple<string, int>>> partResult = new Dictionary<int, List<Tuple<string, int>>>();
+        protected Dictionary<int, string> unrecognizedLyrics = new Dictionary<int, string>();
         private readonly Dictionary<int, Exception> partExceptions = new();
+        private Exception? lastProcessPartException;
 
         public override void SetUp(Note[][] groups, UProject project, UTrack track) {
+            base.SetUp(groups, project, track);
             SetUpException = null;
+            lastProcessPartException = null;
             partResult.Clear();
             unrecognizedLyrics.Clear();
             partExceptions.Clear();
-            if (groups.Length == 0) return;
-
+            if (groups.Length == 0) {
+                return;
+            }
             var lyrics = groups.Select(group => group[0].lyric).ToArray();
             var romanizedLyrics = Romanize(lyrics).ToArray();
             if (romanizedLyrics.Length != groups.Length) {
@@ -55,6 +60,7 @@ namespace OpenUtau.Core {
             try {
                 ProcessPart(phrase.ToArray());
             } catch (Exception e) {
+                lastProcessPartException = e;
                 foreach (var group in phrase) {
                     partExceptions[group[0].position] = e;
                 }
@@ -70,6 +76,7 @@ namespace OpenUtau.Core {
                 };
             }
 
+
             // DELTA SYNTH: Resilient fallback phoneme to avoid unhandled exceptions during playback/rendering
             string fallbackPhoneme = notes[0].lyric;
             if (unrecognizedLyrics.TryGetValue(notes[0].position, out var lyric) && !string.IsNullOrEmpty(lyric)) {
@@ -78,7 +85,7 @@ namespace OpenUtau.Core {
             if (string.IsNullOrWhiteSpace(fallbackPhoneme)) {
                 fallbackPhoneme = "SP";
             }
-            Exception? cause = partExceptions.TryGetValue(notes[0].position, out var partEx) ? partEx : SetUpException;
+            Exception? cause = partExceptions.TryGetValue(notes[0].position, out var partEx) ? partEx : (lastProcessPartException ?? SetUpException);
 
             return new Result {
                 phonemes = new[] {

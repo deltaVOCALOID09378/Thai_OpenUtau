@@ -13,7 +13,8 @@
              xmlns:vm="using:OpenUtau.App.ViewModels"
              xmlns:c="using:OpenUtau.App.Controls"
              mc:Ignorable="d" d:DesignWidth="300" d:DesignHeight="600"
-             x:Class="OpenUtau.App.Views.DiffSingerPreferencesPane"
+             x:DataType="vm:PreferencesViewModel"
+        x:Class="OpenUtau.App.Views.DiffSingerPreferencesPane"
              x:Name="DiffSingerPrefsRoot"
              FontFamily="Leelawadee UI, sans-serif"
              Background="#1A1A1A" Foreground="#F0F0F0">

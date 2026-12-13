@@ -100,7 +100,7 @@ namespace OpenUtau.Core.AutoPitch
         /// <summary>
         /// วิเคราะห์บริบททางดนตรีของโน้ต
         /// </summary>
-        private static NoteContext AnalyzeContext(UNote current, UNote prev, UNote next, UPart part, TimeAxis? timeAxis)
+        private static NoteContext AnalyzeContext(UNote current, UNote? prev, UNote? next, UPart part, TimeAxis? timeAxis)
         {
             double durationMs;
             if (timeAxis != null)

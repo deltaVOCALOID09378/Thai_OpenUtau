@@ -1,34 +1,36 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Text;
 using OpenUtau.Core.Ustx;
 
 namespace OpenUtau.Classic {
     public class Voicebank {
-        public string BasePath;
-        public string File;
-        public string Name;
+        public string BasePath = string.Empty;
+        public string File = string.Empty;
+        public string Name = string.Empty;
         public Dictionary<string, string> LocalizedNames = new Dictionary<string, string>();
-        public string Image;
-        public string Portrait;
+        public List<string> SearchTerms = new List<string>();
+        public string? Image;
+        public string? Portrait;
         public float PortraitOpacity;
         public int PortraitHeight;
-        public string Author;
-        public string Voice;
-        public string Web;
-        public string Version;
-        public string Sample;
-        public string OtherInfo;
-        public string DefaultPhonemizer;
-        public Encoding TextFileEncoding;
+        public string? Author;
+        public string? Voice;
+        public string? Web;
+        public string? Version;
+        public string? Sample;
+        public string? OtherInfo;
+        public string? DefaultPhonemizer;
+        public Encoding TextFileEncoding = Encoding.UTF8;
         public USingerType SingerType = USingerType.Classic;
         public List<OtoSet> OtoSets = new List<OtoSet>();
         public List<Subbank> Subbanks = new List<Subbank>();
-        public string Id;
+        public string Id = string.Empty;
         public bool? UseFilenameAsAlias = null;
 
         public void Reload() {
-            Name = null;
+            Name = string.Empty;
             LocalizedNames.Clear();
+            SearchTerms.Clear();
             Image = null;
             Portrait = null;
             PortraitOpacity = 0;
@@ -39,11 +41,12 @@ namespace OpenUtau.Classic {
             Version = null;
             Sample = null;
             OtherInfo = null;
-            TextFileEncoding = null;
+            DefaultPhonemizer = null;
+            TextFileEncoding = Encoding.UTF8;
             SingerType = USingerType.Classic;
             OtoSets.Clear();
             Subbanks.Clear();
-            Id = null;
+            Id = string.Empty;
             UseFilenameAsAlias = null;
             VoicebankLoader.LoadVoicebank(this);
         }
@@ -54,8 +57,8 @@ namespace OpenUtau.Classic {
     }
 
     public class OtoSet {
-        public string File;
-        public string Name;
+        public string File = string.Empty;
+        public string Name = string.Empty;
         public List<Oto> Otos = new List<Oto>();
 
         public override string ToString() {
@@ -64,9 +67,9 @@ namespace OpenUtau.Classic {
     }
 
     public class Oto {
-        public string Alias;
-        public string Phonetic;
-        public string Wav;
+        public string Alias = string.Empty;
+        public string Phonetic = string.Empty;
+        public string Wav = string.Empty;
 
         // Wav layout:
         // |-offset-|-consonant-(fixed)-|-stretched-|-cutoff-|

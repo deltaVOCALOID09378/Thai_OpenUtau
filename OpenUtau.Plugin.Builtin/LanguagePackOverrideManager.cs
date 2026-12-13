@@ -85,8 +85,8 @@ namespace OpenUtau.Plugin.Builtin {
                         }
 
                         // Register our enhanced factory if not already registered
-                        if (!factories.ContainsKey(ourType)) {
-                            factories[ourType] = PhonemizerFactory.Get(ourType);
+                        if (!factories.ContainsKey(ourType) && PhonemizerFactory.Get(ourType) is { } factory) {
+                            factories[ourType] = factory;
                         }
                     }
 

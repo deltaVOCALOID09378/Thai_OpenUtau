@@ -147,7 +147,7 @@ namespace OpenUtau.App.Capture
 
                 using var rtb = new RenderTargetBitmap(new PixelSize(width, height), dpi);
                 rtb.Render(control);
-                await Task.Run(() => rtb.Save(fullPath));
+                await Task.Run(() => rtb.Save(fullPath, PngBitmapEncoderOptions.Default));
 
                 Log.Information($"Piano Roll picture captured: {fullPath}");
                 OnStatusChanged?.Invoke($"Saved picture: {filename}");
@@ -327,7 +327,7 @@ namespace OpenUtau.App.Capture
                     {
                         using var rtb = new RenderTargetBitmap(new PixelSize(width, height), dpi);
                         rtb.Render(targetControl);
-                        rtb.Save(ffmpegStdin);
+                        rtb.Save(ffmpegStdin, PngBitmapEncoderOptions.Default);
                         ffmpegStdin.Flush();
                     }
                     catch (Exception ex)

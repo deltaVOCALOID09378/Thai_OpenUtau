@@ -9,7 +9,7 @@ using OpenUtau.Core.Ustx;
 
 namespace OpenUtau.Classic {
     class UstNote {
-        public string lyric;
+        public string lyric = string.Empty;
         public int position;
         public int duration;
         public int noteNum;
@@ -18,11 +18,11 @@ namespace OpenUtau.Classic {
         public int? intensity;
         public int? modulation;
         public int? decay;
-        public string flags;
-        public string filename;
-        public string alias;
-        public UPitch pitch;
-        public UVibrato vibrato;
+        public string? flags;
+        public string? filename;
+        public string? alias;
+        public UPitch? pitch;
+        public UVibrato? vibrato;
 
         public UstNote() { }
 
@@ -37,7 +37,7 @@ namespace OpenUtau.Classic {
                 intensity = (int)phoneme.GetExpression(project, track, Ustx.VOL).Item1;
                 modulation = (int)phoneme.GetExpression(project, track, Ustx.MOD).Item1;
                 flags = FlagsToString(phoneme.GetResamplerFlags(project, track));
-                if (phoneme.oto != null && phoneme.oto.File != null) {
+                if (track.Singer != null && phoneme.oto != null && phoneme.oto.File != null) {
                     var relativePath = Path.GetRelativePath(track.Singer.Location, phoneme.oto.File);
                     filename = relativePath;
                     alias = phoneme.oto.Alias;
@@ -137,7 +137,7 @@ namespace OpenUtau.Classic {
         }
 
         void WriteVibrato(StreamWriter writer) {
-            if ((vibrato?.length ?? 0) > 0) {
+            if (vibrato != null && vibrato.length > 0) {
                 writer.WriteLine($"VBR={vibrato.length},{vibrato.period},{vibrato.depth},{vibrato.@in},{vibrato.@out},{vibrato.shift},{vibrato.drift}");
             }
         }
@@ -156,7 +156,7 @@ namespace OpenUtau.Classic {
         public void Parse(int lastNotePos, int lastNoteEnd, List<IniLine> iniLines, out float? noteTempo) {
             const string format = "<param>=<value>";
             noteTempo = null;
-            string pbs = null, pbw = null, pby = null, pbm = null;
+            string? pbs = null, pbw = null, pby = null, pbm = null;
             int? delta = null;
             int? duration = null;
             int? length = null;
@@ -276,7 +276,7 @@ namespace OpenUtau.Classic {
             }
         }
 
-        void ParsePitchBend(string pbs, string pbw, string pby, string pbm) {
+        void ParsePitchBend(string? pbs, string? pbw, string? pby, string? pbm) {
             var pitch = this.pitch != null ? this.pitch.Clone() : new UPitch() ;
             var points = pitch.data;
 
@@ -386,7 +386,7 @@ namespace OpenUtau.Classic {
             }
         }
 
-        static bool ParseFloat(string s, out float value) {
+        static bool ParseFloat(string? s, out float value) {
             if (string.IsNullOrEmpty(s)) {
                 value = 0;
                 return true;

@@ -1,6 +1,4 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
-#pragma warning disable CS8632
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,7 +14,7 @@ namespace OpenUtau.Plugin.Builtin {
     // Version: v
     public class PolishCVCPhonemizer : SyllableBasedPhonemizer {
 
-        private readonly string[] vowels = "a A e E i o u y".Split(" ");
+        private readonly new string[] vowels = "a A e E i o u y".Split(" ");
         protected override string[] GetVowels() => vowels;
 
         protected override List<string> ProcessSyllable(Syllable syllable) {
@@ -24,7 +22,7 @@ namespace OpenUtau.Plugin.Builtin {
             string[] cc = syllable.cc;
             string v = syllable.v;
 
-            string basePhoneme;
+            string? basePhoneme;
             var phonemes = new List<string>();
             if (syllable.IsStartingV) {
                 basePhoneme = $"- {v}";
@@ -47,7 +45,9 @@ namespace OpenUtau.Plugin.Builtin {
                     phonemes.Add(cc[i]);
                 }
             }
-            phonemes.Add(basePhoneme);
+            if (basePhoneme != null) {
+                phonemes.Add(basePhoneme);
+            }
             return phonemes;
         }
 
@@ -67,6 +67,15 @@ namespace OpenUtau.Plugin.Builtin {
             }
 
             return phonemes;
+        }
+
+        // Endings has 50 ticks gap
+        protected override bool NoGap => true;
+
+        protected override double GetTransitionBasicLengthMs(string alias, int tone, PhonemeAttributes attr) {
+            double otoLength = GetTransitionBasicLengthMsByOto(alias, tone, attr);
+
+            return otoLength;
         }
     }
 }

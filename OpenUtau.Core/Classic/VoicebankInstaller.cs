@@ -121,18 +121,19 @@ namespace OpenUtau.Classic {
         private void AdjustBasePath(IArchive archive, string archivePath, List<string> touches) {
             var dirsAndFiles = archive.Entries
                 .Select(e => e.Key)
+                .OfType<string>()
                 .Where(k => !string.IsNullOrEmpty(k))
                 .ToHashSet();
             var rootDirs = archive.Entries
-                .Where(e => e.IsDirectory && !string.IsNullOrEmpty(e.Key))
-                .Where(e => !e.Key.Contains("..") && !Path.IsPathRooted(e.Key))
-                .Where(e => (e.Key.IndexOf('\\') < 0 || e.Key.IndexOf('\\') == e.Key.Length - 1)
+                .Where(e => e.IsDirectory && e.Key != null && !string.IsNullOrEmpty(e.Key)
+                         && !e.Key.Contains("..") && !Path.IsPathRooted(e.Key)
+                         && (e.Key.IndexOf('\\') < 0 || e.Key.IndexOf('\\') == e.Key.Length - 1)
                          && (e.Key.IndexOf('/') < 0 || e.Key.IndexOf('/') == e.Key.Length - 1))
                 .ToArray();
             var rootFiles = archive.Entries
-                .Where(e => !e.IsDirectory && !string.IsNullOrEmpty(e.Key))
-                .Where(e => !e.Key.Contains("..") && !Path.IsPathRooted(e.Key))
-                .Where(e => !e.Key.Contains('\\') && !e.Key.Contains('/') && e.Key != kInstallTxt)
+                .Where(e => !e.IsDirectory && e.Key != null && !string.IsNullOrEmpty(e.Key)
+                         && !e.Key.Contains("..") && !Path.IsPathRooted(e.Key)
+                         && !e.Key.Contains('\\') && !e.Key.Contains('/') && e.Key != kInstallTxt)
                 .ToArray();
             if (rootFiles.Count() > 0) {
                 // Need to create root folder.
@@ -148,17 +149,18 @@ namespace OpenUtau.Classic {
                 return;
             }
             foreach (var rootDir in rootDirs) {
-                if (!dirsAndFiles.Contains($"{rootDir.Key}{kCharacterTxt}") &&
-                    !dirsAndFiles.Contains($"{rootDir.Key}\\{kCharacterTxt}") &&
-                    !dirsAndFiles.Contains($"{rootDir.Key}/{kCharacterTxt}")) {
-                    touches.Add(Path.Combine(basePath, rootDir.Key, kCharacterTxt));
+                var key = rootDir.Key!;
+                if (!dirsAndFiles.Contains($"{key}{kCharacterTxt}") &&
+                    !dirsAndFiles.Contains($"{key}\\{kCharacterTxt}") &&
+                    !dirsAndFiles.Contains($"{key}/{kCharacterTxt}")) {
+                    touches.Add(Path.Combine(basePath, key, kCharacterTxt));
                 }
             }
         }
 
         static string HashPath(string path) {
             string file = Path.GetFileName(path);
-            string dir = Path.GetDirectoryName(path);
+            string? dir = Path.GetDirectoryName(path);
             file = $"{XXH32.DigestOf(Encoding.UTF8.GetBytes(file)):x8}";
             if (string.IsNullOrEmpty(dir)) {
                 return file;

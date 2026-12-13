@@ -160,6 +160,16 @@ namespace OpenUtau.App.Controls {
                 nameof(ShowPhonemizerTags),
                 o => o.ShowPhonemizerTags,
                 (o, v) => o.ShowPhonemizerTags = v);
+        public static readonly DirectProperty<NotesCanvas, bool> ShowPlaybackNoteHighlightProperty =
+            AvaloniaProperty.RegisterDirect<NotesCanvas, bool>(
+                nameof(ShowPlaybackNoteHighlight),
+                o => o.ShowPlaybackNoteHighlight,
+                (o, v) => o.ShowPlaybackNoteHighlight = v);
+        public static readonly DirectProperty<NotesCanvas, bool> ShowPlaybackNoteBounceProperty =
+            AvaloniaProperty.RegisterDirect<NotesCanvas, bool>(
+                nameof(ShowPlaybackNoteBounce),
+                o => o.ShowPlaybackNoteBounce,
+                (o, v) => o.ShowPlaybackNoteBounce = v);
         public static readonly StyledProperty<bool> PitchFocusDimProperty =
             AvaloniaProperty.Register<NotesCanvas, bool>(nameof(PitchFocusDim));
 
@@ -203,6 +213,16 @@ namespace OpenUtau.App.Controls {
         public bool ShowPhonemizerTags {
             get => showPhonemizerTags;
             private set => SetAndRaise(ShowPhonemizerTagsProperty, ref showPhonemizerTags, value);
+        }
+        private bool showPlaybackNoteHighlight;
+        private bool showPlaybackNoteBounce;
+        public bool ShowPlaybackNoteHighlight {
+            get => showPlaybackNoteHighlight;
+            set => SetAndRaise(ShowPlaybackNoteHighlightProperty, ref showPlaybackNoteHighlight, value);
+        }
+        public bool ShowPlaybackNoteBounce {
+            get => showPlaybackNoteBounce;
+            set => SetAndRaise(ShowPlaybackNoteBounceProperty, ref showPlaybackNoteBounce, value);
         }
         public bool PitchFocusDim {
             get => GetValue(PitchFocusDimProperty);
@@ -311,11 +331,13 @@ namespace OpenUtau.App.Controls {
             }
 
             void RenderNoteBodies() {
+                RenderOutsideOpenPart(viewModel, context);
+                RenderOtherPartsOnTrack(viewModel, context, leftTick, rightTick, noteCornerRadius);
                 foreach (var note in Part.notes) {
                     if (note.LeftBound >= rightTick || note.RightBound <= leftTick) {
                         continue;
                     }
-                    RenderNoteBody(note, viewModel, context, noteCornerRadius);
+                    RenderNoteBody(note, Part, viewModel, context, noteCornerRadius);
                 }
             }
 
@@ -380,7 +402,48 @@ namespace OpenUtau.App.Controls {
             context.DrawRectangle(Brushes.Transparent, null, Bounds.WithX(0).WithY(0));
         }
 
-        private void RenderNoteBody(UNote note, NotesViewModel viewModel, DrawingContext context, double cornerRadius) {
+        // Shades where the open part isn't, darker on a dark theme to show as much.
+        static readonly IBrush OutsideOpenPartLight = new SolidColorBrush(Avalonia.Media.Colors.Black, 0.12);
+        static readonly IBrush OutsideOpenPartDark = new SolidColorBrush(Avalonia.Media.Colors.Black, 0.35);
+        // How solid the notes of the other parts on the track are.
+        public const double OtherPartOpacity = 0.6;
+
+        /// <summary>Shades the piano roll before and after the open part, where its notes can't go.</summary>
+        private void RenderOutsideOpenPart(NotesViewModel viewModel, DrawingContext context) {
+            double start = viewModel.TickToneToPoint(0, 0).X;
+            double end = viewModel.TickToneToPoint(Part!.Duration, 0).X;
+            var brush = ThemeManager.IsDarkMode ? OutsideOpenPartDark : OutsideOpenPartLight;
+            if (start > 0) {
+                context.FillRectangle(brush, new Rect(0, 0, start, Bounds.Height));
+            }
+            if (end < Bounds.Width) {
+                context.FillRectangle(brush, new Rect(end, 0, Bounds.Width - end, Bounds.Height));
+            }
+        }
+
+        /// <summary>
+        /// Draws the notes of the other voice parts on the open part's track, as notes of the open part
+        /// look but see-through, under the open part's notes.
+        /// </summary>
+        private void RenderOtherPartsOnTrack(NotesViewModel viewModel, DrawingContext context, double leftTick, double rightTick, double cornerRadius) {
+            using var opacity = context.PushOpacity(OtherPartOpacity);
+            foreach (var other in viewModel.OtherPartsOnTrack) {
+                // Ticks of the other part, relative to the open part as the view's ticks are.
+                int offset = other.position - Part!.position;
+                if (other.position + other.Duration <= Part.position + leftTick || Part.position + rightTick <= other.position) {
+                    continue;
+                }
+                using var moved = context.PushTransform(Matrix.CreateTranslation(offset * TickWidth, 0));
+                foreach (var note in other.notes) {
+                    if (note.LeftBound + offset >= rightTick || note.RightBound + offset <= leftTick) {
+                        continue;
+                    }
+                    RenderNoteBody(note, other, viewModel, context, cornerRadius);
+                }
+            }
+        }
+
+        private void RenderNoteBody(UNote note, UVoicePart part, NotesViewModel viewModel, DrawingContext context, double cornerRadius) {
             List<string> triggerItems = new List<string> { "br", "-", "AP", "SP", "ap", "sp", "pau", "sil", "R", "cl", "vf", "hh", "exh", "'", "・", "息", ".sil", ".br", ".cl", ".hh" };
             Point leftTop = viewModel.TickToneToPoint(note.position, note.AdjustedTone);
             leftTop = leftTop.WithX(leftTop.X + 1).WithY(Math.Round(leftTop.Y));
@@ -388,9 +451,9 @@ namespace OpenUtau.App.Controls {
             size = size.WithWidth(size.Width - 1).WithHeight(Math.Floor(size.Height));
             Point rightBottom = new Point(leftTop.X + size.Width, leftTop.Y + size.Height);
             bool hasError = note.Error;
-            if (!hasError && Part != null && Part.phonemes != null) {
+            if (!hasError && part.phonemes != null) {
                 int phonemeCount = 0;
-                foreach (var p in Part.phonemes) {
+                foreach (var p in part.phonemes) {
                     if (p.Parent == note) {
                         phonemeCount++;
                         if (p.Error) {
@@ -399,14 +462,14 @@ namespace OpenUtau.App.Controls {
                         }
                     }
                 }
-                if (!hasError && Part.PhonemesUpToDate && phonemeCount == 0 && !note.lyric.StartsWith("+") && !note.lyric.StartsWith("-")) {
+                if (!hasError && part.PhonemesUpToDate && phonemeCount == 0 && !note.lyric.StartsWith("+") && !note.lyric.StartsWith("-")) {
                     hasError = true;
                 }
             }
             // ดึงสีของแทร็กเพลงในจุดเดียวกับที่เลือกนักร้อง (Track Color Integration)
             TrackColor? trackColor = null;
-            if (Part != null && Part.trackNo >= 0 && viewModel.Project != null && Part.trackNo < viewModel.Project.tracks.Count) {
-                var track = viewModel.Project.tracks[Part.trackNo];
+            if (part.trackNo >= 0 && viewModel.Project != null && part.trackNo < viewModel.Project.tracks.Count) {
+                var track = viewModel.Project.tracks[part.trackNo];
                 if (!string.IsNullOrEmpty(track.TrackColor)) {
                     trackColor = ThemeManager.GetTrackColor(track.TrackColor);
                 }
@@ -500,17 +563,17 @@ namespace OpenUtau.App.Controls {
             int txtsize = 14;
             // หากสีแถบโน้ตเป็นสีขาวหรือสีสว่าง ให้ใช้ตัวอักษรสีดำเสมอ ในทุกกรณี
             IBrush lyricBrush = IsLightColorBrush(fillBrush) ? Brushes.Black : Brushes.White;
-            var textLayout = TextLayoutCache.Get(displayLyric, lyricBrush, txtsize);
+            var textLayout = TextLayoutCache.Get(displayLyric, lyricBrush, txtsize, useUiFont: Preferences.Default.UseUiFontForNotes);
             if (txtsize > size.Height) {
                 return;
             }
             if (textLayout.Height + 5 < size.Height) {
                 txtsize = (int)(12 * (size.Height / textLayout.Height));
-                textLayout = TextLayoutCache.Get(displayLyric, lyricBrush, txtsize);
+                textLayout = TextLayoutCache.Get(displayLyric, lyricBrush, txtsize, useUiFont: Preferences.Default.UseUiFontForNotes);
             }
             if (textLayout.Width + 5 > size.Width) {
                 displayLyric = displayLyric[0] + "..";
-                textLayout = TextLayoutCache.Get(displayLyric, lyricBrush, txtsize);
+                textLayout = TextLayoutCache.Get(displayLyric, lyricBrush, txtsize, useUiFont: Preferences.Default.UseUiFontForNotes);
                 if (textLayout.Width + 5 > size.Width) {
                     return;
                 }

@@ -188,7 +188,7 @@ namespace OpenUtau.Core.DiffSinger {
                 // string tensor
                 // data
                 foreach (var element in tensor.ToArray()) {
-                    writer.Write(element!.ToString());
+                    writer.Write(element?.ToString() ?? string.Empty);
                 }
             } else {
                 // numeric tensor

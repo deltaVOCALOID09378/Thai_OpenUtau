@@ -1,4 +1,3 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,9 +11,9 @@ namespace OpenUtau.Plugin.Builtin {
     // Version: v
     public class FrenchVCCVPhonemizer : SyllableBasedPhonemizer {
 
-        private readonly string[] vowels = "A,E,e,2,9,i,o,O,u,y,a,U,0,A',E',e',2',9',i',o',O',u',y',a',U',0'".Split(",");
-        private readonly string[] consonants = "b,d,f,g,Z,k,l,m,n,p,R,s,S,t,v,w,j,z,J,H,h,4,r,_hh".Split(",");
-        private readonly Dictionary<string, string> dictionaryReplacements = (
+        private new readonly string[] vowels = "A,E,e,2,9,i,o,O,u,y,a,U,0,A',E',e',2',9',i',o',O',u',y',a',U',0'".Split(",");
+        private new readonly string[] consonants = "b,d,f,g,Z,k,l,m,n,p,R,s,S,t,v,w,j,z,J,H,h,4,r,_hh".Split(",");
+        private new readonly Dictionary<string, string> dictionaryReplacements = (
             "aa=A;ai=E;ei=e;eu=2;ee=2;oe=9;ii=i;au=o;oo=O;ou=u;uu=y;an=a;in=U;un=U;on=0;uy=H;" +
             "bb=b;dd=d;ff=f;gg=g;jj=Z;kk=k;ll=l;mm=m;nn=n;pp=p;rr=R;ss=s;ch=S;tt=t;vv=v;ww=w;yy=j;zz=z;gn=J;4=4;hh=h;").Split(';')
                 .Select(entry => entry.Split('='))
@@ -37,7 +36,6 @@ namespace OpenUtau.Plugin.Builtin {
             string[] cc = syllable.cc;
             string v = syllable.v;
             var lastC = cc.Length - 1;
-            var firstC = 0;
 
             string basePhoneme;
             var phonemes = new List<string>();
@@ -255,23 +253,17 @@ namespace OpenUtau.Plugin.Builtin {
             return phonemes;
         }
 
+        // Endings has 50 ticks gap
+        protected override bool NoGap => true;
 
-        protected override double GetTransitionBasicLengthMs(string alias = "") {
-            foreach (var c in shortConsonants) {
-                if (alias.EndsWith(c)) {
-                    return base.GetTransitionBasicLengthMs() * 0.75;
-                }
-            }
-            foreach (var c in longConsonants) {
-                if (alias.EndsWith(c)) {
-                    return base.GetTransitionBasicLengthMs() * 1.5;
-                }
-            }
-            return base.GetTransitionBasicLengthMs() * 1.25;
+        protected override double GetTransitionBasicLengthMs(string alias, int tone, PhonemeAttributes attr) {
+            double otoLength = GetTransitionBasicLengthMsByOto(alias, tone, attr);
+
+            return otoLength;
         }
 
-        protected override string[] GetSymbols(Note note) {
-            string[] original = base.GetSymbols(note);
+        protected override string[]? GetSymbols(Note note) {
+            string[]? original = base.GetSymbols(note);
             if (original == null) {
                 return null;
             }
@@ -288,10 +280,6 @@ namespace OpenUtau.Plugin.Builtin {
                     }
                 }
                 convert.Add(c);
-            }
-
-            if (convert == null) {
-                return null;
             }
 
             return convert.ToArray();

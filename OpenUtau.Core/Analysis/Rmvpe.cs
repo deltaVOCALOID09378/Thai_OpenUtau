@@ -148,8 +148,8 @@ public class RmvpeResult {
         var frameMs = TimeStepSeconds * 1000.0;
         var partStartMs = project.timeAxis.TickPosToMsPos(part.position);
         var existingCurve = part.curves.FirstOrDefault(c => c.abbr == Format.Ustx.PITD);
-        var oldXs = existingCurve?.xs.ToArray();
-        var oldYs = existingCurve?.ys.ToArray();
+        var oldXs = existingCurve?.xs.ToArray() ?? Array.Empty<int>();
+        var oldYs = existingCurve?.ys.ToArray() ?? Array.Empty<int>();
         var curve = existingCurve?.Clone() ?? new UCurve(descriptor);
         var pendingPoints = new List<PitchPoint>();
         var pendingNoteIndex = -1;
@@ -221,12 +221,7 @@ public class RmvpeTranscriber : IDisposable {
     public RmvpeTranscriber() {
         modelPath = ResolveModelPath();
         if (!File.Exists(modelPath)) {
-            throw new MessageCustomizableException(
-                "RMVPE not found",
-                "<translate:errors.failed.transcribe.rmvpe>",
-                new FileNotFoundException(modelPath),
-                false,
-                new[] { modelPath });
+            throw new MissingPackageException("rmvpe");
         }
         Log.Information("RMVPE loading model from {ModelPath}", modelPath);
         var modelBytes = File.ReadAllBytes(modelPath);
@@ -262,8 +257,12 @@ public class RmvpeTranscriber : IDisposable {
     }
 
     public RmvpeResult? Infer(UWavePart wavePart, double startMs = 0, double endMs = 0) {
+        var samples = wavePart.Samples;
+        if (samples == null || samples.Length == 0) {
+            return null;
+        }
         int startSample = 0;
-        int endSample = wavePart.Samples.Length / wavePart.channels;
+        int endSample = samples.Length / wavePart.channels;
         int totalSamples = endSample;
         if (startMs > 0 || endMs > 0) {
             if (startMs > 0) {
@@ -278,7 +277,7 @@ public class RmvpeTranscriber : IDisposable {
         if (endSample <= startSample) {
             return null;
         }
-        var mono = ToMono(wavePart.Samples, startSample, endSample, wavePart.channels);
+        var mono = ToMono(samples, startSample, endSample, wavePart.channels);
         var resampled = ResampleTo16k(mono, wavePart.sampleRate);
         var waveform = new DenseTensor<float>(new[] { 1, resampled.Length });
         for (int i = 0; i < resampled.Length; ++i) {

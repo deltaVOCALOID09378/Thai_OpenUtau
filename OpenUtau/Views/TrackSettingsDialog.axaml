@@ -88,18 +88,9 @@
   </Window.Styles>
 
   <Border Margin="{Binding $parent[Window].WindowDecorationMargin}">
-    <DockPanel Margin="12">
+    <Grid RowDefinitions="*,Auto" Margin="12">
 
-      <!-- ===== ปุ่มด้านล่าง ===== -->
-      <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal"
-                  HorizontalAlignment="Right" Margin="0,12,0,0">
-        <Button Classes="primary accent"
-                Content="{DynamicResource button.ok}"
-                IsDefault="True"
-                Click="OnOkClicked"/>
-      </StackPanel>
-
-      <StackPanel Spacing="10">
+      <StackPanel Grid.Row="0" Spacing="10">
 
         <!-- ===== Renderer ===== -->
         <Border Classes="section">
@@ -160,7 +151,27 @@
           </StackPanel>
         </Border>
 
+        <Border Classes="section" IsVisible="{Binding !HasRenderer}">
+          <TextBlock Text="{DynamicResource warning.renderer}" TextWrapping="Wrap" Foreground="#FF8866"/>
+        </Border>
+        <Border Classes="section" IsVisible="{Binding HasRenderer}">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="header" Text="{DynamicResource tracks.expressiongraph}"/>
+            <ComboBox HorizontalAlignment="Stretch"
+                      ItemsSource="{Binding Graphs}"
+                      SelectedItem="{Binding Graph}"/>
+          </StackPanel>
+        </Border>
       </StackPanel>
-    </DockPanel>
+
+      <!-- ===== ปุ่มด้านล่าง ===== -->
+      <StackPanel Grid.Row="1" Orientation="Horizontal"
+                  HorizontalAlignment="Right" Margin="0,12,0,0">
+        <Button Classes="primary accent"
+                Content="{DynamicResource button.ok}"
+                IsDefault="True"
+                Click="OnOkClicked"/>
+      </StackPanel>
+    </Grid>
   </Border>
 </Window>

@@ -1,6 +1,4 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
-#pragma warning disable CS8632
 using System.Collections.Generic;
 using System.Linq;
 using OpenUtau.Api;
@@ -35,7 +33,7 @@ namespace OpenUtau.Plugin.Builtin {
                 .ToDictionary(t => t.Item1, t => t.Item2);
         }
 
-        private USinger singer;
+        private USinger? singer;
 
         // Simply stores the singer in a field.
         public override void SetSinger(USinger singer) => this.singer = singer;
@@ -91,25 +89,27 @@ namespace OpenUtau.Plugin.Builtin {
             };
         }
 
-        private bool CheckOtoUntilHit(string[] input, Note note, out UOto oto) {
-            oto = default;
+        private bool CheckOtoUntilHit(string[] input, Note note, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out UOto? oto) {
+            oto = null;
+            if (singer == null) {
+                return false;
+            }
             var attr = note.phonemeAttributes?.FirstOrDefault(attr => attr.index == 0) ?? default;
-            string color = attr.voiceColor ?? "";
+            string color = attr.voiceColor ?? GetParentVoiceColor();
+            int shift = attr.toneShift ?? GetParentToneShift();
+            int? alt = attr.alternate ?? GetParentAlternate();
 
             var otos = new List<UOto>();
             foreach (string test in input) {
-                if (singer.TryGetMappedOto(test + attr.alternate, note.tone + attr.toneShift, color, out var otoAlt)) {
+                if (singer.TryGetMappedOto(test + alt, note.tone + shift, color, out var otoAlt)) {
                     otos.Add(otoAlt);
-                } else if (singer.TryGetMappedOto(test, note.tone + attr.toneShift, color, out var otoCandidacy)) {
+                } else if (singer.TryGetMappedOto(test, note.tone + shift, color, out var otoCandidacy)) {
                     otos.Add(otoCandidacy);
                 }
             }
 
             if (otos.Count > 0) {
-                oto = otos.FirstOrDefault(oto => oto.IsColorMatch(color));
-                if (oto == null) {
-                    oto = otos.First();
-                }
+                oto = otos.FirstOrDefault(o => o.IsColorMatch(color)) ?? otos.First();
                 return true;
             }
             return false;

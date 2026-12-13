@@ -1,4 +1,3 @@
-#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
 // ============================================================================
 // Date         : 21/10/2026 (B.E. 2569 / A.D. 2026)
@@ -41,6 +40,9 @@ namespace OpenUtau.App {
         };
         public static FilePickerFileType MUSICXML { get; } = new("MUSICXML") {
             Patterns = new[] { "*.musicxml" },
+        };
+        public static FilePickerFileType ExpressionGraph { get; } = new("Expression Graph") {
+            Patterns = new[] { "*.ougraph" },
         };
         public static FilePickerFileType SVP { get; } = new("SynthV Project") {
             Patterns = new[] { "*.svp" },

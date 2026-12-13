@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenUtau.Core.Util;
@@ -38,17 +38,24 @@ namespace OpenUtau.Core.Ustx {
         public string outputDir = "Vocal";
         public string cacheDir = "UCache";
         [YamlMember(SerializeAs = typeof(string))]
-        public Version ustxVersion;
+        public Version ustxVersion = new Version(0, 7);
         [YamlIgnore] public int resolution => 480;
 
-        [Obsolete("Since ustx v0.6")] public double bpm = 120;
-        [Obsolete("Since ustx v0.6")] public int beatPerBar = 4;
-        [Obsolete("Since ustx v0.6")] public int beatUnit = 4;
+        /// <summary>Legacy field for ustx &lt; v0.6 deserialization; migrated on load into tempos.</summary>
+        public double bpm = 120;
+        /// <summary>Legacy field for ustx &lt; v0.6 deserialization; migrated on load into timeSignatures.</summary>
+        public int beatPerBar = 4;
+        /// <summary>Legacy field for ustx &lt; v0.6 deserialization; migrated on load into timeSignatures.</summary>
+        public int beatUnit = 4;
 
         public Dictionary<string, UExpressionDescriptor> expressions = new Dictionary<string, UExpressionDescriptor>();
         public string[] expSelectors = new string[] { Format.Ustx.DYN, Format.Ustx.PITD, Format.Ustx.CLR, Format.Ustx.ENG, Format.Ustx.VEL, Format.Ustx.VOL, Format.Ustx.ATK, Format.Ustx.DEC, Format.Ustx.GEN, Format.Ustx.BRE };
         public int expPrimary = 0;
         public int expSecondary = 1;
+        /// <summary>The expression graph library; null when the project has none.</summary>
+        public List<ExpressionGraph.UExpressionGraph>? expressionGraphs;
+        /// <summary>The default graph id for each renderer; tracks can override it.</summary>
+        public Dictionary<string, string>? defaultExpressionGraphs;
         public int key = 0;//Music key of the project, 0 = C, 1 = C#, 2 = D, ..., 11 = B
         public bool keyIsMajor = true;
         public List<UTimeSignature> timeSignatures;
@@ -168,6 +175,12 @@ namespace OpenUtau.Core.Ustx {
             foreach (var kv in expressions) {
                 project.expressions.Add(kv.Key, kv.Value.Clone());
             }
+            // The graph library and each renderer's default go along; track overrides don't, as the
+            // template's tracks are new.
+            project.expressionGraphs = expressionGraphs?.Select(g => g.Clone()).ToList();
+            project.defaultExpressionGraphs = defaultExpressionGraphs == null
+                ? null
+                : new Dictionary<string, string>(defaultExpressionGraphs);
             return project;
         }
 
@@ -191,6 +204,7 @@ namespace OpenUtau.Core.Ustx {
             foreach (var part in parts) {
                 part.AfterLoad(this, tracks[part.trackNo]);
             }
+            ExpressionGraph.ExpressionGraphProgram.LogProblems(this);
         }
 
         public void Validate(ValidateOptions options) {

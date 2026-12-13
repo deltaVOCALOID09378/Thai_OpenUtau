@@ -1,6 +1,4 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
-#pragma warning disable CS8632
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -10,16 +8,16 @@ using OpenUtau.Core;
 //without potentially breaking the existing Enunu Phonemizers and renderers.
 namespace OpenUtau.Plugin.Builtin.EnunuOnnx {
     class EnunuConfig {
-        public string tablePath;
-        public string questionPath;
+        public string tablePath = string.Empty;
+        public string questionPath = string.Empty;
         public int sampleRate;
         public double framePeriod;
-        public string modelDir;
-        public string statsDir;
-        public EnunuDurationConfig duration;
-        public EnunuTimelagConfig timelag;
+        public string modelDir = string.Empty;
+        public string statsDir = string.Empty;
+        public EnunuDurationConfig duration = new();
+        public EnunuTimelagConfig timelag = new();
 
-        public static EnunuConfig Load(string configPath, Encoding encoding = null) {
+        public static EnunuConfig Load(string configPath, Encoding? encoding = null) {
             encoding = encoding ?? Encoding.UTF8;
             var configTxt = File.ReadAllText(configPath, encoding);
             RawEnunuConfig config = Yaml.DefaultDeserializer.Deserialize<RawEnunuConfig>(configTxt);
@@ -29,24 +27,24 @@ namespace OpenUtau.Plugin.Builtin.EnunuOnnx {
 
 
     class EnunuTimelagConfig {
-        public string checkpoint;
-        public List<int> allowedRange;
-        public List<int> allowedRangeRest;
+        public string checkpoint = string.Empty;
+        public List<int> allowedRange = new();
+        public List<int> allowedRangeRest = new();
     }
     class EnunuDurationConfig {
-        public string checkpoint;
+        public string checkpoint = string.Empty;
 
     }
 
     class RawEnunuConfig {
-        public string tablePath;
-        public string questionPath;
-        public int sampleRate;
-        public double framePeriod;
-        public string modelDir;
-        public string statsDir;
-        public EnunuDurationConfig duration;
-        public EnunuTimelagConfig timelag;
+        public string tablePath = string.Empty;
+        public string questionPath = string.Empty;
+        public int sampleRate = 0;
+        public double framePeriod = 0;
+        public string modelDir = string.Empty;
+        public string statsDir = string.Empty;
+        public EnunuDurationConfig duration = new();
+        public EnunuTimelagConfig timelag = new();
 
         public EnunuConfig Convert() {
             EnunuConfig enunuConfig = new EnunuConfig();

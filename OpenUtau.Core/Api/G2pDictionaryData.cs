@@ -1,4 +1,4 @@
-﻿namespace OpenUtau.Api {
+namespace OpenUtau.Api {
     /// <summary>
     /// Data class used to deserialize yaml dictionary.
     /// </summary>
@@ -13,7 +13,7 @@
             public string[] phonemes;
         }
 
-        public SymbolData[] symbols;
-        public Entry[] entries;
+        public SymbolData[]? symbols;
+        public Entry[]? entries;
     }
 }

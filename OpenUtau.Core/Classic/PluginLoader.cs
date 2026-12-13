@@ -39,17 +39,17 @@ namespace OpenUtau.Classic {
                         return null;
                     }
                 })
-                .Where(plugin => plugin != null)
+                .OfType<Plugin>()
                 .ToArray();
         }
 
-        private static Plugin ParsePluginTxt(string filePath, Encoding encoding) {
+        private static Plugin? ParsePluginTxt(string filePath, Encoding encoding) {
             using (var stream = File.OpenRead(filePath)) {
                 using (var reader = new StreamReader(stream, encoding)) {
                     var plugin = new Plugin();
                     var otherLines = new List<string>();
                     while (!reader.EndOfStream) {
-                        string rawLine = reader.ReadLine();
+                        string? rawLine = reader.ReadLine();
                         if (rawLine == null) {
                             continue;
                         }
@@ -77,7 +77,7 @@ namespace OpenUtau.Classic {
                                 if (execute.StartsWith(".\\")) {
                                     execute = execute.Substring(2);
                                 }
-                                plugin.Executable = Path.Combine(Path.GetDirectoryName(filePath), execute);
+                                plugin.Executable = Path.Combine(Path.GetDirectoryName(filePath) ?? string.Empty, execute);
                             } else if (s[0] == "notes" && s[1] == "all") {
                                 plugin.AllNotes = true;
                             } else if (s[0] == "shell" && s[1] == "use") {

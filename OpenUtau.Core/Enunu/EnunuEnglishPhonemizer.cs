@@ -1,21 +1,16 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
-using K4os.Hash.xxHash;
 using OpenUtau.Api;
-using OpenUtau.Core.Editing;
-using OpenUtau.Core.Ustx;
 using OpenUtau.Core.G2p;
+using OpenUtau.Core.Ustx;
 using Serilog;
 
 namespace OpenUtau.Core.Enunu {
     [Phonemizer("Enunu English Phonemizer", "English", "O3", language: "ENUNU")]
     public class EnunuEnglishPhonemizer : EnunuPhonemizer {
-        readonly string PhonemizerType = "ENUNU EN";
-
-        protected IG2p g2p;
+        protected IG2p g2p = G2pDictionary.NewBuilder().Build();
         //index,position,is_start
         protected readonly List<Tuple<int, int, bool>> alignments = new List<Tuple<int, int, bool>>();
 
@@ -60,15 +55,12 @@ namespace OpenUtau.Core.Enunu {
         public override void SetSinger(USinger singer) {
             this.singer = singer as EnunuSinger;
             g2p = LoadG2p();
-            if (port == null) {
-                port = EnunuUtils.SetPortNum();
-            }
         }
 
         string[] GetSymbols(Note note) {
             if (string.IsNullOrEmpty(note.phoneticHint)) {
                 // User has not provided hint, query CMUdict.
-                return g2p.Query(note.lyric.ToLowerInvariant());
+                return g2p.Query(note.lyric.ToLowerInvariant()) ?? Array.Empty<string>();
             }
             // Split space-separated symbols into an array.
             return note.phoneticHint.Split()

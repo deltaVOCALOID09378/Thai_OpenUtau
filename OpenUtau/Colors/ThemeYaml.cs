@@ -20,6 +20,7 @@ public class ThemeYaml {
 
     public string Name = "Custom YAML";
     public bool IsDarkMode;
+    public string Transparency = "Transparent";
 
     public string BackgroundColor = "#FFFFFF";
     public string BackgroundColorPointerOver = "#F0F0F0";
@@ -129,6 +130,7 @@ public class ThemeYaml {
         ThemePaletteNormalizer.Normalize(this);
 
         ThemeApplicator.ApplyCustomBase();
+        Application.Current.Resources["ThemeTransparencyLevelHint"] = CustomTheme.ParseTransparency(Transparency);
         Application.Current.Resources["IsDarkMode"] = IsDarkMode;
         foreach (var key in ThemeColorCatalog.AllResourceKeys) {
             SetResourceColor(key, GetColor(key) ?? string.Empty);

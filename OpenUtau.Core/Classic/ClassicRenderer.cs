@@ -42,7 +42,8 @@ namespace OpenUtau.Classic {
             Ustx.GENC,
             Ustx.TENC,
             Ustx.BREC,
-            Ustx.VOIC
+            Ustx.VOIC,
+            Ustx.GRWC,
         };
 
         public USingerType SingerType => USingerType.Classic;
@@ -84,10 +85,10 @@ namespace OpenUtau.Classic {
                         lock (Renderers.GetCacheLock(item.outputFile)) {
                             bool needsResample = !File.Exists(item.outputFile) || new FileInfo(item.outputFile).Length < 44;
                             if (needsResample) {
-                                if (!(item.resampler is WorldlineResampler)) {
+                                if (!(item.resampler is WorldlineResampler or HifisamplerResampler)) {
                                     VoicebankFiles.Inst.CopySourceTemp(item.inputFile, item.inputTemp, item.resampler);
                                 }
-                                if (!item.phone.direct) {
+                                if (!item.phone.direct && item.resampler != null) {
                                     try {
                                         item.resampler.DoResamplerReturnsFile(item, Log.Logger);
                                     } catch (Exception ex) {
@@ -103,7 +104,7 @@ namespace OpenUtau.Classic {
                                         }
                                     }
                                 }
-                                if (!(item.resampler is WorldlineResampler)) {
+                                if (!(item.resampler is WorldlineResampler or HifisamplerResampler)) {
                                     VoicebankFiles.Inst.CopyBackMetaFiles(item.inputFile, item.inputTemp, item.resampler);
                                 }
                             }
@@ -143,15 +144,17 @@ namespace OpenUtau.Classic {
                             Log.Error(e, $"Failed to render: failed to open {wavPath}");
                         }
                     }
-                    if (result.samples == null) {
-                        foreach (var item in resamplerItems) {
-                            VoicebankFiles.Inst.CopySourceTemp(item.inputFile, item.inputTemp, item.resampler);
-                        }
-                        var wavtool = ToolsManager.Inst.GetWavtool(phrase.wavtool);
+                }
+                if (result.samples == null) {
+                    foreach (var item in resamplerItems) {
+                        VoicebankFiles.Inst.CopySourceTemp(item.inputFile, item.inputTemp, item.resampler);
+                    }
+                    var wavtool = ToolsManager.Inst.GetWavtool(phrase.wavtool);
+                    if (wavtool != null) {
                         result.samples = wavtool.Concatenate(resamplerItems, wavPath, cancellation);
-                        foreach (var item in resamplerItems) {
-                            VoicebankFiles.Inst.CopyBackMetaFiles(item.inputFile, item.inputTemp, item.resampler);
-                        }
+                    }
+                    foreach (var item in resamplerItems) {
+                        VoicebankFiles.Inst.CopyBackMetaFiles(item.inputFile, item.inputTemp, item.resampler);
                     }
                 }
                 progress.Complete(phrase.phones.Length, progressInfo);
@@ -163,7 +166,7 @@ namespace OpenUtau.Classic {
             return task;
         }
 
-        public RenderPitchResult LoadRenderedPitch(RenderPhrase phrase) {
+        public RenderPitchResult? LoadRenderedPitch(RenderPhrase phrase) {
             return null;
         }
 

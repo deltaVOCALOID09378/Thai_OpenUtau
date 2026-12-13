@@ -9,8 +9,10 @@
 using System;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Notifications;
 using Avalonia.Input;
 using OpenUtau.App.Controls;
+using OpenUtau.Core;
 using OpenUtau.Core.Util;
 
 namespace OpenUtau.App.Views {
@@ -19,6 +21,7 @@ namespace OpenUtau.App.Views {
 
         private readonly PianoRoll pianoRoll;
         private bool forceClose;
+        private WindowNotificationManager? notificationManager;
         private bool tikTokMode;
         private bool skipSaveSize;
         private bool inTikTokResizeLock;
@@ -40,12 +43,24 @@ namespace OpenUtau.App.Views {
             Width = ws.Width;
             Height = ws.Height;
             WindowState = (WindowState)ws.State;
+            notificationManager = new WindowNotificationManager(this) {
+                Position = NotificationPosition.BottomCenter,
+                MaxItems = 3
+            };
         }
 
-        public void WindowGotFocus(object sender, GotFocusEventArgs e) {
+        public void WindowGotFocus(object sender, FocusChangedEventArgs e) {
             if (e.Source is PianoRollDetachedWindow) {
                 pianoRoll.Focus();
             }
+        }
+
+        public bool Toast(ToastNotification toast) {
+            if (this.IsActive && notificationManager != null) {
+                notificationManager.Show(ToastControl.GetNotification(toast, this));
+                return true;
+            }
+            return false;
         }
 
         public void WindowClosing(object? sender, WindowClosingEventArgs e) {

@@ -15,7 +15,7 @@ using SharpCompress.Archives;
 namespace OpenUtau.Core {
     [Serializable]
     public class DependencyConfig {
-        public string name;
+        public string name = string.Empty;
     }
 
     public class DependencyInstaller {
@@ -32,7 +32,7 @@ namespace OpenUtau.Core {
                 dependencyConfig = Core.Yaml.DefaultDeserializer.Deserialize<DependencyConfig>(reader);
             }
             
-            string name = dependencyConfig?.name;
+            string? name = dependencyConfig?.name;
             if (string.IsNullOrEmpty(name) || name.Contains("..") || Path.IsPathRooted(name)) {
                 throw new ArgumentException("missing or invalid name in oudep.yaml");
             }

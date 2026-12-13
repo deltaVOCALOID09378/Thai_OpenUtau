@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -12,7 +12,7 @@ namespace OpenUtau.Core.Util {
             this.cultureInfo = cultureInfo;
         }
 
-        public int Compare(string x, string y) {
+        public int Compare(string? x, string? y) {
             return cultureInfo.CompareInfo.Compare(x, y);
         }
     }
@@ -22,7 +22,7 @@ namespace OpenUtau.Core.Util {
             CultureInfo culture;
             if(sortingOrder == null) {
                 //Follow the display language
-                culture = CultureInfo.GetCultureInfo(Preferences.Default.Language);
+                culture = CultureInfo.GetCultureInfo(Preferences.Default.Language ?? string.Empty);
             } else if(sortingOrder == String.Empty){
                 //Don't translate
                 culture = CultureInfo.InvariantCulture;

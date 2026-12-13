@@ -169,7 +169,7 @@ namespace OpenUtau.App.Capture {
                 using (var rtb = new RenderTargetBitmap(new PixelSize(width, height), dpi)) {
                     rtb.Render(control);
                     using (var fs = File.Create(fullPath)) {
-                        rtb.Save(fs);
+                        rtb.Save(fs, PngBitmapEncoderOptions.Default);
                     }
                 }
                 await Task.CompletedTask;
@@ -297,7 +297,7 @@ namespace OpenUtau.App.Capture {
                         using var rtb = new RenderTargetBitmap(new PixelSize(width, height), dpi);
                         rtb.Render(targetControl);
                         using var ms = new MemoryStream();
-                        rtb.Save(ms);
+                        rtb.Save(ms, PngBitmapEncoderOptions.Default);
                         frameQueue.TryAdd(ms.ToArray());
                     } catch (Exception ex) {
                         Log.Error(ex, "Frame capture tick error");

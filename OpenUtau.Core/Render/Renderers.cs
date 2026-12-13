@@ -1,12 +1,3 @@
-// ============================================================================
-// Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
-// File Name    : Renderers.cs
-// Version      : 1.2
-// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
-// File Location: OpenUtau.Core/Render/Renderers.cs
-// Description  : Renderer definitions and factory supporting Classic (MoresampleR + SimpleW default), Worldline (WorldlineR + WorldlineW), and Moresample (MoresampleR + MoresampleW) modes.
-// ============================================================================
-
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -21,6 +12,7 @@ namespace OpenUtau.Core.Render {
         public const string WORLDLINE_R = "WORLDLINE-R";
         public const string WORLDLINE_R2 = "WORLDLINE-R2";
         public const string MORESAMPLER = "MORESAMPLER";
+        public const string WORLDLINE_R11 = "WORLDLINE-R1.1";
         public const string ENUNU = "ENUNU";
         public const string VOGEN = "VOGEN";
         public const string DIFFSINGER = "DIFFSINGER";
@@ -30,47 +22,49 @@ namespace OpenUtau.Core.Render {
         public const string OPTION_WORLDLINE = "Worldline";
         public const string OPTION_MORESAMPLE = "Moresample";
 
-        static readonly string[] classicRenderers = { CLASSIC, WORLDLINE_R, MORESAMPLER };
-        static readonly string[] enunuRenderers = { ENUNU };
-        static readonly string[] vogenRenderers = { VOGEN };
-        static readonly string[] diffSingerRenderers = { DIFFSINGER };
-        static readonly string[] voicevoxRenderers = { VOICEVOX };
-        static readonly string[] noRenderers = Array.Empty<string>();
+        static readonly string[] classicRenderers = new[] { CLASSIC, WORLDLINE_R, WORLDLINE_R2, WORLDLINE_R11, MORESAMPLER };
+        static readonly string[] enunuRenderers = new[] { ENUNU };
+        static readonly string[] vogenRenderers = new[] { VOGEN };
+        static readonly string[] diffSingerRenderers = new[] { DIFFSINGER };
+        static readonly string[] voicevoxRenderers = new[] { VOICEVOX };
+        static readonly string[] noRenderers = new string[0];
 
-        // [DELTA SYNTH] Optimized using expression body format & switch statement
-        public static string[] GetSupportedRenderers(USingerType singerType) => singerType switch {
-            USingerType.Classic => classicRenderers,
-            USingerType.Enunu => enunuRenderers,
-            USingerType.Vogen => vogenRenderers,
-            USingerType.DiffSinger => diffSingerRenderers,
-            USingerType.Voicevox => voicevoxRenderers,
-            _ => noRenderers,
-        };
+        public static string[] GetSupportedRenderers(USingerType singerType) {
+            switch (singerType) {
+                case USingerType.Classic:
+                    return classicRenderers;
+                case USingerType.Enunu:
+                    return enunuRenderers;
+                case USingerType.Vogen:
+                    return vogenRenderers;
+                case USingerType.DiffSinger:
+                    return diffSingerRenderers;
+                case USingerType.Voicevox:
+                    return voicevoxRenderers;
+                default:
+                    return noRenderers;
+            }
+        }
 
-        public static List<string> getRendererOptions() => new List<string> {
-            OPTION_CLASSIC,
-            OPTION_WORLDLINE,
-            OPTION_MORESAMPLE,
-        };
+        public static List<string> getRendererOptions() {
+            return new List<string> { WORLDLINE_R, WORLDLINE_R11, CLASSIC, MORESAMPLER, OPTION_CLASSIC, OPTION_WORLDLINE, OPTION_MORESAMPLE };
+        }
 
         public static string NormalizeDefaultRendererOption(string? option) {
             if (string.IsNullOrWhiteSpace(option)) {
                 return OPTION_CLASSIC;
             }
             string trimmed = option.Trim();
-            if (trimmed.Equals(OPTION_CLASSIC, StringComparison.OrdinalIgnoreCase)
-                || trimmed.Equals(CLASSIC, StringComparison.OrdinalIgnoreCase)) {
+            if (trimmed.Equals(WORLDLINE_R11, StringComparison.OrdinalIgnoreCase)) {
+                return WORLDLINE_R11;
+            }
+            if (trimmed.Equals(OPTION_CLASSIC, StringComparison.OrdinalIgnoreCase) || trimmed.Equals(CLASSIC, StringComparison.OrdinalIgnoreCase)) {
                 return OPTION_CLASSIC;
             }
-            if (trimmed.Equals(OPTION_WORLDLINE, StringComparison.OrdinalIgnoreCase)
-                || trimmed.Equals(WORLDLINE_R, StringComparison.OrdinalIgnoreCase)
-                || trimmed.Equals(WORLDLINE_R2, StringComparison.OrdinalIgnoreCase)
-                || trimmed.StartsWith("WORLDLINE", StringComparison.OrdinalIgnoreCase)) {
+            if (trimmed.Equals(OPTION_WORLDLINE, StringComparison.OrdinalIgnoreCase) || trimmed.Equals(WORLDLINE_R, StringComparison.OrdinalIgnoreCase) || trimmed.Equals(WORLDLINE_R2, StringComparison.OrdinalIgnoreCase) || trimmed.StartsWith("WORLDLINE", StringComparison.OrdinalIgnoreCase)) {
                 return OPTION_WORLDLINE;
             }
-            if (trimmed.Equals(OPTION_MORESAMPLE, StringComparison.OrdinalIgnoreCase)
-                || trimmed.Equals(MORESAMPLER, StringComparison.OrdinalIgnoreCase)
-                || trimmed.Equals("Moresampler", StringComparison.OrdinalIgnoreCase)) {
+            if (trimmed.Equals(OPTION_MORESAMPLE, StringComparison.OrdinalIgnoreCase) || trimmed.Equals(MORESAMPLER, StringComparison.OrdinalIgnoreCase) || trimmed.Equals("Moresampler", StringComparison.OrdinalIgnoreCase)) {
                 return OPTION_MORESAMPLE;
             }
             return OPTION_CLASSIC;
@@ -79,28 +73,59 @@ namespace OpenUtau.Core.Render {
         public static string GetDefaultRenderer(USingerType singerType) {
             if (singerType == USingerType.Classic) {
                 return NormalizeDefaultRendererOption(Preferences.Default?.DefaultRenderer) switch {
+                    WORLDLINE_R11 => WORLDLINE_R11,
                     OPTION_WORLDLINE => WORLDLINE_R,
                     OPTION_MORESAMPLE => MORESAMPLER,
                     _ => CLASSIC,
                 };
             }
             var supported = GetSupportedRenderers(singerType);
-            return supported.Length > 0 ? supported[0] : CLASSIC;
+            return supported.Length > 0 ? supported[0] : string.Empty;
         }
 
-        public static IRenderer CreateRenderer(string renderer) {
-            if (renderer == CLASSIC) return new ClassicRenderer();
-            if (renderer == MORESAMPLER) return new MoresamplerRenderer();
-            if (renderer == WORLDLINE_R2) return new WorldlineRenderer(version: 2);
-            if (renderer?.StartsWith(WORLDLINE_R.Substring(0, 9), StringComparison.OrdinalIgnoreCase) == true) return new WorldlineRenderer(version: 1);
-            if (renderer == ENUNU) return new Enunu.EnunuRenderer();
-            if (renderer == VOGEN) return new Vogen.VogenRenderer();
-            if (renderer == DIFFSINGER) return new DiffSinger.DiffSingerRenderer();
-            if (renderer == VOICEVOX) return new Voicevox.VoicevoxRenderer();
+        /// <summary>
+        /// <see cref="IRenderer.ExpressionGraphSlot"/> of a renderer id; an unknown id is its own slot.
+        /// </summary>
+        public static string GetExpressionGraphSlot(string renderer) =>
+            GetOrCreate(renderer)?.ExpressionGraphSlot ?? renderer;
+
+        public static IRenderer? CreateRenderer(string? renderer) {
+            if (renderer == CLASSIC) {
+                return new ClassicRenderer();
+            } else if (renderer == MORESAMPLER) {
+                return new MoresamplerRenderer();
+            } else if (renderer == WORLDLINE_R2) {
+                return new WorldlineRenderer(version: 20);
+            } else if (renderer == WORLDLINE_R11) {
+                // Before the prefix match below, which maps any WORLDLINE-* to R1.
+                return new WorldlineRenderer(version: 11);
+            } else if (renderer?.StartsWith(WORLDLINE_R.Substring(0, 9)) ?? false) {
+                return new WorldlineRenderer(version: 10);
+            } else if (renderer == ENUNU) {
+                return new Enunu.EnunuRenderer();
+            } else if (renderer == VOGEN) {
+                return new Vogen.VogenRenderer();
+            } else if (renderer == DIFFSINGER) {
+                return new DiffSinger.DiffSingerRenderer();
+            } else if (renderer == VOICEVOX) {
+                return new Voicevox.VoicevoxRenderer();
+            }
             return null;
         }
 
-        readonly static ConcurrentDictionary<string, object> cacheLockMap = new ConcurrentDictionary<string, object>();
+        // One instance per renderer id. Renderers are stateless or globally
+        // serialized (the static lockObj fields), so sharing an instance across
+        // tracks is behaviourally identical to today while an undo/redo that
+        // toggles the renderer no longer re-creates the pipeline object.
+        static readonly ConcurrentDictionary<string, IRenderer?> rendererCache =
+            new ConcurrentDictionary<string, IRenderer?>();
+
+        public static IRenderer? GetOrCreate(string renderer) {
+            return rendererCache.GetOrAdd(renderer ?? string.Empty, CreateRenderer);
+        }
+
+        readonly static ConcurrentDictionary<string, object> cacheLockMap
+            = new ConcurrentDictionary<string, object>();
 
         public static object GetCacheLock(string key) {
             return cacheLockMap.GetOrAdd(key, _ => new object());
@@ -108,25 +133,20 @@ namespace OpenUtau.Core.Render {
 
         public static void ApplyDynamics(RenderPhrase phrase, RenderResult result) {
             const int interval = 5;
-            if (phrase.dynamics == null) return;
-
+            if (phrase.dynamics == null) {
+                return;
+            }
             int startTick = phrase.position - phrase.leading;
             double startMs = result.positionMs - result.leadingMs;
             int startSample = 0;
-
             for (int i = 0; i < phrase.dynamics.Length; ++i) {
                 int endTick = startTick + interval;
                 double endMs = phrase.timeAxis.TickPosToMsPos(endTick);
                 int endSample = Math.Min((int)((endMs - startMs) / 1000 * 44100), result.samples.Length);
-
                 float a = phrase.dynamics[i];
                 float b = (i + 1) == phrase.dynamics.Length ? phrase.dynamics[i] : phrase.dynamics[i + 1];
-
                 for (int j = startSample; j < endSample; ++j) {
-                    float val = result.samples[j] * (a + (b - a) * (j - startSample) / (endSample - startSample));
-                    if (val > 1f) val = 1f;
-                    else if (val < -1f) val = -1f;
-                    result.samples[j] = val;
+                    result.samples[j] *= a + (b - a) * (j - startSample) / (endSample - startSample);
                 }
                 startTick = endTick;
                 startSample = endSample;
@@ -136,8 +156,11 @@ namespace OpenUtau.Core.Render {
         public static IReadOnlyList<IResampler> GetSupportedResamplers(IWavtool? wavtool) {
             if (wavtool is SharpWavtool) {
                 return ToolsManager.Inst.Resamplers;
+            } else {
+                return ToolsManager.Inst.Resamplers
+                    .Where(r => !(r is WorldlineResampler))
+                    .ToArray();
             }
-            return ToolsManager.Inst.Resamplers.Where(r => !(r is WorldlineResampler)).ToArray();
         }
 
         public static IReadOnlyList<IWavtool> GetSupportedWavtools(IResampler? resampler) {

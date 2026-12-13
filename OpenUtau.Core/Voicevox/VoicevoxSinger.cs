@@ -1,11 +1,3 @@
-﻿// ============================================================================
-// 1. วัน/เดือน/ปี: 9 พฤศจิกายน พ.ศ. 2569 / 9 November 2026
-// 2. ชื่อไฟล์โค้ด: VoicevoxSinger.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 1.1
-// 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// 5. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Core/Voicevox/VoicevoxSinger.cs
-// 6. รายละเอียดการแก้ไข: ตรวจสอบความปลอดภัยของไฟล์ Portrait และ Sample ป้องกัน FileNotFoundException
-// ============================================================================
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -20,28 +12,53 @@ namespace OpenUtau.Core.Voicevox {
         public override string Id => voicebank.Id;
         public override string Name => voicebank.Name;
         public override Dictionary<string, string> LocalizedNames => voicebank.LocalizedNames;
+        public override IList<string> SearchTerms => voicebank.SearchTerms;
         public override USingerType SingerType => voicebank.SingerType;
         public override string BasePath => voicebank.BasePath;
-        public override string Author => voicebank.Author;
-        public override string Voice => voicebank.Voice;
-        public override string Location => Path.GetDirectoryName(voicebank.File);
-        public override string Web => voicebank.Web;
-        public override string Version => voicebank.Version;
-        public override string OtherInfo => voicebank.OtherInfo;
+        public override string? Author => voicebank.Author;
+        public override string? Voice => voicebank.Voice;
+        public override string Location => Path.GetDirectoryName(voicebank.File) ?? string.Empty;
+        public override string? Web => voicebank.Web;
+        public override string Version => voicebank.Version ?? string.Empty;
+        public override string? OtherInfo => voicebank.OtherInfo;
         public override IList<string> Errors => errors;
-        public override string Avatar => voicebank.Image == null ? voicevoxConfig == null ? null : voicevoxConfig.style_infos[0].icon == null ? null : voicevoxConfig.style_infos[0].icon : Path.Combine(Location, voicebank.Image);
-        public override byte[] AvatarData => avatarData;
-        public override string Portrait => voicebank.Portrait == null ? voicevoxConfig == null ? null : voicevoxConfig.portraitPath == null ? null : voicevoxConfig.style_infos[0].portrait : Path.Combine(Location, voicebank.Portrait);
+        public override string? Avatar {
+            get {
+                if (voicebank.Image != null) {
+                    return Path.Combine(Location, voicebank.Image);
+                }
+                var icon = voicevoxConfig?.style_infos?.FirstOrDefault()?.icon;
+                if (!string.IsNullOrEmpty(icon)) {
+                    return icon;
+                }
+                var fallback = Path.Combine(Location, $"{Name}_icon.png");
+                return File.Exists(fallback) ? fallback : null;
+            }
+        }
+        public override byte[]? AvatarData => avatarData;
+        public override string? Portrait {
+            get {
+                if (voicebank.Portrait != null) {
+                    return Path.Combine(Location, voicebank.Portrait);
+                }
+                var portrait = voicevoxConfig?.style_infos?.FirstOrDefault()?.portrait;
+                if (!string.IsNullOrEmpty(portrait)) {
+                    return portrait;
+                }
+                var fallback = Path.Combine(Location, $"{Name}_portrait.png");
+                return File.Exists(fallback) ? fallback : null;
+            }
+        }
         public override float PortraitOpacity => voicebank.PortraitOpacity;
         public override int PortraitHeight => voicebank.PortraitHeight;
-        public override string Sample => voicebank.Sample == null ? null : Path.Combine(Location, voicebank.Sample);
-        public override string DefaultPhonemizer => voicebank.DefaultPhonemizer;
+        public override string? Sample => voicebank.Sample == null ? null : Path.Combine(Location, voicebank.Sample);
+        public override string? DefaultPhonemizer => voicebank.DefaultPhonemizer;
         public override Encoding TextFileEncoding => voicebank.TextFileEncoding;
         public override IList<USubbank> Subbanks => subbanks;
         public override IList<UOto> Otos => otos;
 
         Voicebank voicebank;
-        public VoicevoxConfig voicevoxConfig;
+        public VoicevoxConfig? voicevoxConfig;
         List<string> errors = new List<string>();
         List<USubbank> subbanks = new List<USubbank>();
         List<UOto> otos = new List<UOto>();
@@ -50,7 +67,7 @@ namespace OpenUtau.Core.Voicevox {
         HashSet<string> phonemes = new HashSet<string>();
         Dictionary<string, string[]> table = new Dictionary<string, string[]>();
 
-        public byte[] avatarData;
+        public byte[]? avatarData;
 
         public VoicevoxSinger(Voicebank voicebank) {
             this.voicebank = voicebank;
@@ -68,17 +85,43 @@ namespace OpenUtau.Core.Voicevox {
             if (!Found) {
                 return;
             }
+            // character.yaml and images are local, so show the avatar even if the engine is unreachable.
+            try {
+                voicebank.Reload();
+            } catch (Exception e) {
+                Log.Error(e, $"Failed to reload {voicebank.File}");
+            }
+            LoadAvatar();
             try {
                 voicevoxConfig = VoicevoxConfig.Load(this);
                 voicebank.Reload();
                 Load();
+                LoadAvatar();
                 loaded = true;
             } catch (Exception e) {
                 Log.Error(e, $"Failed to load {voicebank.File}");
             }
         }
 
+        void LoadAvatar() {
+            var path = Avatar;
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) {
+                avatarData = null;
+                Log.Error("Avatar can't be found");
+                return;
+            }
+            try {
+                avatarData = File.ReadAllBytes(path);
+            } catch (Exception e) {
+                avatarData = null;
+                Log.Error(e, "Failed to load avatar data.");
+            }
+        }
+
         void Load() {
+            if (voicevoxConfig == null) {
+                return;
+            }
             if (voicevoxConfig.version.Equals("1.15.0")) {
                 Log.Error("It differs from the supported version.");
             }
@@ -143,23 +186,6 @@ namespace OpenUtau.Core.Voicevox {
                     }
                 }
             }
-
-            if (Avatar != null && File.Exists(Avatar)) {
-                try {
-                    using (var stream = new FileStream(Avatar, FileMode.Open)) {
-                        using (var memoryStream = new MemoryStream()) {
-                            stream.CopyTo(memoryStream);
-                            avatarData = memoryStream.ToArray();
-                        }
-                    }
-                } catch (Exception e) {
-                    avatarData = null;
-                    Log.Error(e, "Failed to load avatar data.");
-                }
-            } else {
-                avatarData = null;
-                Log.Error("Avatar can't be found");
-            }
         }
 
         public override bool TryGetOto(string phoneme, out UOto oto) {
@@ -170,28 +196,30 @@ namespace OpenUtau.Core.Voicevox {
                     return true;
                 }
             }
-            oto = null;
+            oto = null!;
             return false;
         }
 
-        public override IEnumerable<UOto> GetSuggestions(string text) {
-            if (text != null) {
-                text = text.ToLowerInvariant().Replace(" ", "");
-            }
-            bool all = string.IsNullOrEmpty(text);
+        public override Dictionary<string, UOto> GetSuggestions(string? text, bool isAlias) {
+            string query = text?.ToLowerInvariant().Replace(" ", "") ?? string.Empty;
+            bool all = string.IsNullOrEmpty(query);
             return table.Keys
-                .Where(key => all || key.Contains(text))
-                .Select(key => UOto.OfDummy(key));
+                .Where(key => all || key.Contains(query))
+                .ToDictionary(
+                    key => key,
+                    key => UOto.OfDummy(key)
+                );
         }
 
-        public override byte[] LoadPortrait() {
-            return string.IsNullOrEmpty(Portrait) || !File.Exists(Portrait)
+        public override byte[]? LoadPortrait() {
+            var path = Portrait;
+            return string.IsNullOrEmpty(path) || !File.Exists(path)
                 ? null
-                : File.ReadAllBytes(Portrait);
+                : File.ReadAllBytes(path);
         }
 
-        public override byte[] LoadSample() {
-            return string.IsNullOrEmpty(Sample) || !File.Exists(Sample)
+        public override byte[]? LoadSample() {
+            return string.IsNullOrEmpty(Sample)
                 ? null
                 : File.ReadAllBytes(Sample);
         }

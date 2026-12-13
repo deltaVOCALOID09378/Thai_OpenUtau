@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Linq;
 
 namespace OpenUtau.Api {
@@ -11,7 +11,7 @@ namespace OpenUtau.Api {
         public G2pRemapper(IG2p mapped,
             Dictionary<string, bool> phonemeSymbols,
             Dictionary<string, string> replacements,
-            HashSet<string> glideSymbols = null) {
+            HashSet<string>? glideSymbols = null) {
             this.mapped = mapped;
             this.phonemeSymbols = phonemeSymbols;
             this.replacements = replacements;
@@ -30,12 +30,12 @@ namespace OpenUtau.Api {
             return glideSymbols.Contains(symbol);
         }
 
-        public string[] Query(string grapheme) {
+        public string[]? Query(string grapheme) {
             var phonemes = mapped.Query(grapheme);
             if (phonemes == null) {
                 return null;
             }
-            phonemes = phonemes.Clone() as string[];
+            phonemes = (string[])phonemes.Clone();
             for (int i = 0; i < phonemes.Length; ++i) {
                 if (replacements.TryGetValue(phonemes[i], out var replacement)) {
                     phonemes[i] = replacement;

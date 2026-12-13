@@ -4,7 +4,6 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
-using Newtonsoft.Json;
 using OpenUtau.Core.Render;
 using OpenUtau.Core.Ustx;
 
@@ -36,25 +35,20 @@ namespace OpenUtau.Core.DiffSinger {
             float headMs = DiffSingerUtils.GetHeadMs(phrase);
             float tailMs = DiffSingerUtils.GetTailMs(phrase);
 
-            var notes = phrase.notes;
+            var notes = DiffSingerUtils.NotesForPitch(phrase);
             var phones = phrase.phones;
-            DiffSingerSinger singer = phrase.singer as DiffSingerSinger;
+            DiffSingerSinger? singer = phrase.singer as DiffSingerSinger;
 
             text = notes.Select(n => n.lyric)
                 .Where(s=>!s.StartsWith("+"))
                 .Prepend("SP")
                 .Append("SP")
                 .ToArray();
-            ph_seq = phones
-                .Select(p => p.phoneme)
-                .Prepend("SP")
-                .Append("SP")
-                .ToArray();
-            phDurMs = phones
-                .Select(p => p.durationMs)
-                .Prepend(headMs)
-                .Append(tailMs)
-                .ToArray();
+            frameMs = singer?.dsConfig.frameMs() ?? 10;
+            var segments = DiffSingerUtils.PaddedSegments(
+                phrase, frameMs, DiffSingerUtils.headFrames, DiffSingerUtils.tailFrames);
+            ph_seq = segments.Select(s => s.Phoneme).ToArray();
+            phDurMs = segments.Select(s => s.DurationMs).ToArray();
             //ph_num
             var phNumList = new List<int>();
             int ep = 4;
@@ -71,34 +65,29 @@ namespace OpenUtau.Core.DiffSinger {
             phNumList.Add(phCount - prevNotePhId);
             phNumList.Add(1);
             ++phNumList[0];
+            var nonSlurNotes = notes.Where(n=>!n.lyric.StartsWith("+")).ToArray();
+            for (int i = 1; i < phCount; ++i) {
+                if (phones[i].positionMs <= phones[i - 1].endMs) {
+                    continue;
+                }
+                int owner = -1;
+                for (int k = 0; k < nonSlurNotes.Length; ++k) {
+                    if (phones[i - 1].position < nonSlurNotes[k].position - ep) {
+                        owner = k;
+                        break;
+                    }
+                }
+                ++phNumList[owner < 0 ? nonSlurNotes.Length : owner];
+            }
             ph_num = phNumList.ToArray();
 
-            //Build note arrays with rest notes inserted for gaps between notes
-            var noteSeqList = new List<int> { 0 };//head padding
-            var noteDurList = new List<double> { headMs+(notes[0].positionMs-phones[0].positionMs) };
-            var noteSlurList = new List<int> { 0 };//head padding
-            double prevNoteEndMs = notes[0].positionMs;
-            foreach(var note in notes) {
-                double gapMs = note.positionMs - prevNoteEndMs;
-                if (gapMs > 0) {
-                    //Insert a rest note for the gap
-                    noteSeqList.Add(0);
-                    noteDurList.Add(gapMs);
-                    noteSlurList.Add(0);
-                }
-                noteSeqList.Add((note.lyric == "SP" || note.lyric == "AP") ? 0 : note.tone);
-                noteDurList.Add(note.durationMs);
-                noteSlurList.Add(note.lyric.StartsWith("+") ? 1 : 0);
-                prevNoteEndMs = note.positionMs + note.durationMs;
-            }
-            noteSeqList.Add(0);//tail padding
-            noteDurList.Add(tailMs);
-            noteSlurList.Add(0);//tail padding
-            noteSeq = noteSeqList.ToArray();
-            noteDurMs = noteDurList.ToArray();
-            note_slur = noteSlurList.ToArray();
-
-            frameMs = singer?.dsConfig.frameMs() ?? 10;
+            // Build the note arrays from the same notes as the pitch predictor:
+            // failed notes own no phone frames and must not appear in the script.
+            var (scriptNoteSeq, scriptNoteDurMs, scriptNoteSlur) =
+                DiffSingerUtils.ScriptNoteTimeline(phrase, headMs, tailMs);
+            noteSeq = scriptNoteSeq;
+            noteDurMs = scriptNoteDurMs;
+            note_slur = scriptNoteSlur;
 
             var phDurFrames = DiffSingerUtils.DurationsMsToFrames(phDurMs, frameMs);
             int headFrames = phDurFrames[0];
@@ -134,9 +123,14 @@ namespace OpenUtau.Core.DiffSinger {
 
                 //variance curves
                 if (options.exportVariance && singer.HasVariancePredictor) {
-                    var variancePredictor = singer.getVariancePredictor();
                     VarianceResult varianceResult;
-                    lock (variancePredictor) {
+                    using var dmlScope = Onnx.EnterDmlScope();
+                    // Take the reference inside SessionLock so a concurrent FreeMemory cannot dispose it first.
+                    lock (singer.SessionLock) {
+                        var variancePredictor = singer.getVariancePredictor();
+                        if (variancePredictor == null) {
+                            throw new InvalidOperationException("Variance predictor unavailable.");
+                        }
                         varianceResult = variancePredictor.Process(phrase);
                     }
                     if (varianceResult.energy != null) {
@@ -175,7 +169,7 @@ namespace OpenUtau.Core.DiffSinger {
 
         private static double[] ComputeVarianceCurve(
                 RenderPhrase phrase, float[] predicted, VarianceResult varianceResult,
-                float[] userCurve, string abbr,
+                float[]? userCurve, string abbr,
                 double frameMs, int totalFrames, int headFrames, int tailFrames) {
             var resampled = DiffSingerUtils.ResamplePaddedCurve(
                 predicted, totalFrames,
@@ -183,10 +177,10 @@ namespace OpenUtau.Core.DiffSinger {
                 headFrames, tailFrames,
                 varianceResult.frameMs, (float)frameMs);
             var userSampled = DiffSingerUtils.SampleCurve(
-                phrase, userCurve, 0, frameMs, totalFrames, headFrames, tailFrames,
+                phrase, userCurve ?? Array.Empty<float>(), 0, frameMs, totalFrames, headFrames, tailFrames,
                 x => x).Select(x => (float)x).ToArray();
-            var deltaFunc = DiffSingerUtils.VarianceDeltaFunctions[abbr];
-            return resampled.Zip(userSampled, deltaFunc)
+            return resampled.Zip(userSampled,
+                    (p, u) => DiffSingerUtils.ApplyVarianceDelta(abbr, p, u))
                 .Select(x => (double)x).ToArray();
         }
 
@@ -199,7 +193,7 @@ namespace OpenUtau.Core.DiffSinger {
                 .Select(x => new DiffSingerScript(x, options).toRaw())
                 .ToArray();
             File.WriteAllText(filePath,
-                JsonConvert.SerializeObject(ScriptArray, Formatting.Indented),
+                Json.Serialize(ScriptArray),
                 new UTF8Encoding(false));
         }
     }

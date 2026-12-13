@@ -31,15 +31,15 @@ namespace OpenUtau.UiTest {
     /// Used instead of [AvaloniaFact], which Avalonia.Headless.XUnit 12.1.2 can't run on xunit.v3 4.x.
     /// </summary>
     public static class HeadlessUi {
+        /// <summary>Errors reported anywhere in the app while tests run.</summary>
+        public static readonly ErrorCollector Errors = new ErrorCollector();
+
         // PerAssembly: the app attaches dev tools on init in Debug builds, which Avalonia allows only once.
         static readonly Lazy<HeadlessUnitTestSession> session = new Lazy<HeadlessUnitTestSession>(() => {
             Log.Logger = new LoggerConfiguration().WriteTo.Sink(Errors).CreateLogger();
             Avalonia.Logging.Logger.Sink = Errors;
             return HeadlessUnitTestSession.StartNew(typeof(TestAppBuilder), AvaloniaTestIsolationLevel.PerAssembly);
         });
-
-        /// <summary>Errors reported anywhere in the app while tests run.</summary>
-        public static readonly ErrorCollector Errors = new ErrorCollector();
 
         public static void Run(Action action) {
             session.Value.Dispatch(action, CancellationToken.None).GetAwaiter().GetResult();
@@ -63,7 +63,7 @@ namespace OpenUtau.UiTest {
             }
             var dir = Path.Combine(AppContext.BaseDirectory, "ui-screenshots");
             Directory.CreateDirectory(dir);
-            frame.Save(Path.Combine(dir, name + ".png"));
+            frame.Save(Path.Combine(dir, name + ".png"), PngBitmapEncoderOptions.Default);
         }
 
         /// <summary>

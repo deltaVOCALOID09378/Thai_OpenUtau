@@ -7,7 +7,7 @@ namespace OpenUtau.Core.DiffSinger
     public class DiffSingerFilipinoPhonemizer : DiffSingerG2pPhonemizer
     {
         protected override string GetDictionaryName()=>"dsdict-fil.yaml";
-        protected override string GetLangCode()=>"fil";
+        public override string GetLangCode()=>"fil";
         protected override IG2p LoadBaseG2p() => new FilipinoG2p();
         protected override string[] GetBaseG2pVowels() => new string[] {
             "a", "e", "i", "o", "u"

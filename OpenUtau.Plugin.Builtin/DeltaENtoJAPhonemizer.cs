@@ -1,4 +1,3 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108, CS8600, CS8601, CS8602, CS8603, CS8604, CS8618
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -12,10 +11,10 @@ namespace OpenUtau.Plugin.Builtin {
     // ปรับสมดุลโค้ด เพิ่มพื้นที่พยัญชนะให้ร้องชัดเจนขึ้น และรองรับการเอื้อนเสียงช่วงปลายโน้ตอัตโนมัติ
     public class DeltaENtoJAPhonemizer : SyllableBasedPhonemizer {
         protected override string[] GetVowels() => vowels;
-        private static readonly string[] vowels =
+        private new static readonly string[] vowels =
             "a i u e o ay ey oy ow aw".Split();
         protected override string[] GetConsonants() => consonants;
-        private static readonly string[] consonants =
+        private new static readonly string[] consonants =
             "b by ch d dh f g gy h hy j k ky l ly m my n ny ng p py r ry s sh t ts th v w y z zh".Split();
         protected override string GetDictionaryName() => "cmudict-0_7b.txt";
         protected override Dictionary<string, string> GetDictionaryPhonemesReplacement() => dictionaryPhonemesReplacement;
@@ -89,8 +88,8 @@ namespace OpenUtau.Plugin.Builtin {
         private string[] affricates = "ts ch j".Split();
 
         // ฟังก์ชันอ่านและจัดการสระประสม (Diphthongs) ให้ร้องได้ลื่นไหลขึ้น
-        protected override string[] GetSymbols(Note note) {
-            string[] original = base.GetSymbols(note);
+        protected override string[]? GetSymbols(Note note) {
+            string[]? original = base.GetSymbols(note);
             if (original == null) {
                 return null;
             }
@@ -110,7 +109,7 @@ namespace OpenUtau.Plugin.Builtin {
         protected override List<string> ProcessSyllable(Syllable syllable) {
             // ข้ามการประมวลผลหากโน้ตนี้เป็นส่วนขยายของพยางค์ก่อนหน้า
             if (CanMakeAliasExtension(syllable)) {
-                return new List<string> { null };
+                return new List<string>();
             }
 
             var prevV = syllable.prevV;

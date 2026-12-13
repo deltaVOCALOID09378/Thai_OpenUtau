@@ -1,4 +1,4 @@
-﻿// ============================================================================
+// ============================================================================
 // 1. วัน/เดือน/ปี: 1 พฤศจิกายน พ.ศ. 2569 / 01 November 2026
 // 2. ชื่อไฟล์โค้ด: OpusOggWaveReader.cs
 // 3. ลำดับเวอร์ชันของไฟล์: 1.2
@@ -8,7 +8,9 @@
 // ============================================================================
 
 using System;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using Concentus;
 using Concentus.Oggfile;
 using Concentus.Structs;
 using NAudio.Wave;
@@ -17,9 +19,9 @@ namespace OpenUtau.Core.Format {
     public class OpusOggWaveReader : WaveStream {
         WaveFormat waveFormat;
         MemoryStream oggStream;
-        OpusDecoder decoder;
+        IOpusDecoder decoder;
         OpusOggReadStream decodeStream;
-        byte[] wavData;
+        byte[]? wavData;
 
         public OpusOggWaveReader(string oggFile) {
             using (FileStream fileStream = new FileStream(oggFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)) {
@@ -44,17 +46,18 @@ namespace OpenUtau.Core.Format {
             InitializeDecoder();
         }
 
+        [MemberNotNull(nameof(waveFormat), nameof(decoder), nameof(decodeStream))]
         private void InitializeDecoder() {
             oggStream.Seek(0, SeekOrigin.Begin);
             waveFormat = new WaveFormat(48000, 16, 2);
-            decoder = new OpusDecoder(48000, 2);
+            decoder = OpusCodecFactory.CreateDecoder(48000, 2);
             decodeStream = new OpusOggReadStream(decoder, oggStream);
         }
 
         byte[] Decode() {
             using (var wavStream = new MemoryStream()) {
                 oggStream.Seek(0, SeekOrigin.Begin);
-                var packetDecoder = new OpusDecoder(48000, 2);
+                var packetDecoder = OpusCodecFactory.CreateDecoder(48000, 2);
                 var oggIn = new OpusOggReadStream(packetDecoder, oggStream);
                 while (oggIn.HasNextPacket) {
                     short[] packet = oggIn.DecodeNextPacket();

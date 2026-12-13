@@ -13,8 +13,6 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
-using System.Reactive;
-using System.Reactive.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -35,6 +33,7 @@ using OpenUtau.Core.Ustx;
 using OpenUtau.Core.Util;
 using OpenUtau.ViewModels;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using Serilog;
 
 namespace OpenUtau.App.Controls {
@@ -78,9 +77,9 @@ namespace OpenUtau.App.Controls {
         private Point rangeSelectStartPoint = default;
         private const double RangeSelectThreshold = 5; // pixels
 
-        private ReactiveCommand<Unit, Unit>? lyricsDialogCommand;
-        private ReactiveCommand<Unit, Unit>? noteDefaultsCommand;
-        private ReactiveCommand<BatchEdit, Unit>? noteBatchEditCommand;
+        private ReactiveCommand<RxVoid, RxVoid>? lyricsDialogCommand;
+        private ReactiveCommand<RxVoid, RxVoid>? noteDefaultsCommand;
+        private ReactiveCommand<BatchEdit, RxVoid>? noteBatchEditCommand;
 
         private Window RootWindow => (Window)TopLevel.GetTopLevel(this)!;
 
@@ -114,13 +113,13 @@ namespace OpenUtau.App.Controls {
             };
 
             ViewModel.WhenAnyValue(x => x.ShowAppearancePanel, x => x.ShowDiffSingerPanel)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(_ => ScheduleUpdateDetachedLayout());
             ViewModel.WhenAnyValue(x => x.ShowThemeEditorPanel, x => x.ThemeEditorPath)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(_ => UpdateThemeEditorPane());
             ViewModel.NotesViewModel.WhenAnyValue(x => x.ShowNoteParams)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(show => {
                     if (show) {
                         ScheduleRefreshNotePropertiesChrome();
@@ -154,13 +153,13 @@ namespace OpenUtau.App.Controls {
                     }
                 });
             ViewModel.NotesViewModel.WhenAnyValue(x => x.Portrait)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(_ => QueueUpdatePortraitPosition());
             ViewModel.NotesViewModel.WhenAnyValue(
                     x => x.ShowExpressions,
                     x => x.PhonemePanelDetached,
                     x => x.PhonemePanelHeight)
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(RxSchedulers.MainThreadScheduler)
                 .Subscribe(_ => QueueUpdatePortraitPosition());
 
             ScheduleUpdateDetachedLayout();
@@ -1276,7 +1275,7 @@ namespace OpenUtau.App.Controls {
             dialog.ShowDialog(RootWindow);
         }
 
-        private void OnPianoRollFocus(object sender, GotFocusEventArgs e) {
+        private void OnPianoRollFocus(object sender, FocusChangedEventArgs e) {
             var input = e.Source as InputElement;
             if (input is TextBox or ComboBox or ComboBoxItem) {
                 input.Focus();
@@ -1451,6 +1450,13 @@ namespace OpenUtau.App.Controls {
                 } else {
                     return;
                 }
+            }
+            // Gestures with modifiers work on the open part, as selecting more of its notes.
+            bool pitchPointTool = ViewModel.PitchPointTool;
+            if ((point.Properties.IsLeftButtonPressed || point.Properties.IsRightButtonPressed) && args.KeyModifiers == KeyModifiers.None
+                && ViewModel.NotesViewModel.HitTest.HitTestOtherPartNote(point.Position, pitchPointTool) is UVoicePart otherPart) {
+                // The click goes on as on the open part's notes, now in the other part.
+                OpenOtherPart(otherPart);
             }
             if (point.Properties.IsLeftButtonPressed) {
                 NotesCanvasLeftPointerPressed(control, point, args);
@@ -1677,6 +1683,13 @@ namespace OpenUtau.App.Controls {
                             CommandParameter = hitInfo,
                             InputGesture = KeyTranslator.GetGesture("DeleteNotes"),
                         });
+                        if (ViewModel.NotesViewModel.Selection.Count > 1) {
+                            ViewModel.NotesContextMenuItems.Add(new MenuItemViewModel() {
+                                Header = ThemeManager.GetString("context.note.merge"),
+                                Command = ReactiveCommand.Create(() => ViewModel.NotesViewModel.MergeSelectedNotes()),
+                                InputGesture = KeyTranslator.GetGesture("MergeNotes"),
+                            });
+                        }
                         ViewModel.NotesContextMenuItems.Add(new MenuItemViewModel() {
                             Header = ThemeManager.GetString("context.note.pasteparameters"),
                             Command = ReactiveCommand.Create(() => ViewModel.NotesViewModel.PasteSelectedParams(RootWindow)),
@@ -2015,6 +2028,18 @@ namespace OpenUtau.App.Controls {
             LyricBox?.Show(ViewModel.NotesViewModel.Part, new LyricBoxPhoneme(phoneme!), phoneme!.phoneme);
         }
 
+        /// <summary>
+        /// Opens another part of the open part's track, keeping the view where it is, so a click on
+        /// that part's notes or phonemes in the piano roll goes on to edit them.
+        /// </summary>
+        void OpenOtherPart(UVoicePart part) {
+            var notesVm = ViewModel.NotesViewModel;
+            double viewStart = notesVm.Part!.position + notesVm.TickOffset;
+            DocManager.Inst.ExecuteCmd(new LoadPartNotification(part, notesVm.Project, (int)viewStart));
+            notesVm.TickOffset = notesVm.ClampTickOffset(viewStart - part.position);
+            AttachExpressions();
+        }
+
         public async void PhonemeCanvasPointerPressed(object sender, PointerPressedEventArgs args) {
             LyricBox?.EndEdit();
             if (ViewModel?.NotesViewModel?.Part == null) {
@@ -2024,6 +2049,11 @@ namespace OpenUtau.App.Controls {
             var point = args.GetCurrentPoint(control);
             if (editState != null) {
                 return;
+            }
+            if ((point.Properties.IsLeftButtonPressed || point.Properties.IsRightButtonPressed) && args.KeyModifiers == KeyModifiers.None
+                && ViewModel.NotesViewModel.HitTest.HitTestOtherPartPhoneme(point.Position) is UVoicePart otherPart) {
+                // The click goes on as on the open part's phonemes, now in the other part.
+                OpenOtherPart(otherPart);
             }
             if (point.Properties.IsLeftButtonPressed) {
                 if (args.KeyModifiers == cmdKey) {
@@ -2063,7 +2093,7 @@ namespace OpenUtau.App.Controls {
                         if (phoneme.Next == null || !phoneme.Next.adjacent) {
                             return;
                         }
-                        phoneme = hitInfo.phoneme.Next;
+                        phoneme = phoneme.Next;
                         note = phoneme.Parent;
                         index = phoneme.index;
                         editState = new PhonemeChangeOverlapState(

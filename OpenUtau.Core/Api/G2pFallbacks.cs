@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 namespace OpenUtau.Api {
     public class G2pFallbacks : IG2p {
         IG2p[] dictionaries;
@@ -34,7 +34,7 @@ namespace OpenUtau.Api {
             return false;
         }
 
-        public string[] Query(string grapheme) {
+        public string[]? Query(string grapheme) {
             foreach (var dict in dictionaries) {
                 var result = dict.Query(grapheme);
                 if (result != null) {
@@ -51,7 +51,7 @@ namespace OpenUtau.Api {
                     return result;
                 }
             }
-            return null;
+            return Array.Empty<string>();
         }
     }
 }

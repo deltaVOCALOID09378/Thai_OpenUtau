@@ -19,7 +19,8 @@
         xmlns:c="clr-namespace:OpenUtau.App.Controls"
         xmlns:views="clr-namespace:OpenUtau.App.Views"
         mc:Ignorable="d" d:DesignWidth="1200" d:DesignHeight="650"
-        x:Class="OpenUtau.App.Controls.PianoRoll" Focusable="True"
+        x:DataType="vm:PianoRollViewModel"
+             x:Class="OpenUtau.App.Controls.PianoRoll" Focusable="True"
         Background="Transparent" GotFocus="OnPianoRollFocus">
   <UserControl.Styles>
     <StyleInclude Source="/Styles/PianoRollStyles.axaml"/>
@@ -101,6 +102,7 @@
                  Height="10" Margin="{Binding NotesViewModel.PianoRollHScrollBottomMargin}"
                  Orientation="Horizontal" AllowAutoHide="False"
                  Padding="0" ClipToBounds="True"
+                 Minimum="{Binding NotesViewModel.HScrollBarMin, Mode=OneWay}"
                  Maximum="{Binding NotesViewModel.HScrollBarMax, Mode=OneWay}"
                  Value="{Binding NotesViewModel.TickOffset}"
                  ViewportSize="{Binding NotesViewModel.ViewportTicks}"
@@ -289,7 +291,7 @@
           <ContextMenu ItemsSource="{Binding NotesContextMenuItems}"
                        Opening="NotesContextMenuOpening">
             <ContextMenu.Styles>
-              <Style Selector="MenuItem">
+              <Style Selector="MenuItem" x:DataType="vm:MenuItemViewModel">
                 <Setter Property="Header" Value="{Binding Header}"/>
                 <Setter Property="Command" Value="{Binding Command, FallbackValue={x:Null}}"/>
                 <Setter Property="CommandParameter" Value="{Binding CommandParameter}"/>

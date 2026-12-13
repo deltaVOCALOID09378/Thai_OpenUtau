@@ -4,6 +4,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:OpenUtau.App.ViewModels"
         mc:Ignorable="d" d:DesignWidth="450"
+        x:DataType="vm:TrackColorViewModel"
         x:Class="OpenUtau.App.Views.TrackColorDialog"
         Icon="/Assets/Thai OpenUtau Logo.ico"
         Title="{DynamicResource tracks.trackcolor}"
@@ -68,10 +69,10 @@
         </ListBox.ItemsPanel>
 
         <ListBox.Styles>
-          <Style Selector="ListBoxItem">
+          <Style Selector="ListBoxItem" x:DataType="vm:TrackColorPickerItemViewModel">
             <Setter Property="ToolTip.Tip" Value="{Binding ToolTipName}"/>
           </Style>
-          <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+          <Style Selector="ListBoxItem:selected /template/ ContentPresenter" x:DataType="vm:TrackColorPickerItemViewModel">
             <Setter Property="Background" Value="{Binding Color.AccentColorLightSemi}"/>
           </Style>
         </ListBox.Styles>

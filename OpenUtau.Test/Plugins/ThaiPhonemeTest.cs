@@ -10,7 +10,6 @@
 using OpenUtau.Api;
 using OpenUtau.Plugin.Builtin;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace OpenUtau.Plugins {
 

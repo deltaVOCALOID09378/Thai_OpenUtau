@@ -38,10 +38,12 @@ namespace OpenUtau.Audio {
                 GCHandle.Alloc(f);
                 callbackPtr = Marshal.GetFunctionPointerForDelegate(f);
             }
+            if (!Preferences.Default.UseSystemDefaultAudioDevice) {
             try {
                 UpdateDeviceList();
             } catch (Exception ex) {
                 Log.Warning(ex, "Failed to enumerate audio devices during startup.");
+            }
             }
             if (Preferences.Default.UseSystemDefaultAudioDevice) {
                 nativeContext = ou_init_audio_device_auto(callbackPtr);
@@ -89,10 +91,10 @@ namespace OpenUtau.Audio {
                         *(ulong*)guidPtr = device_infos[i].api_id;
                         *(ulong*)(guidPtr + 8) = device_infos[i].id;
                     }
-                    string api = Marshal.PtrToStringUTF8(device_infos[i].api); // Should be ascii.
-                    string name = (OS.IsWindows() && api != "WASAPI")
+                    string api = Marshal.PtrToStringUTF8(device_infos[i].api) ?? string.Empty; // Should be ascii.
+                    string name = ((OS.IsWindows() && api != "WASAPI")
                         ? Marshal.PtrToStringAnsi(device_infos[i].name)
-                        : Marshal.PtrToStringUTF8(device_infos[i].name);
+                        : Marshal.PtrToStringUTF8(device_infos[i].name)) ?? string.Empty;
                     devices.Add(new AudioOutputDevice {
                         name = name,
                         api = api,
@@ -227,6 +229,9 @@ namespace OpenUtau.Audio {
         }
 
         public List<AudioOutputDevice> GetOutputDevices() {
+            if (Preferences.Default.UseSystemDefaultAudioDevice) {
+                return new List<AudioOutputDevice>();
+            }
             try {
                 UpdateDeviceList();
             } catch (Exception ex) {

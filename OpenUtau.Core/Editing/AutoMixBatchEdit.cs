@@ -45,8 +45,8 @@ namespace OpenUtau.Core.Editing {
                     // ดึงค่า Velocity ปัจจุบัน (ค่าเริ่มต้นคือ 100)
                     int currentVel = 100;
                     var exprVals = note.GetExpressionNoteHas(project, track, VelKey);
-                    if (exprVals != null && exprVals.Length > 0 && exprVals[0].HasValue) {
-                        currentVel = (int)exprVals[0].Value;
+                    if (exprVals != null && exprVals.Length > 0 && exprVals[0] is float velValue) {
+                        currentVel = (int)velValue;
                     }
 
                     // หาความห่างของระดับเสียงจากค่าเฉลี่ย

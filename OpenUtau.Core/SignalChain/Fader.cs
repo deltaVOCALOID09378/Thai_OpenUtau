@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace OpenUtau.Core.SignalChain {
     public class Fader : ISignalSource {
@@ -6,7 +6,7 @@ namespace OpenUtau.Core.SignalChain {
         private float pan = 0;
         private float scale = 1;
         private float scaleTarget = 1;
-        private float[] scaleBuffer;
+        private float[]? scaleBuffer;
 
         public Fader(ISignalSource source) {
             this.source = source;

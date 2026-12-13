@@ -1,5 +1,4 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -57,6 +56,7 @@ namespace OpenUtau.Plugin.Builtin {
         }
 
         public override void SetUp(Note[][] groups, UProject project, UTrack track) {
+            base.SetUp(groups, project, track);
             BaseChinesePhonemizer.RomanizeNotes(groups);
         }
     }

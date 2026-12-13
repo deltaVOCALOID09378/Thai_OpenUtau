@@ -88,7 +88,7 @@ if not exist "Package_Program.bat" (
 )
 where dotnet >nul 2>&1
 if errorlevel 1 (
-    set "FAIL_MSG=dotnet CLI not found in PATH. Suggested action: install the .NET 8.0 SDK from https://dotnet.microsoft.com/download/dotnet/8.0"
+    set "FAIL_MSG=dotnet CLI not found in PATH. Suggested action: install the .NET 10.0 SDK from https://dotnet.microsoft.com/download/dotnet/10.0"
     goto fail
 )
 for /f "tokens=*" %%v in ('dotnet --version 2^>nul') do set "DOTNET_VER=%%v"
@@ -148,7 +148,7 @@ echo.
 if "%OPT_DRYRUN%"=="1" (
     echo [DRYRUN] Preflight and version are valid. The following would run:
     echo   [2/7] dotnet build "Thai OpenUtau.sln" -c Release --no-incremental   ^(gate: 0 warnings, 0 errors^)
-    echo   [3/7] dotnet test OpenUtau.Test\OpenUtau.Test.csproj -c Release --no-build   ^(skip=%OPT_SKIPTESTS%^)
+    echo   [3/7] dotnet test --project OpenUtau.Test\OpenUtau.Test.csproj -c Release --no-build   ^(skip=%OPT_SKIPTESTS%^)
     echo   [4/7] Compile_Full_Program.bat  with SKIP_BUMP and NO_PROMPT
     echo   [5/7] Package_Program.bat  with PKG_VER=!REL_VER!   ^(skip=%OPT_SKIPPACK%^)
     echo   [6/7] 7-Zip integrity test + SHA256SUMS.txt
@@ -200,9 +200,9 @@ if "%OPT_SKIPTESTS%"=="1" (
     goto phase_publish
 )
 echo [3/7] Running unit tests - this can take several minutes...
-dotnet test "OpenUtau.Test\OpenUtau.Test.csproj" -c Release --no-build > "%LOG_TEST%" 2>&1
+dotnet test --project "OpenUtau.Test\OpenUtau.Test.csproj" -c Release --no-build > "%LOG_TEST%" 2>&1
 set "RC=!errorlevel!"
-findstr /c:"Passed!" /c:"Failed!" /c:"Total tests" "%LOG_TEST%"
+findstr /c:"Passed!" /c:"Failed!" /c:"total:" "%LOG_TEST%"
 if not "!RC!"=="0" (
     set "R_TEST=FAILED"
     set "FAIL_MSG=Unit tests failed with code !RC!. Suggested action: open %LOG_TEST% and fix the failing test at its root cause."

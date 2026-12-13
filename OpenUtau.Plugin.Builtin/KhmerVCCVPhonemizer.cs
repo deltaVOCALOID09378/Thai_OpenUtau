@@ -1,6 +1,4 @@
-#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
-#pragma warning disable CS8632
 // ============================================================================
 // 1. วัน/เดือน/ปี: 10 พฤศจิกายน พ.ศ. 2569 / 10 November 2026
 // 2. ชื่อไฟล์ที่ทำ: KhmerVCCVPhonemizer.cs
@@ -144,13 +142,13 @@ namespace OpenUtau.Plugin.Builtin {
             isDictLoaded = true;
         }
 
-        private bool checkOtoUntilHit(string[] input, Note note, out UOto oto) {
-            oto = default;
+        private bool checkOtoUntilHit(string[] input, Note note, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out UOto? oto) {
+            oto = null;
             if (singer == null) return false;
             var attr = note.phonemeAttributes?.FirstOrDefault(a => a.index == 0) ?? default;
             foreach (string test in input) {
                 if (string.IsNullOrEmpty(test)) continue;
-                if (singer.TryGetMappedOto(test, note.tone + attr.toneShift, attr.voiceColor, out var otoCandidacy)) {
+                if (singer.TryGetMappedOto(test, note.tone + (attr.toneShift ?? GetParentToneShift()), attr.voiceColor ?? GetParentVoiceColor(), out var otoCandidacy)) {
                     oto = otoCandidacy;
                     return true;
                 }
@@ -331,12 +329,12 @@ namespace OpenUtau.Plugin.Builtin {
                         if (nextSylNeighbour != null && tests[i].Contains(" ")) {
                             var nextSylStrs = WordToPhonemes(string.IsNullOrEmpty(nextSylNeighbour.Value.phoneticHint) ? nextSylNeighbour.Value.lyric.Normalize() : nextSylNeighbour.Value.phoneticHint.Normalize());
                             var nextTh = ParseInput(nextSylStrs.Length > 0 ? nextSylStrs[0] : "");
-                            var nextCheck = nextTh.Vowel;
-                            if (nextTh.Consonant != null) nextCheck = nextTh.Consonant + nextTh.Vowel;
-                            if (nextTh.Dipthong != null) nextCheck = nextTh.Consonant + nextTh.Dipthong + nextTh.Vowel;
+                            var nextCheck = nextTh.Vowel ?? "";
+                            if (nextTh.Consonant != null) nextCheck = nextTh.Consonant + (nextTh.Vowel ?? "");
+                            if (nextTh.Dipthong != null) nextCheck = (nextTh.Consonant ?? "") + nextTh.Dipthong + (nextTh.Vowel ?? "");
 
                             var nextAttr = nextSylNeighbour.Value.phonemeAttributes?.FirstOrDefault(a => a.index == 0) ?? default;
-                            if (singer != null && singer.TryGetMappedOto(nextCheck, nextSylNeighbour.Value.tone + nextAttr.toneShift, nextAttr.voiceColor, out var nextOto) && oto.Overlap > 0) {
+                            if (!string.IsNullOrEmpty(nextCheck) && singer != null && singer.TryGetMappedOto(nextCheck, nextSylNeighbour.Value.tone + (nextAttr.toneShift ?? GetParentToneShift()), nextAttr.voiceColor ?? GetParentVoiceColor(), out var nextOto) && oto != null && oto.Overlap > 0) {
                                 int rawPos = noteDuration - timeAxis.MsPosToTickPos(nextOto.Overlap) - timeAxis.MsPosToTickPos(nextOto.Preutter);
                                 vcPosition = Math.Clamp(rawPos, (int)Math.Round(noteDuration * 0.60), (int)Math.Round(noteDuration * 0.70));
                             }
@@ -379,7 +377,7 @@ namespace OpenUtau.Plugin.Builtin {
                 bool hasOpening = phonemes.Count > 0 && (phonemes[0].phoneme.StartsWith("- ") || phonemes[0].phoneme.StartsWith("-"));
                 if (!hasOpening) {
                     var attr = firstNote.phonemeAttributes?.FirstOrDefault(a => a.index == 0) ?? default;
-                    if (singer.TryGetMappedOto("Breath", firstNote.tone + attr.toneShift, attr.voiceColor, out var breathOto)) {
+                    if (singer.TryGetMappedOto("Breath", firstNote.tone + (attr.toneShift ?? GetParentToneShift()), attr.voiceColor ?? GetParentVoiceColor(), out var breathOto)) {
                         int insertPos = -60;
                         if (phonemes.Count > 0 && insertPos >= phonemes[0].position) {
                             insertPos = phonemes[0].position - 10;

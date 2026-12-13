@@ -20,7 +20,7 @@ namespace OpenUtau.Api {
         /// </summary>
         class TrieNode {
             public Dictionary<char, TrieNode> children = new Dictionary<char, TrieNode>();
-            public string[] symbols;
+            public string[]? symbols;
         }
 
         TrieNode root;
@@ -45,7 +45,7 @@ namespace OpenUtau.Api {
             return glideSymbols.Contains(symbol);
         }
 
-        public string[] Query(string grapheme) {
+        public string[]? Query(string grapheme) {
             return QueryTrie(root, grapheme, 0);
         }
 
@@ -55,7 +55,7 @@ namespace OpenUtau.Api {
                 .ToArray();
         }
 
-        string[] QueryTrie(TrieNode node, string word, int index) {
+        string[]? QueryTrie(TrieNode node, string word, int index) {
             if (index == word.Length) {
                 if (node.symbols == null) {
                     return null;
@@ -115,9 +115,6 @@ namespace OpenUtau.Api {
 
             void BuildTrie(TrieNode node, string grapheme, int index, IEnumerable<string> symbols) {
                 if (index == grapheme.Length) {
-                    if (node.symbols != null && node.symbols.Length > 0) {
-                        return;
-                    }
                     node.symbols = symbols
                         .Where(symbol => phonemeSymbols.ContainsKey(symbol))
                         .ToArray();

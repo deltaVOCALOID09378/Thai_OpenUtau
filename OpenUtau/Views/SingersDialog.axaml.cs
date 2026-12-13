@@ -18,11 +18,13 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using NAudio.Wave;
 using NWaves.Audio;
+using OpenUtau.App.Controls;
 using OpenUtau.App.ViewModels;
 using OpenUtau.Classic;
 using OpenUtau.Core;
 using OpenUtau.Core.Ustx;
 using OpenUtau.Core.Util;
+using ReactiveUI;
 using Serilog;
 
 namespace OpenUtau.App.Views {
@@ -41,6 +43,67 @@ namespace OpenUtau.App.Views {
                     OtoPlot.PointerMoved += (sender, args) => UpdateCursorTime();
                 }
             };
+            foreach (var (editor, tab) in YamlTabs) {
+                editor.DirtyChanged += (s, e) => tab.Header = editor.IsDirty ? editor.FileName + " *" : editor.FileName;
+            }
+            DataContextChanged += (s, e) => {
+                if (DataContext is SingersViewModel viewModel) {
+                    ObservableMixins.WhereNotNull(viewModel.WhenAnyValue(vm => vm.Singer)).Subscribe(singer => LoadYaml(viewModel, singer));
+                }
+            };
+        }
+
+        (YamlEditor editor, TabItem tab)[] YamlTabs => new[] {
+            (CharacterYamlEditor, CharacterYamlTab),
+            (DsConfigEditor, DsConfigTab),
+        };
+
+        USinger? yamlSinger;
+        bool closeConfirmed;
+
+        async void LoadYaml(SingersViewModel viewModel, USinger? singer) {
+            if (singer == yamlSinger) {
+                return;
+            }
+            yamlSinger = singer;
+            foreach (var (editor, _) in YamlTabs) {
+                await editor.ConfirmClose(this, canStay: false);
+            }
+            if (yamlSinger != singer || singer == null) {
+                return;
+            }
+            Action onSaved = () => {
+                if (viewModel.Singer == singer) {
+                    viewModel.RefreshSinger();
+                } else {
+                    singer.Reload();
+                }
+            };
+            if (viewModel.HasCharacterYaml) {
+                CharacterYamlEditor.Load(Path.Combine(singer.Location, "character.yaml"), typeof(VoicebankConfig), onSaved);
+            }
+            if (viewModel.HasDsConfig) {
+                DsConfigEditor.Load(Path.Combine(singer.Location, "dsconfig.yaml"), typeof(Core.DiffSinger.DsConfig), onSaved);
+            }
+            if (Tabs.SelectedItem is TabItem { IsVisible: false }) {
+                Tabs.SelectedItem = OtoTab;
+            }
+        }
+
+        protected override async void OnClosing(WindowClosingEventArgs e) {
+            base.OnClosing(e);
+            if (closeConfirmed || !YamlTabs.Any(t => t.editor.IsDirty)) {
+                return;
+            }
+            e.Cancel = true;
+            foreach (var (editor, tab) in YamlTabs.Where(t => t.editor.IsDirty)) {
+                Tabs.SelectedItem = tab;
+                if (!await editor.ConfirmClose(this, canStay: true)) {
+                    return;
+                }
+            }
+            closeConfirmed = true;
+            Close();
         }
 
         private void UpdateCursorTime() {
@@ -75,7 +138,9 @@ namespace OpenUtau.App.Views {
                 return;
             }
             try {
-                OS.OpenWeb(viewModel.Singer.Web);
+                if (!string.IsNullOrEmpty(viewModel.Singer?.Web)) {
+                    OS.OpenWeb(viewModel.Singer.Web);
+                }
             } catch (Exception e) {
                 DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(e));
             }
@@ -160,6 +225,16 @@ namespace OpenUtau.App.Views {
             var dialog = new MergeVoicebankDialog();
             dialog.DataContext = new MergeVoicebankViewModel(classicSinger);
             await dialog.ShowDialog(this);
+        }
+
+        public static void ShowSearchTermsDialog(Window owner, USinger singer, Action<string> onFinish) {
+            var dialog = new TypeInDialog() {
+                Title = $"{ThemeManager.GetString("tracks.searchterms")}: {singer.LocalizedName}",
+            };
+            dialog.SetPrompt(ThemeManager.GetString("tracks.searchterms.prompt"));
+            dialog.SetText(string.Join(", ", singer.SearchTerms));
+            dialog.onFinish = onFinish;
+            dialog.ShowDialog(owner);
         }
 
         void OnSetUseFilenameAsAlias(object sender, RoutedEventArgs args) {

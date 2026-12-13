@@ -90,7 +90,7 @@ namespace OpenUtau.Classic {
                 : !IsHelperOrToolScript(fileName, ".");
         }
 
-        IResampler LoadResampler(string filePath, string basePath) {
+        IResampler? LoadResampler(string filePath, string basePath) {
             if (!FileSystemSafety.IsReadableLocalFile(filePath) || IsHelperOrToolScript(filePath, basePath)) {
                 return null;
             }
@@ -104,7 +104,7 @@ namespace OpenUtau.Classic {
             return null;
         }
 
-        IWavtool LoadWavtool(string filePath, string basePath) {
+        IWavtool? LoadWavtool(string filePath, string basePath) {
             if (!FileSystemSafety.IsReadableLocalFile(filePath) || IsHelperOrToolScript(filePath, basePath)) {
                 return null;
             }
@@ -113,7 +113,7 @@ namespace OpenUtau.Classic {
                 return new ExeWavtool(filePath, basePath);
             }
             if (!OS.IsWindows() && (ext == ".sh" || string.IsNullOrEmpty(ext))) {
-                return new ExeWavtool(filePath, basePath);
+                return new UnixWavtool(filePath, basePath);
             }
             return null;
         }
@@ -129,6 +129,8 @@ namespace OpenUtau.Classic {
             resamplers.Clear();
             resamplersMap.Clear();
             resamplers.Add(new WorldlineResampler());
+            resamplers.Add(new HifisamplerResampler());
+            var builtInNames = resamplers.Select(r => r.ToString()).ToHashSet();
             string basePath = PathManager.Inst.ResamplersPath;
             try {
                 Directory.CreateDirectory(basePath);
@@ -137,16 +139,24 @@ namespace OpenUtau.Classic {
                     IgnoreInaccessible = true
                 })) {
                     var driver = LoadResampler(file, basePath);
-                    if (driver != null) {
-                        resamplers.Add(driver);
+                    if (driver == null) {
+                        continue;
                     }
+                    // A file named like a built-in resampler would replace it in resamplersMap.
+                    if (builtInNames.Contains(driver.ToString())) {
+                        Log.Warning($"Skipped resampler {file}: name conflict.");
+                        continue;
+                    }
+                    resamplers.Add(driver);
                 }
             } catch (Exception e) {
                 Log.Error(e, "Failed to search resamplers.");
                 resamplers.Clear();
             }
             foreach (var resampler in resamplers) {
-                resamplersMap[resampler.ToString()] = resampler;
+                if (resampler.ToString() is string key) {
+                    resamplersMap[key] = resampler;
+                }
             }
         }
 
@@ -174,7 +184,7 @@ namespace OpenUtau.Classic {
             }
 
             // [DELTA SYNTH] Also register moresampler.exe from ResamplersPath as a wavtool if not already in WavtoolsPath.
-            bool hasMoresamplerWavtool = wavtools.Any(w => IsMoresamplerBinaryName(w.ToString(), false));
+            bool hasMoresamplerWavtool = wavtools.Any(w => IsMoresamplerBinaryName(w.ToString() ?? string.Empty, false));
             if (!hasMoresamplerWavtool) {
                 string resamplersBasePath = PathManager.Inst.ResamplersPath;
                 try {
@@ -200,14 +210,16 @@ namespace OpenUtau.Classic {
             }
 
             foreach (var wavtool in wavtools) {
-                wavtoolsMap[wavtool.ToString()] = wavtool;
+                if (wavtool.ToString() is string key) {
+                    wavtoolsMap[key] = wavtool;
+                }
             }
         }
 
-        public IResampler GetMoresamplerResampler() {
+        public IResampler? GetMoresamplerResampler() {
             lock (_locker) {
-                var moresampler = resamplers.FirstOrDefault(r => IsMoresamplerBinaryName(r.ToString(), true))
-                    ?? resamplers.FirstOrDefault(r => IsMoresamplerBinaryName(r.ToString(), false));
+                var moresampler = resamplers.FirstOrDefault(r => IsMoresamplerBinaryName(r.ToString() ?? string.Empty, true))
+                    ?? resamplers.FirstOrDefault(r => IsMoresamplerBinaryName(r.ToString() ?? string.Empty, false));
                 if (moresampler != null) {
                     return moresampler;
                 }
@@ -218,10 +230,10 @@ namespace OpenUtau.Classic {
             }
         }
 
-        public IWavtool GetMoresamplerWavtool() {
+        public IWavtool? GetMoresamplerWavtool() {
             lock (_locker) {
-                var moresampler = wavtools.FirstOrDefault(w => IsMoresamplerBinaryName(w.ToString(), true))
-                    ?? wavtools.FirstOrDefault(w => IsMoresamplerBinaryName(w.ToString(), false));
+                var moresampler = wavtools.FirstOrDefault(w => IsMoresamplerBinaryName(w.ToString() ?? string.Empty, true))
+                    ?? wavtools.FirstOrDefault(w => IsMoresamplerBinaryName(w.ToString() ?? string.Empty, false));
                 if (moresampler != null) {
                     return moresampler;
                 }
@@ -231,7 +243,7 @@ namespace OpenUtau.Classic {
             }
         }
 
-        public IResampler GetResampler(string name) {
+        public IResampler? GetResampler(string name) {
             lock (_locker) {
                 if (!string.IsNullOrEmpty(name)) {
                     if (resamplersMap.TryGetValue(name, out var resampler)) {
@@ -249,7 +261,7 @@ namespace OpenUtau.Classic {
             }
         }
 
-        public IWavtool GetWavtool(string name) {
+        public IWavtool? GetWavtool(string name) {
             lock (_locker) {
                 if (!string.IsNullOrEmpty(name)) {
                     if (wavtoolsMap.TryGetValue(name, out var wavtool)) {

@@ -132,13 +132,15 @@ namespace OpenUtau.Core {
             cts.Dispose();
 
             var ex = Record.Exception(() => {
-                var mix1 = engine1.RenderMixdown(null, ref cts, wait: true);
+                var planner1 = new OpenUtau.Core.MixPlanner();
+                var mix1 = engine1.RenderMixdown(System.Threading.Tasks.TaskScheduler.Default, ref cts, wait: true, applyMixFx: false, planner: planner1);
                 Assert.NotNull(mix1);
                 Assert.NotNull(engine1.ActiveCancellation);
                 Assert.Same(cts, engine1.ActiveCancellation);
                 Assert.False(engine1.ActiveCancellation!.IsCancellationRequested);
 
-                var tracks = engine2.RenderTracks(null, ref cts);
+                var planner2 = new OpenUtau.Core.MixPlanner();
+                var tracks = engine2.RenderTracks(System.Threading.Tasks.TaskScheduler.Default, ref cts, planner2);
                 Assert.NotNull(tracks);
                 Assert.NotNull(engine2.ActiveCancellation);
                 Assert.Same(cts, engine2.ActiveCancellation);

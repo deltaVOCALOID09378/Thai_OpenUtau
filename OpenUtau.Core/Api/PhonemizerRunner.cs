@@ -19,21 +19,21 @@ using Serilog;
 
 namespace OpenUtau.Api {
     internal class PhonemizerRequest {
-        public USinger singer;
-        public UVoicePart part;
+        public USinger? singer;
+        public required UVoicePart part;
         public long timestamp;
-        public int[] noteIndexes;
-        public Phonemizer.Note[][] notes;
-        public Phonemizer[] phonemizers; 
-        public int[] notePhonemizerIndices; 
-        public TimeAxis timeAxis;
+        public required int[] noteIndexes;
+        public required Phonemizer.Note[][] notes;
+        public required Phonemizer[] phonemizers; 
+        public required int[] notePhonemizerIndices; 
+        public required TimeAxis timeAxis;
     }
 
     internal class PhonemizerResponse {
-        public UVoicePart part;
+        public required UVoicePart part;
         public long timestamp;
-        public int[] noteIndexes;
-        public Phonemizer.Phoneme[][] phonemes;
+        public required int[] noteIndexes;
+        public required Phonemizer.Phoneme[][] phonemes;
     }
 
     internal class PhonemizerRunner : IDisposable {
@@ -44,7 +44,7 @@ namespace OpenUtau.Api {
         private readonly object pendingLock = new object();
         private int pendingRequestCount;
         private int disposeState;
-        private Thread thread;
+        private Thread? thread;
 
         public PhonemizerRunner(TaskScheduler mainScheduler) {
             this.mainScheduler = mainScheduler;
@@ -126,6 +126,36 @@ namespace OpenUtau.Api {
             }
         }
 
+        /// <summary>
+        /// Calls SetSinger, showing "Initializing phonemizer..." only if it takes
+        /// noticeably long, so the common no-op call does not flicker the progress bar.
+        /// </summary>
+        static void SetSingerWithProgress(Phonemizer p, USinger singer) {
+            const int showAfterMs = 300;
+            var gate = new object();
+            bool shown = false;
+            bool done = false;
+            using var timer = new Timer(_ => {
+                lock (gate) {
+                    if (done) {
+                        return;
+                    }
+                    shown = true;
+                    DocManager.Inst.ExecuteCmd(new ProgressBarNotification(0, $"Initializing {p.Name}..."));
+                }
+            }, null, showAfterMs, Timeout.Infinite);
+            try {
+                p.SetSinger(singer);
+            } finally {
+                lock (gate) {
+                    done = true;
+                    if (shown) {
+                        DocManager.Inst.ExecuteCmd(new ProgressBarNotification(0, ""));
+                    }
+                }
+            }
+        }
+
         void SendResponse(PhonemizerResponse response) {
             Task.Factory.StartNew(_ => {
                 if (DocManager.Inst.Project.parts.Contains(response.part)) {
@@ -152,10 +182,13 @@ namespace OpenUtau.Api {
                     timestamp = request.timestamp,
                 };
             }
+            // The pass competes with these CPU models for cores, and the phonemes produced
+            // here invalidate it anyway.
+            using var preRenderHold = PlaybackManager.Inst.HoldPreRender();
             foreach (var p in phonemizers) {
                 p.SetUpException = null;
                 try {
-                    p.SetSinger(request.singer);
+                    SetSingerWithProgress(p, request.singer);
                 } catch (Exception e) {
                     Log.Error(e, $"phonemizer failed to set singer.");
                     p.SetUpException = e;
@@ -164,7 +197,7 @@ namespace OpenUtau.Api {
                 if (p.SetUpException == null) {
                     try {
                         var project = DocManager.Inst.Project;
-                        UTrack track = null;
+                        UTrack? track = null;
                         if (project != null && project.tracks != null) {
                             if (request.part.trackNo >= 0 && request.part.trackNo < project.tracks.Count) {
                                 track = project.tracks[request.part.trackNo];
@@ -172,7 +205,7 @@ namespace OpenUtau.Api {
                                 track = project.tracks[0];
                             }
                         }
-                        p.SetUp(notes, project, track ?? new UTrack());
+                        p.SetUp(notes, project ?? new UProject(), track ?? new UTrack());
                     } catch (Exception e) {
                         Log.Error(e, $"phonemizer failed to setup.");
                         p.SetUpException = e;
@@ -196,7 +229,7 @@ namespace OpenUtau.Api {
                 Phonemizer.Result phonemizerResult;
                 bool prevIsNeighbour = false;
                 bool nextIsNeighbour = false;
-                Phonemizer.Note[] prevs = null;
+                Phonemizer.Note[]? prevs = null;
                 Phonemizer.Note? prev = null;
                 Phonemizer.Note? next = null;
                 if (i > 0) {
@@ -283,13 +316,12 @@ namespace OpenUtau.Api {
             shutdown.Cancel();
             requests.CompleteAdding();
 
-            var worker = thread;
+            var worker = Interlocked.Exchange(ref thread, null);
             if (worker != null && worker != Thread.CurrentThread) {
                 if (!worker.Join(TimeSpan.FromSeconds(5))) {
                     Log.Warning("Phonemizer worker did not stop within five seconds.");
                 }
             }
-            thread = null;
 
             lock (pendingLock) {
                 pendingRequestCount = 0;

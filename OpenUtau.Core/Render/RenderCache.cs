@@ -13,10 +13,10 @@ namespace OpenUtau.Core.Render {
     class RenderCache {
         class Node {
             public uint hash;
-            public byte[] data;
+            public byte[] data = System.Array.Empty<byte>();
 
-            public Node prev;
-            public Node next;
+            public Node? prev;
+            public Node? next;
         }
 
         private readonly int capacity;
@@ -36,9 +36,9 @@ namespace OpenUtau.Core.Render {
             dict = new Dictionary<uint, Node>();
         }
 
-        public byte[] Get(uint hash) {
+        public byte[]? Get(uint hash) {
             lock (lockObj) {
-                if (dict.TryGetValue(hash, out Node node)) {
+                if (dict.TryGetValue(hash, out Node? node)) {
                     Remove(node);
                     AddToLast(node);
                     return node.data;
@@ -49,13 +49,13 @@ namespace OpenUtau.Core.Render {
 
         public void Put(uint hash, byte[] data) {
             lock (lockObj) {
-                if (dict.TryGetValue(hash, out Node node)) {
+                if (dict.TryGetValue(hash, out Node? node)) {
                     node.data = data;
                     Remove(node);
                     AddToLast(node);
                 } else {
                     // [DELTA SYNTH] Efficient cleanup algorithm for LRU cache dropping
-                    while (size >= capacity) {
+                    while (size >= capacity && dummyHead.next != null && dummyHead.next != dummyTail) {
                         dict.Remove(dummyHead.next.hash);
                         Remove(dummyHead.next);
                         size--;
@@ -81,14 +81,14 @@ namespace OpenUtau.Core.Render {
         }
 
         private void Remove(Node node) {
-            node.next.prev = node.prev;
-            node.prev.next = node.next;
+            node.next!.prev = node.prev;
+            node.prev!.next = node.next;
         }
 
         private void AddToLast(Node node) {
             node.next = dummyTail;
             node.prev = dummyTail.prev;
-            dummyTail.prev.next = node;
+            dummyTail.prev!.next = node;
             dummyTail.prev = node;
         }
     }

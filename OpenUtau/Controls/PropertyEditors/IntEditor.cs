@@ -6,7 +6,6 @@ using Avalonia.Data;
 using Avalonia.Interactivity;
 using Avalonia.Input;
 using ReactiveUI;
-using System.Reactive.Linq;
 
 namespace OpenUtau.Controls{
     public class IntEditor : TextBox
@@ -55,7 +54,7 @@ namespace OpenUtau.Controls{
             }
         }
 
-        protected override void OnLostFocus(RoutedEventArgs e) {
+        protected override void OnLostFocus(FocusChangedEventArgs e) {
             base.OnLostFocus(e);
     
             if (!int.TryParse(Text, out int newValue))

@@ -14,6 +14,7 @@ using OpenUtau.Core;
 using OpenUtau.Core.Ustx;
 using OpenUtau.Core.Util;
 using ReactiveUI;
+using ReactiveUI.Primitives;
 using Serilog;
 using SharpCompress;
 
@@ -122,13 +123,13 @@ foreach (var box in this.GetLogicalDescendants().OfType<TextBox>()) {
         }
 
         private string textBoxValue = string.Empty;
-        void OnTextBoxGotFocus(object? sender, GotFocusEventArgs args) {
+        void OnTextBoxGotFocus(object? sender, FocusChangedEventArgs args) {
             Log.Debug("Note property textbox got focus");
             if(sender is TextBox text) {
                 textBoxValue = text.Text ?? string.Empty;
             }
         }
-        void OnTextBoxLostFocus(object? sender, RoutedEventArgs args) {
+        void OnTextBoxLostFocus(object? sender, FocusChangedEventArgs args) {
             Log.Debug("Note property textbox lost focus");
             if (sender is TextBox textBox && textBoxValue != textBox.Text && textBox.Tag is string tag && !string.IsNullOrEmpty(tag)) {
                 DocManager.Inst.StartUndoGroup("command.property.edit");
@@ -178,7 +179,7 @@ foreach (var box in this.GetLogicalDescendants().OfType<TextBox>()) {
         }
 
         void OnSavePortamentoPreset(object sender, RoutedEventArgs e) {
-            if (VisualRoot is Window window) {
+            if (TopLevel.GetTopLevel(this) is Window window) {
                 var dialog = new TypeInDialog() {
                     Title = ThemeManager.GetString("notedefaults.preset.namenew"),
                     onFinish = name => ViewModel.SavePortamentoPreset(name),
@@ -192,7 +193,7 @@ foreach (var box in this.GetLogicalDescendants().OfType<TextBox>()) {
         }
 
         void OnSaveVibratoPreset(object sender, RoutedEventArgs e) {
-            if (VisualRoot is Window window) {
+            if (TopLevel.GetTopLevel(this) is Window window) {
                 var dialog = new TypeInDialog() {
                     Title = ThemeManager.GetString("notedefaults.preset.namenew"),
                     onFinish = name => ViewModel.SaveVibratoPreset(name),

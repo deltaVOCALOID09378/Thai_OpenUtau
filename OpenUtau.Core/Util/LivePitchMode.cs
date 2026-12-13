@@ -3,5 +3,6 @@ namespace OpenUtau.Core.Util {
         Off = 0,
         Normal = 1,
         SuperFast = 2,
+        Fast = 2,
     }
 }

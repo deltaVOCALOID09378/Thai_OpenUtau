@@ -16,15 +16,15 @@ using OpenUtau.Core.Util;
 
 namespace OpenUtau.Core.Ustx {
     public class UOto : INotifyPropertyChanged {
-        public string Alias { get; private set; }
-        public string Phonetic { get; private set; }
-        public string Set { get; private set; }
-        public USubbank[] Subbanks { get; private set; }
-        public string Color { get => string.Join(", ", Subbanks.Select(x => string.IsNullOrWhiteSpace(x.Color) ? "(main)" : x.Color)); }
-        public string Prefix { get => Subbanks.First().Prefix; }
-        public string Suffix { get => Subbanks.First().Suffix; }
-        public string File { get; private set; }
-        public string DisplayFile { get; private set; }
+        public string Alias { get; private set; } = string.Empty;
+        public string Phonetic { get; private set; } = string.Empty;
+        public string Set { get; private set; } = string.Empty;
+        public USubbank[] Subbanks { get; private set; } = Array.Empty<USubbank>();
+        public string Color { get => Subbanks == null ? string.Empty : string.Join(", ", Subbanks.Select(x => string.IsNullOrWhiteSpace(x.Color) ? "(main)" : x.Color)); }
+        public string Prefix { get => Subbanks?.FirstOrDefault()?.Prefix ?? string.Empty; }
+        public string Suffix { get => Subbanks?.FirstOrDefault()?.Suffix ?? string.Empty; }
+        public string File { get; private set; } = string.Empty;
+        public string DisplayFile { get; private set; } = string.Empty;
         public double Offset {
             get => offset;
             set {
@@ -61,11 +61,11 @@ namespace OpenUtau.Core.Ustx {
             }
         }
         public OtoFrq? Frq { get; set; }
-        public List<string> SearchTerms { get; private set; }
+        public List<string> SearchTerms { get; private set; } = new List<string>();
 
-        public event PropertyChangedEventHandler PropertyChanged;
+        public event PropertyChangedEventHandler? PropertyChanged;
 
-        private Oto oto;
+        private Oto oto = null!;
         private double offset;
         private double consonant;
         private double cutoff;
@@ -85,7 +85,7 @@ namespace OpenUtau.Core.Ustx {
             } else {
                 File = string.Empty;
             }
-            DisplayFile = oto?.Wav;
+            DisplayFile = oto.Wav;
             Offset = oto.Offset;
             Consonant = oto.Consonant;
             Cutoff = oto.Cutoff;
@@ -129,7 +129,7 @@ namespace OpenUtau.Core.Ustx {
         public UOtoSet(OtoSet otoSet, string singersPath) {
             this.otoSet = otoSet;
             if (!string.IsNullOrEmpty(otoSet.File)) {
-                Location = Path.Combine(singersPath, Path.GetDirectoryName(otoSet.File));
+                Location = Path.Combine(singersPath, Path.GetDirectoryName(otoSet.File) ?? string.Empty);
             } else {
                 Location = string.Empty;
             }
@@ -178,19 +178,9 @@ namespace OpenUtau.Core.Ustx {
         }
 
         private static void AddToneRange(string range, SortedSet<int> set) {
-            var parts = range.Split('-');
-            if (parts.Length == 1) {
-                int tone = MusicMath.NameToTone(parts[0]);
-                if (tone > 0) {
-                    set.Add(tone);
-                }
-            } else if (parts.Length == 2) {
-                int start = MusicMath.NameToTone(parts[0]);
-                int end = MusicMath.NameToTone(parts[1]);
-                if (start > 0 && end > 0) {
-                    for (int i = start; i <= end; ++i) {
-                        set.Add(i);
-                    }
+            if (MusicMath.TryParseToneRange(range, out int start, out int end)) {
+                for (int i = start; i <= end; ++i) {
+                    set.Add(i);
                 }
             }
         }
@@ -203,7 +193,7 @@ namespace OpenUtau.Core.Ustx {
     [Flags] public enum USingerType { Classic = 0x1, Enunu = 0x2, Vogen = 0x4, DiffSinger = 0x5, Voicevox = 0x6 }
 
     public static class SingerTypeUtils {
-        public static Dictionary<USingerType?, string> SingerTypeNames = new Dictionary<USingerType?, string>(){
+        public static Dictionary<USingerType, string> SingerTypeNames = new Dictionary<USingerType, string>(){
             {USingerType.Classic, "utau"},
             {USingerType.Enunu, "enunu"},
             {USingerType.DiffSinger, "diffsinger"},
@@ -222,27 +212,28 @@ namespace OpenUtau.Core.Ustx {
     public class USinger : INotifyPropertyChanged, IEquatable<USinger> {
         protected static readonly List<UOto> emptyOtos = new List<UOto>();
 
-        public virtual string Id { get; }
+        public virtual string Id => string.Empty;
         public virtual string Name => name;
-        public virtual Dictionary<string, string> LocalizedNames { get; }
+        public virtual Dictionary<string, string>? LocalizedNames => null;
+        public virtual IList<string> SearchTerms => Array.Empty<string>();
         public virtual USingerType SingerType { get; }
-        public virtual string BasePath { get; }
-        public virtual string Author { get; }
-        public virtual string Voice { get; }
-        public virtual string Location { get; }
-        public virtual string Web { get; }
-        public virtual string Version { get; }
-        public virtual string OtherInfo { get; }
-        public virtual IList<string> Errors { get; }
-        public virtual string Avatar { get; }
-        public virtual byte[] AvatarData { get; }
-        public virtual string Portrait { get; }
+        public virtual string BasePath => string.Empty;
+        public virtual string? Author => null;
+        public virtual string? Voice => null;
+        public virtual string Location => string.Empty;
+        public virtual string? Web => null;
+        public virtual string? Version => null;
+        public virtual string? OtherInfo => null;
+        public virtual IList<string> Errors => Array.Empty<string>();
+        public virtual string? Avatar => null;
+        public virtual byte[]? AvatarData => null;
+        public virtual string? Portrait => null;
         public virtual float PortraitOpacity { get; }
         public virtual int PortraitHeight { get; }
-        public virtual string Sample { get; }
-        public virtual string DefaultPhonemizer { get; }
+        public virtual string? Sample => null;
+        public virtual string? DefaultPhonemizer => null;
         public virtual Encoding TextFileEncoding => Encoding.UTF8;
-        public virtual IList<USubbank> Subbanks { get; }
+        public virtual IList<USubbank> Subbanks => Array.Empty<USubbank>();
         public virtual IList<UOto> Otos => emptyOtos;
 
         public virtual bool IsDeltaSynthSinger {
@@ -309,20 +300,20 @@ namespace OpenUtau.Core.Ustx {
             }
         }
 
-        public event PropertyChangedEventHandler PropertyChanged;
+        public event PropertyChangedEventHandler? PropertyChanged;
 
         protected bool found;
         protected bool loaded;
         protected bool otoDirty;
 
-        private string name;
+        private string name = string.Empty;
 
         public string LocalizedName {
             get {
                 if (LocalizedNames == null) {
                     return Found ? Name : $"[Missing] {Name}";
                 }
-                string language = Preferences.Default.SortingOrder;
+                string? language = Preferences.Default.SortingOrder;
                 if (language == null) {
                     language = Preferences.Default.Language;
                 }
@@ -341,7 +332,7 @@ namespace OpenUtau.Core.Ustx {
         public virtual void Reload() { }
         public virtual void Save() { }
         public virtual bool TryGetOto(string phoneme, out UOto oto) {
-            oto = default;
+            oto = null!;
             return false;
         }
         public virtual bool TryGetMappedOto(string phoneme, int tone, out UOto oto) {
@@ -351,7 +342,7 @@ namespace OpenUtau.Core.Ustx {
             return TryGetOto(phoneme, out oto);
         }
 
-        public virtual IEnumerable<UOto> GetSuggestions(string text) { return emptyOtos; }
+        public virtual Dictionary<string, UOto> GetSuggestions(string text, bool isAlias) { return new Dictionary<string, UOto>(); }
 
         /// <summary>
         /// Checks whether this voicebank actually supports the specified phoneme or alias.
@@ -387,10 +378,10 @@ namespace OpenUtau.Core.Ustx {
         public virtual bool SupportsLanguage(string language) {
             return true;
         }
-        public virtual byte[] LoadPortrait() => null;
-        public virtual byte[] LoadSample() => null;
+        public virtual byte[]? LoadPortrait() => null;
+        public virtual byte[]? LoadSample() => null;
         public override string ToString() => LocalizedName;
-        public bool Equals(USinger other) {
+        public bool Equals(USinger? other) {
             // Tentative: Since only the singer's Id is recorded in ustx and preferences, singers with the same Id are considered identical.
             // Singer with the same directory name in different locations may be identical.
             if (other != null && other.Id == this.Id) {
@@ -405,7 +396,7 @@ namespace OpenUtau.Core.Ustx {
             return new USinger() {
                 found = false,
                 loaded = false,
-                name = name,
+                name = name ?? string.Empty,
             };
         }
 

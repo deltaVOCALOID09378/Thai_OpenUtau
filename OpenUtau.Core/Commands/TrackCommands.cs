@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenUtau.Api;
@@ -6,8 +6,8 @@ using OpenUtau.Core.Ustx;
 
 namespace OpenUtau.Core {
     public abstract class TrackCommand : UCommand {
-        public UProject project;
-        public UTrack track;
+        public UProject project = new UProject();
+        public UTrack track = new UTrack();
         public override ValidateOptions ValidateOptions => new ValidateOptions {
             SkipTiming = true,
         };
@@ -149,6 +149,30 @@ namespace OpenUtau.Core {
             track.Mute = oldMute;
             track.Volume = oldVolume;
             track.Pan = oldPan;
+        }
+    }
+
+public class SetTrackNoCommand : TrackCommand {
+        public readonly int oldIndex;
+        public readonly int newIndex;
+        public SetTrackNoCommand(UProject project, UTrack track, int idx) {
+            this.project = project;
+            this.track = track;
+            newIndex = idx;
+            oldIndex = track.TrackNo;
+        }
+        public override string ToString() => "Set track number";
+        public override void Execute() {
+            UTrack item = project.tracks[oldIndex];
+            project.tracks.RemoveAt(oldIndex);
+            project.tracks.Insert(newIndex, item);
+            UpdateTrackNo();
+        }
+        public override void Unexecute() {
+            UTrack item = project.tracks[newIndex];
+            project.tracks.RemoveAt(newIndex);
+            project.tracks.Insert(oldIndex, item);
+            UpdateTrackNo();
         }
     }
 

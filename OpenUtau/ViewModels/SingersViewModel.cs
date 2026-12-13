@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reactive;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -17,7 +16,8 @@ using OpenUtau.Classic;
 using OpenUtau.Core;
 using OpenUtau.Core.Ustx;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.Primitives;
+using ReactiveUI.SourceGenerators;
 using Serilog;
 using OpenUtau.Core.SingerHub;
 
@@ -33,8 +33,26 @@ using OpenUtau.Core.SingerHub;
 // ============================================================================
 
 namespace OpenUtau.App.ViewModels {
-    public class SingersViewModel : ViewModelBase {
-        [Reactive] public string SelectedCategory { get; set; } = "All";
+
+    public sealed class DiffSingerModuleItem {
+        public string StatusIcon => IsAvailable ? "✓" : "✕";
+        public bool IsAvailable { get; init; }
+        public string Label { get; init; } = string.Empty;
+        public string Detail { get; init; } = string.Empty;
+    }
+
+    public sealed class DiffSingerPhonemeItem {
+        public string Phoneme { get; init; } = string.Empty;
+        public bool IsUnvoiced { get; init; }
+    }
+
+    public partial class SingersViewModel : ViewModelBase {
+        [Reactive] public partial string SingerSearchText { get; set; } = string.Empty;
+        public static bool MatchesSearch(USinger singer, string? query) =>
+            SingerTileViewModel.Matches(SingerTileViewModel.BuildSearchTerms(singer), query?.Trim() ?? string.Empty);
+        [Reactive] public partial bool HasCharacterYaml { get; set; }
+        [Reactive] public partial bool HasDsConfig { get; set; }
+        [Reactive] public partial string SelectedCategory { get; set; } = "All";
         public bool IsCategoryAll => SelectedCategory == "All";
         public bool IsCategoryDeltaSynth => SelectedCategory == "DeltaSynth";
         public bool IsCategoryClassic => SelectedCategory == "Classic";
@@ -81,35 +99,79 @@ namespace OpenUtau.App.ViewModels {
                 Singer = filtered.FirstOrDefault();
             }
         }
-        [Reactive] public USinger? Singer { get; set; }
-        [Reactive] public Bitmap? Avatar { get; set; }
-        [Reactive] public Bitmap? Portrait { get; set; }
-        [Reactive] public string? Info { get; set; }
-        [Reactive] public bool HasWebsite { get; set; }
+        [Reactive] public partial USinger? Singer { get; set; }
+        [Reactive] public partial Bitmap? Avatar { get; set; }
+        [Reactive] public partial Bitmap? Portrait { get; set; }
+        [Reactive] public partial string? Info { get; set; }
+        [Reactive] public partial bool HasWebsite { get; set; }
+        public int CategoryAllCount => AllSingers.Count();
+        public int CategoryDeltaSynthCount => AllSingers.Count(s => s.IsDeltaSynthSinger);
+        public int CategoryClassicCount => AllSingers.Count(s => s.SingerType == USingerType.Classic);
+        public int CategoryDiffSingerCount => AllSingers.Count(s => s.SingerType == USingerType.DiffSinger);
+        public int CategoryEnunuCount => AllSingers.Count(s => s.SingerType == USingerType.Enunu);
+        public bool IsDiffSinger => Singer is Core.DiffSinger.DiffSingerSinger;
+        public bool ShowOtoEditor => Singer != null && !IsDiffSinger;
+
+        public string DiffSingerEngineBadge => Singer is Core.DiffSinger.DiffSingerSinger ds && ds.IsDeltaSynthSinger
+            ? "DELTA SYNTH AI"
+            : "DiffSinger";
+        public bool DiffSingerVocoderReady => Singer is Core.DiffSinger.DiffSingerSinger ds && ds.IsVocoderAvailable(out _);
+        public string DiffSingerVocoderSummary {
+            get {
+                if (Singer is Core.DiffSinger.DiffSingerSinger ds) {
+                    ds.IsVocoderAvailable(out string display);
+                    return display;
+                }
+                return string.Empty;
+            }
+        }
+        public string DiffSingerPhonemizerSummary => Singer?.DefaultPhonemizer ?? "-";
+        public string DiffSingerLanguagesSummary => Singer is Core.DiffSinger.DiffSingerSinger ds
+            ? string.Join(", ", ds.GetSupportedLanguages())
+            : string.Empty;
+        public string DiffSingerAudioSpecSummary {
+            get {
+                if (Singer is not Core.DiffSinger.DiffSingerSinger ds || ds.dsConfig == null) return string.Empty;
+                return $"{ds.dsConfig.sample_rate} Hz | hop {ds.dsConfig.hop_size} | win {ds.dsConfig.win_size} | fft {ds.dsConfig.fft_size} | mel {ds.dsConfig.num_mel_bins}";
+            }
+        }
+        public bool HasDiffSingerErrors => Singer is Core.DiffSinger.DiffSingerSinger ds && ds.Errors.Count > 0;
+        public string DiffSingerErrorsText => Singer is Core.DiffSinger.DiffSingerSinger ds
+            ? string.Join("\n", ds.Errors)
+            : string.Empty;
+
+        public ObservableCollectionExtended<DiffSingerModuleItem> DiffSingerModules { get; } = new();
+        public ObservableCollectionExtended<string> DiffSingerExpressions { get; } = new();
+        public bool HasDiffSingerExpressions => DiffSingerExpressions.Count > 0;
+        public ObservableCollectionExtended<string> DiffSingerSpeakers { get; } = new();
+        public bool HasDiffSingerSpeakers => DiffSingerSpeakers.Count > 0;
+        public ObservableCollectionExtended<DiffSingerPhonemeItem> DisplayedDiffSingerPhonemes { get; } = new();
+        public string DiffSingerPhonemeCountSummary => $"{DisplayedDiffSingerPhonemes.Count} phonemes";
+
         public bool IsClassic => Singer != null && Singer.SingerType == USingerType.Classic;
         public bool UseSearchAlias => Singer != null && (Singer.SingerType == USingerType.Classic || Singer.SingerType == USingerType.Enunu);
         public ObservableCollectionExtended<USubbank> Subbanks => subbanks;
         public ObservableCollectionExtended<UOto> Otos => otos;
         public ObservableCollectionExtended<UOto> DisplayedOtos { get; set; } = new ObservableCollectionExtended<UOto>();
-        [Reactive] public bool ZoomInMel { get; set; }
-        [Reactive] public UOto? SelectedOto { get; set; }
-        [Reactive] public int SelectedIndex { get; set; }
+        [Reactive] public partial bool ZoomInMel { get; set; }
+        [Reactive] public partial UOto? SelectedOto { get; set; }
+        [Reactive] public partial int SelectedIndex { get; set; }
         public List<MenuItemViewModel> SetEncodingMenuItems => setEncodingMenuItems;
         public List<MenuItemViewModel> SetSingerTypeMenuItems => setSingerTypeMenuItems;
         public List<MenuItemViewModel> SetDefaultPhonemizerMenuItems => setDefaultPhonemizerMenuItems;
-        [Reactive] public bool UseFilenameAsAlias { get; set; } = false;
+        [Reactive] public partial bool UseFilenameAsAlias { get; set; } = false;
 
-        [Reactive] public string SearchAlias { get; set; } = "";
+        [Reactive] public partial string SearchAlias { get; set; } = "";
 
         private readonly ObservableCollectionExtended<USubbank> subbanks
             = new ObservableCollectionExtended<USubbank>();
         private readonly ObservableCollectionExtended<UOto> otos
             = new ObservableCollectionExtended<UOto>();
-        private readonly ReactiveCommand<Encoding, Unit> setEncodingCommand;
+        private readonly ReactiveCommand<Encoding, RxVoid> setEncodingCommand;
         private List<MenuItemViewModel> setEncodingMenuItems;
-        private readonly ReactiveCommand<string, Unit> setSingerTypeCommand;
+        private readonly ReactiveCommand<string, RxVoid> setSingerTypeCommand;
         private List<MenuItemViewModel> setSingerTypeMenuItems;
-        private readonly ReactiveCommand<Api.PhonemizerFactory, Unit> setDefaultPhonemizerCommand;
+        private readonly ReactiveCommand<Api.PhonemizerFactory, RxVoid> setDefaultPhonemizerCommand;
         private List<MenuItemViewModel> setDefaultPhonemizerMenuItems;
 
         public SingersViewModel() {
@@ -120,8 +182,7 @@ namespace OpenUtau.App.ViewModels {
             if (Singers.Count() > 0) {
                 Singer = Singers.FirstOrDefault();
             }
-            this.WhenAnyValue(vm => vm.Singer)
-                .WhereNotNull()
+            ObservableMixins.WhereNotNull(this.WhenAnyValue(vm => vm.Singer))
                 .Subscribe(singer => {
                     if (LoadingWindow.IsLoading()) {
                         try {
@@ -149,6 +210,9 @@ namespace OpenUtau.App.ViewModels {
                         DisplayedOtos.AddRange(singer.Otos);
                         Info = $"Author: {singer.Author}\nVoice: {singer.Voice}\nWeb: {singer.Web}\nVersion: {singer.Version}\n{singer.OtherInfo}\n\n{string.Join("\n", singer.Errors)}";
                         HasWebsite = !string.IsNullOrEmpty(singer.Web);
+                        HasCharacterYaml = singer.SingerType is USingerType.Classic or USingerType.Enunu or USingerType.DiffSinger
+                            && Directory.Exists(singer.Location);
+                        HasDsConfig = HasCharacterYaml && File.Exists(Path.Combine(singer.Location, "dsconfig.yaml"));
                         if (Singer is ClassicSinger cSinger) {
                             UseFilenameAsAlias = cSinger.UseFilenameAsAlias ?? false;
                         }
@@ -156,6 +220,46 @@ namespace OpenUtau.App.ViewModels {
                         DocManager.Inst.ExecuteCmd(new OtoChangedNotification());
                         this.RaisePropertyChanged(nameof(IsClassic));
                         this.RaisePropertyChanged(nameof(UseSearchAlias));
+                        this.RaisePropertyChanged(nameof(IsDiffSinger));
+                        this.RaisePropertyChanged(nameof(ShowOtoEditor));
+                        this.RaisePropertyChanged(nameof(DiffSingerEngineBadge));
+                        this.RaisePropertyChanged(nameof(DiffSingerVocoderReady));
+                        this.RaisePropertyChanged(nameof(DiffSingerVocoderSummary));
+                        this.RaisePropertyChanged(nameof(DiffSingerPhonemizerSummary));
+                        this.RaisePropertyChanged(nameof(DiffSingerLanguagesSummary));
+                        this.RaisePropertyChanged(nameof(DiffSingerAudioSpecSummary));
+                        this.RaisePropertyChanged(nameof(HasDiffSingerErrors));
+                        this.RaisePropertyChanged(nameof(DiffSingerErrorsText));
+                        DiffSingerModules.Clear();
+                        DiffSingerExpressions.Clear();
+                        DiffSingerSpeakers.Clear();
+                        DisplayedDiffSingerPhonemes.Clear();
+                        if (singer is Core.DiffSinger.DiffSingerSinger ds) {
+                            DiffSingerModules.Add(new DiffSingerModuleItem { Label = "Acoustic", IsAvailable = ds.HasAcousticModel, Detail = ds.dsConfig?.acoustic ?? "" });
+                            DiffSingerModules.Add(new DiffSingerModuleItem { Label = "Vocoder", IsAvailable = ds.IsVocoderAvailable(out var vName), Detail = vName });
+                            DiffSingerModules.Add(new DiffSingerModuleItem { Label = "Duration", IsAvailable = ds.HasDurationModel, Detail = ds.dsConfig?.dur ?? "" });
+                            DiffSingerModules.Add(new DiffSingerModuleItem { Label = "Linguistic", IsAvailable = ds.HasLinguisticModel, Detail = ds.dsConfig?.linguistic ?? "" });
+                            DiffSingerModules.Add(new DiffSingerModuleItem { Label = "Pitch", IsAvailable = ds.HasPitchPredictor, Detail = "dspitch" });
+                            DiffSingerModules.Add(new DiffSingerModuleItem { Label = "Variance", IsAvailable = ds.HasVariancePredictor, Detail = "dsvariance" });
+                            if (ds.dsConfig?.speakers != null) {
+                                DiffSingerSpeakers.AddRange(ds.dsConfig.speakers);
+                            }
+                            if (ds.dsConfig?.useKeyShiftEmbed == true) DiffSingerExpressions.Add("KeyShift");
+                            if (ds.dsConfig?.useSpeedEmbed == true) DiffSingerExpressions.Add("Speed");
+                            if (ds.dsConfig?.useEnergyEmbed == true) DiffSingerExpressions.Add("Energy");
+                            if (ds.dsConfig?.useBreathinessEmbed == true) DiffSingerExpressions.Add("Breathiness");
+                            if (ds.dsConfig?.useVoicingEmbed == true) DiffSingerExpressions.Add("Voicing");
+                            if (ds.dsConfig?.useTensionEmbed == true) DiffSingerExpressions.Add("Tension");
+                            foreach (var ph in ds.phonemes) {
+                                DisplayedDiffSingerPhonemes.Add(new DiffSingerPhonemeItem {
+                                    Phoneme = ph,
+                                    IsUnvoiced = ds.UnvoicedPhonemes.Contains(ph),
+                                });
+                            }
+                        }
+                        this.RaisePropertyChanged(nameof(HasDiffSingerExpressions));
+                        this.RaisePropertyChanged(nameof(HasDiffSingerSpeakers));
+                        this.RaisePropertyChanged(nameof(DiffSingerPhonemeCountSummary));
                         var encodings = new Encoding[] {
                             Encoding.GetEncoding("shift_jis"),
                             Encoding.GetEncoding("windows-874"),
@@ -283,7 +387,35 @@ namespace OpenUtau.App.ViewModels {
             }
         }
 
+        public static void SetSearchTerms(USinger singer, string text) {
+            var terms = SplitSearchTerms(text);
+            try {
+                WriteConfig(singer, config => config.SearchTerms = terms.Length > 0 ? terms : null!);
+                if (!singer.SearchTerms.IsReadOnly) {
+                    singer.SearchTerms.Clear();
+                    foreach (var term in terms) {
+                        singer.SearchTerms.Add(term);
+                    }
+                }
+            } catch (Exception e) {
+                var customEx = new MessageCustomizableException("Failed to save singer config", "<translate:errors.failed.savesingerconfig>", e);
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(customEx));
+            }
+        }
+
+        public static string[] SplitSearchTerms(string text) {
+            return text.Split(new[] { ',', '\uFF0C', '\u3001', ';', '\uFF1B' },
+                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct()
+                .ToArray();
+        }
+
         private void ModifyConfig(USinger singer, Action<VoicebankConfig> modify) {
+            WriteConfig(singer, modify);
+            RefreshSinger();
+        }
+
+        private static void WriteConfig(USinger singer, Action<VoicebankConfig> modify) {
             var yamlFile = Path.Combine(singer.Location, "character.yaml");
             VoicebankConfig? config = null;
             if (File.Exists(yamlFile)) {
@@ -298,7 +430,6 @@ namespace OpenUtau.App.ViewModels {
             using (var stream = File.Open(yamlFile, FileMode.Create)) {
                 config.Save(stream);
             }
-            RefreshSinger();
         }
 
         public void ErrorReport() {
@@ -411,6 +542,16 @@ namespace OpenUtau.App.ViewModels {
             } catch (Exception ex) {
                 Log.Error(ex, "Failed to sync pictures for singer {Name}", Singer.LocalizedName);
                 DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
+            }
+        }
+
+        public static void OpenSingerLocation(USinger singer) {
+            try {
+                var location = singer.Location;
+                if (File.Exists(location)) OS.GotoFile(location);
+                else OS.OpenFolder(location);
+            } catch (Exception e) {
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(e));
             }
         }
 

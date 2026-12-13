@@ -15,7 +15,8 @@
              xmlns:c="using:OpenUtau.App.Controls"
              xmlns:views="clr-namespace:OpenUtau.App.Views"
              mc:Ignorable="d" d:DesignWidth="300" d:DesignHeight="600"
-             x:Class="OpenUtau.App.Views.AppearancePreferencesPane"
+             x:DataType="vm:PreferencesViewModel"
+        x:Class="OpenUtau.App.Views.AppearancePreferencesPane"
              x:Name="AppearancePrefsRoot"
              FontFamily="Leelawadee UI, Leelawadee, sans-serif">
 

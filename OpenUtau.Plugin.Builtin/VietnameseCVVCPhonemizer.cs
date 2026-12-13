@@ -1,4 +1,3 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 using System.Collections.Generic;
 using System.Linq;
 using OpenUtau.Api;
@@ -40,7 +39,7 @@ namespace OpenUtau.Plugin.Builtin {
                 .ToDictionary(t => t.Item1, t => t.Item2);
         }
 
-        private USinger singer;
+        private USinger? singer;
 
         public override void SetSinger(USinger singer) => this.singer = singer;
 
@@ -610,11 +609,11 @@ namespace OpenUtau.Plugin.Builtin {
                     }
                 }
             }
-            if (prevNeighbour != null) {
-                var lyric = prevNeighbour?.phoneticHint ?? prevNeighbour?.lyric;
+            if (prevNeighbour is Note pnPrev) {
+                var lyric = pnPrev.phoneticHint ?? pnPrev.lyric;
                 var unicode = ToUnicodeElements(lyric);
                 if (vowelLookup.TryGetValue(unicode.LastOrDefault() ?? string.Empty, out var vow)) {
-                    string PR = prevNeighbour?.lyric;
+                    string PR = pnPrev.lyric;
                     if (PR.StartsWith("?")) {
                         vow = PR.Substring(PR.Length - 1, 1);
                         if (PR.EndsWith("nh")) {
@@ -1324,16 +1323,16 @@ namespace OpenUtau.Plugin.Builtin {
             int noteIndex = 0;
             for (int i = 0; i < phonemes.Count; i++) {
                 var attr = note.phonemeAttributes?.FirstOrDefault(attr => attr.index == i) ?? default;
-                string alt = attr.alternate?.ToString() ?? string.Empty;
-                string color = attr.voiceColor;
-                int toneShift = attr.toneShift;
+                string alt = (attr.alternate ?? GetParentAlternate())?.ToString() ?? string.Empty;
+                string color = attr.voiceColor ?? GetParentVoiceColor();
+                int toneShift = attr.toneShift ?? GetParentToneShift();
                 var phoneme1 = phonemes[i];
                 while (noteIndex < notes.Length - 1 && notes[noteIndex].position - note.position < phoneme1.position) {
                     noteIndex++;
                 }
                 int tone = (i == 0 && prevNeighbours != null && prevNeighbours.Length > 0)
                     ? prevNeighbours.Last().tone : notes[noteIndex].tone;
-                if (singer.TryGetMappedOto($"{phoneme1.phoneme}{alt}", note.tone + toneShift, color, out var oto)) {
+                if (singer != null && singer.TryGetMappedOto($"{phoneme1.phoneme}{alt}", tone + toneShift, color, out var oto)) {
                     phoneme1.phoneme = oto.Alias;
                 }
                 phonemes[i] = phoneme1;

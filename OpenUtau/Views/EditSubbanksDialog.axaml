@@ -12,6 +12,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:OpenUtau.App.ViewModels"
         mc:Ignorable="d"
+        x:DataType="vm:EditSubbanksViewModel"
         x:Class="OpenUtau.App.Views.EditSubbanksDialog"
         Icon="/Assets/Thai OpenUtau Logo.ico"
         Title="{DynamicResource singers.subbanks.edit}"

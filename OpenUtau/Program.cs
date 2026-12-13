@@ -20,7 +20,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.ReactiveUI;
+using ReactiveUI.Avalonia;
 
 using OpenUtau.App.ViewModels;
 using OpenUtau.Core;
@@ -156,14 +156,22 @@ namespace OpenUtau.App {
         public static AppBuilder BuildAvaloniaApp() {
             FontManagerOptions fontOptions = CreateFontOptions();
 
-            return AppBuilder.Configure<App>()
+            var builder = AppBuilder.Configure<App>()
                 .UsePlatformDetect()
                 .LogToTrace()
-                .UseReactiveUI()
+                .UseReactiveUI(_ => { })
                 .With(fontOptions)
-                .With(new X11PlatformOptions {
-                    EnableIme = true,
+                .With(new SkiaOptions {
+                    MaxGpuResourceSizeBytes = 256 * 1024 * 1024 // 256 MB
                 });
+
+            if (OS.IsLinux() && Core.Util.Preferences.Default.UseWayland) {
+                builder.UseWaylandWithFallback();
+            }
+
+            return builder.With(new X11PlatformOptions {
+                EnableIme = true,
+            });
         }
 
         public static void Run(string[] args) {
@@ -197,8 +205,8 @@ namespace OpenUtau.App {
                         flushToDiskInterval: TimeSpan.FromSeconds(2)))
                 .WriteTo.Logger(configuration => configuration
                     .MinimumLevel.ControlledBy(
-                        DebugViewModel.Sink.Inst.LevelSwitch)
-                    .WriteTo.Sink(DebugViewModel.Sink.Inst))
+                        DeveloperViewModel.Sink.Inst.LevelSwitch)
+                    .WriteTo.Sink(DeveloperViewModel.Sink.Inst))
                 .CreateLogger();
 
             // Avoid duplicate registration if this method is invoked again by a diagnostic or test harness.

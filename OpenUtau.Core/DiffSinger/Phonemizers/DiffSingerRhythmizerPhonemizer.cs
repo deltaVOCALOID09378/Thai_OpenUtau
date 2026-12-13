@@ -66,9 +66,9 @@ namespace OpenUtau.Core.DiffSinger {
 
     [Phonemizer("DiffSinger Rhythmizer Phonemizer", "Rhythmizer", language: "DiffSinger")]
     public class DiffSingerRhythmizerPhonemizer : MachineLearningPhonemizer {
-        USinger singer;
-        DsRhythmizer rhythmizer;
-        Dictionary<string, string[]> phoneDict;
+        USinger? singer;
+        DsRhythmizer? rhythmizer;
+        Dictionary<string, string[]>? phoneDict;
         
         public override void SetSinger(USinger singer) {
             if (this.singer == singer) {
@@ -116,6 +116,9 @@ namespace OpenUtau.Core.DiffSinger {
             var phAlignPoints = new List<Tuple<int, double>>();//Phoneme alignment position, s, absolute time
             double offsetMs = timeAxis.TickPosToMsPos(phrase[0][0].position);
 
+            if (rhythmizer == null || phoneDict == null) {
+                return;
+            }
             //Convert note list to phoneme list
             foreach (int groupIndex in Enumerable.Range(0,phrase.Length)) {
                 string[] notePhonemes;
@@ -195,7 +198,6 @@ namespace OpenUtau.Core.DiffSinger {
                 positions.AddRange(stretch(alignGroup, ratio, nextAlignPoint.Item2));
             }
             //Convert the position sequence to tick and fill into the result list
-            int index = 1;
             foreach(int groupIndex in Enumerable.Range(0, phrase.Length)) {
                 Note[] group = phrase[groupIndex];
                 var noteResult = new List<Tuple<string, int>>();

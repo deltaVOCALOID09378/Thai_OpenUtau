@@ -1,8 +1,8 @@
 <!--
 ============================================================================
-1. Date         : 02/12/2569 พ.ศ. (02/12/2026 A.D.)
+1. Date         : 13/12/2569 พ.ศ. (13/12/2026 A.D.)
 2. File Name    : Handoff.md
-3. Version      : 2.2
+3. Version      : 2.4
 4. Author Credit: Made And Checked By DELTA SYNTH & Gemini AI
                   [ Original by stakira, DELTA SYNTH & OpenUtau Contributors ]
 5. File Location: D:\Program Developing\Thai_OpenUtau\handoff.md
@@ -14,6 +14,7 @@
    - v1.8 (30/11/2026): นำเข้าฐานข้อมูลหลักจาก Google Docs ลง Docs/DELTA_SYNTH_Master_Knowledge_Base.md (v1.2), แก้ GitHub Actions Workflows (.github/workflows/dotnet-desktop.yml และแยก crowdin.yml ออกจาก .github/workflows/crowdin.yml), ปรับ Header 6 ช่องมาตรฐานใน LyricsDialog.axaml/.cs (v1.5), และซิงก์ข้อมูลครบทั้ง Local / GitHub (Main) / Google Drive (1rjk2e7bvHWHnrXdyGe4_NGlDgSDYvR6J)
    - v2.0 (01/12/2026): รวมไฟล์ซ้ำชุด MainWindow/Strings, ซิงก์ไบนารีที่ขาดจาก Google Drive ครบ 11 รายการ และปรับปรุง Package_Program.bat (v2.3)
    - v2.2 (02/12/2026): ยกระดับมาตรฐาน Official OpenUtau Installer & Packaging (OpenUtau.nsi, prefs-default.json, DirectML/VC++ Redist, Pre-Publish Cleanup), เพิ่มบัญญัติ Sub-1-Second (<= 1.0s) Open/Close SLA, ระบบป้องกัน Cloud-Placeholder (FileSystemSafety.cs), พิธีกรรมรวมไฟล์ซ้ำ/ไฟล์มีเลขต่อท้าย 19 รายการ, แก้ปัญหาค้างใน PluginRunnerTest/ArpasingPhonemizer และปรับฐานเวอร์ชันสู่ Version 3.7.0
+   - v2.4 (13/12/2026): อัปเกรดฐานโค้ดสู่ OpenUtau Upstream ล่าสุด (.NET 10.0, Avalonia 12.1.3, ReactiveUI 24.2.0, xunit.v3 4.0.0), เพิ่ม OpenUtau.UiTest เข้าโซลูชัน, แก้คำเตือนทั้งหมดเป็น 0 Errors / 0 Warnings ทั้ง Debug และ Release, แก้บั๊ก DocManager.ExecuteCmd StackOverflow และ DawConformanceTest, ปรับ global.json/CI/.bat รองรับ Microsoft.Testing.Platform (--project), และผ่านทดสอบ OpenUtau.Test (903 passed, 0 failed, 3 live-skipped) + OpenUtau.UiTest (26/26 passed) ครบ 100%
 ============================================================================
 -->
 
@@ -34,7 +35,7 @@
 | **GitHub Repository** | [deltaVOCALOID09378/Thai_OpenUtau](https://github.com/deltaVOCALOID09378/Thai_OpenUtau) (Branch หลัก: `Main`, [Latest Release](https://github.com/deltaVOCALOID09378/Thai_OpenUtau/releases/tag/OpenUtau-Latest)) |
 | **Google Drive Sync Root** | [Thai_OpenUtau (Google Drive)](https://drive.google.com/drive/folders/1rjk2e7bvHWHnrXdyGe4_NGlDgSDYvR6J) (`OpenUtau.Plugin.Builtin`, `Published`, `History`) |
 | **เวอร์ชันฐานปัจจุบัน (Baseline)** | `v3.7.0` (Build 0 Unified Production Release) |
-| **เทคโนโลยีหลัก (Tech Stack)** | C# / `.NET 8.0-windows` (`win-x64`, `RollForward: LatestMajor`, `PublishReadyToRun=true`), Avalonia UI `11.2.4` + ReactiveUI MVVM, C++ Native Worldline DSP, DirectML ONNX |
+| **เทคโนโลยีหลัก (Tech Stack)** | C# 12.0 / `.NET 10.0-windows` (`win-x64`, `RollForward: LatestMajor`, `PublishReadyToRun=true`), Avalonia UI `12.1.3` + ReactiveUI `24.2.0` (`SourceGenerators 3.2.0`), `xunit.v3 4.0.0`, C++ Native Worldline DSP, DirectML ONNX |
 | **ปรัชญาวิศวกรรม (Engineering Standard)** | **Preserve → Strengthen → Optimize → Verify** |
 
 ---
@@ -90,7 +91,7 @@
 | **1. Presentation Layer (UI/UX)** | `OpenUtau/` | `Program.cs`, `App.axaml(.cs)`, `Views/` (`MainWindow`, `PianoRollDetachedWindow`, `SingersDialog`, `LyricsDialog`, `PreferencesDialog`, `AutoPitchwriterDialog`, `SplashWindow`, `UpdaterDialog`), `ViewModels/` (`MainWindowViewModel`, `SingersViewModel`, `LyricsViewModel`, `TrackHeaderViewModel`, `ToastViewModel`), `Capture/ScreenCaptureService.cs`, `Strings/` (`Strings.th-TH.axaml`, `Strings.axaml`), `Colors/` (`CustomTheme`, `CustomTrackColorStore`), `Styles/` |
 | **2. Core Engine & Logic** | `OpenUtau.Core/` | `DocManager.cs`, `PlaybackManager.cs`, `SingerManager.cs`, `PackageManager.cs`, `AutoPitch/AutoPitchContextualEngine.cs`, `DeltaSingers/DeltaSingerProfileResolver.cs`, `DeltaSingers/DeltaSynthSingerRegistry.cs`, `Classic/` (`ClassicRenderer.cs`, `WorldlineRenderer.cs`, `VoicebankLoader.cs`, `ToolsManager.cs`, `PluginLoader.cs`, `PluginRunner.cs`, `ExeResampler.cs`), `Render/` (`RenderEngine.cs`, `RenderCache.cs`, `Worldline.cs`), `Format/Wave.cs`, `Util/` (`FileSystemSafety.cs`, `Preferences.cs`, `PathManager.cs`, `LibraryLoader.cs`, `ThaiSyllableSplitter.cs`, `ScreenRecorder.cs`), `Editing/` |
 | **3. Phonemizers & G2P** | `OpenUtau.Plugin.Builtin/` & `Dictionaries/` | `ThaiVCCVPhonemizer.cs`, `ThaiVccvPhonemizer_Delta`, `ThaiArpasingPhonemizer.cs`, `ThaiCpVPhonemizer.cs`, `ThaiVCVPhonemizer.cs`, `ThaiSyllableBasedPhonemizer.cs`, `SyllableBasedPhonemizer.cs`, `ArpasingPhonemizer.cs`, `ArpasingPlusPhonemizer.cs`, `ThaiDiffSingerPhonemizer`, `ThaiDictionaryManager.cs`, `Dictionaries/` (`TH_VCCV_Dict.txt`, `TH-ARP_Dict.txt`, `English-ARP.txt`, `th_vccv_custom_dict.txt`, `th_cpv_custom_dict.txt`, `dsdict-th.txt`) |
-| **4. Native DSP, AI & DevOps** | `cpp/worldline/`, `Resamplers/`, `OpenUtau.Test/`, Root Scripts | `worldline.dll` (DIO/HARVEST F0 + Consolidated C++ Guards), `DirectML.dll` + Vocoder (`pc_nsf_hifigan_44.1k_hop512_2025.02`), `SDL3.dll`, `ffmpeg.exe`, `OpenUtau.Test/` (Unit Tests), `OpenUtau.nsi`, `Release_Cycle.bat`, `Compile_Full_Program.bat`, `Package_Program.bat`, `Program.Package_And_Build_DragDrop.bat`, `Clear-Cache.bat` |
+| **4. Native DSP, AI & DevOps** | `cpp/worldline/`, `Resamplers/`, `OpenUtau.Test/`, `OpenUtau.UiTest/`, Root Scripts | `worldline.dll` (DIO/HARVEST F0 + Consolidated C++ Guards), `DirectML.dll` + Vocoder (`pc_nsf_hifigan_44.1k_hop512_2025.02`), `SDL3.dll`, `ffmpeg.exe`, `OpenUtau.Test/` (Unit Tests), `OpenUtau.UiTest/` (Headless Avalonia UI Tests), `OpenUtau.nsi`, `Release_Cycle.bat`, `Compile_Full_Program.bat`, `Package_Program.bat`, `Program.Package_And_Build_DragDrop.bat`, `Clear-Cache.bat` |
 
 ### รายการไฟล์วิกฤต (Critical Files — ห้ามปรับเปลี่ยนโครงสร้างหลักโดยพลการ)
 - `OpenUtau/Program.cs` — Kernel Named Mutex, Single-Instance Guard, Buffered Logging และ Bounded Sub-Second Exit
@@ -158,7 +159,8 @@
      เกณฑ์ผ่าน: **0 Errors, 0 Warnings**
    - รันชุดทดสอบ Unit Tests ด้วย `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=0`:
      ```bat
-     dotnet test "OpenUtau.Test\OpenUtau.Test.csproj" -c Release --no-build
+     dotnet test --project "OpenUtau.Test\OpenUtau.Test.csproj" -c Release --no-build
+     dotnet test --project "OpenUtau.UiTest\OpenUtau.UiTest.csproj" -c Release --no-build
      ```
      เกณฑ์ผ่าน: **100% Passed, 0 Failed, 0 Hanging Discovery**
    - ตรวจสอบเวลาเปิดเข้าหน้าหลัก (`MainWindow`) และเวลาปิดโปรแกรมจริง ต้องใช้เวลา **`<= 1.0 วินาที`**
@@ -169,11 +171,11 @@
 
 ### 5.1 มาตรฐานการสร้างตัวติดตั้งและแพ็กเกจอย่างเป็นทางการ (Official OpenUtau Installer & Packaging Standards)
 
-1. **Pre-Publish Cleanup & .NET 8 Deployment Consistency**
+1. **Pre-Publish Cleanup & .NET 10 Deployment Consistency**
    - ล้างไฟล์ไบนารีเก่า (`*.dll`, `*.exe`, `*.json`, `*.pdb`, `runtimes\`) ใน `Publish\` ทุกครั้งก่อนรัน `dotnet publish` เพื่อป้องกันโฟลเดอร์แบบ Hybrid (`hostfxr.dll` ปะปนกับ `runtimeconfig.json` ที่ไม่มี `includedFrameworks`)
    - กำหนดโหมด Publish ให้ชัดเจนและสอดคล้องกันทั้งชุด:
      - **Self-Contained (`win-x64`, มาตรฐานหลักของ `Compile_Full_Program.bat`)**: `--self-contained true` (ต้องตรวจยืนยันว่ามี `OpenUtau.dll`, `hostfxr.dll`, `coreclr.dll` และ `"includedFrameworks"` ใน `OpenUtau.runtimeconfig.json`)
-     - **Framework-Dependent (`Program.Package_And_Build_DragDrop.bat`)**: `--self-contained false` (ไม่มี `hostfxr.dll` และใช้ `.NET 8.0 Desktop Runtime` ของระบบพร้อม `RollForward=Minor`)
+     - **Framework-Dependent (`Program.Package_And_Build_DragDrop.bat`)**: `--self-contained false` (ไม่มี `hostfxr.dll` และใช้ `.NET 10.0 Desktop Runtime` ของระบบพร้อม `RollForward=LatestMajor`)
 2. **Required Runtime & Native Dependencies Staging**
    - ตรวจสอบไฟล์บังคับในโฟลเดอร์ `Publish\` ก่อนแพ็กเกจ:
      - `OpenUtau.exe`, `OpenUtau.Plugin.Builtin.dll`, `worldline.dll`, `SDL3.dll`, `ffmpeg.exe`, `Dictionaries/`
@@ -181,7 +183,7 @@
      - `prefs-default.json` (ไฟล์ตั้งค่าเริ่มต้นตามมาตรฐาน OpenUtau ต้นฉบับ)
    - เตรียมหรือตรวจสอบตัวติดตั้งเสริมสำหรับ Windows ในระบบติดตั้ง:
      - **Visual C++ Redistributable (`vc_redist.x64.exe`)** จาก `https://aka.ms/vs/17/release/vc_redist.x64.exe` (จำเป็นสำหรับ `worldline.dll` และ Native C++/ONNX)
-     - **.NET 8.0 Desktop Runtime** (กรณีแพ็กเกจแบบ Framework-Dependent)
+     - **.NET 10.0 Desktop Runtime** (กรณีแพ็กเกจแบบ Framework-Dependent)
 3. **NSIS & GUI SFX Installer Compilation (`OpenUtau.nsi` & `Package_Program.bat`)**
    - รองรับการคอมไพล์ตัวติดตั้งมาตรฐาน OpenUtau ด้วย NSIS (`makensis`):
      ```bat
@@ -219,10 +221,10 @@
 
 | หัวข้อส่งต่อ (Handoff Field) | สถานะปัจจุบัน (Current State) |
 | :--- | :--- |
-| **Last Updated** | `02/12/2026` |
-| **Active Baseline Version** | `v3.7.0` (Unified Production Release) |
-| **Last Completed Work** | 1) สร้าง `FileSystemSafety.cs` (`v1.0`) ป้องกันอาการค้างระดับ Kernel จาก OneDrive Cloud Placeholders (`cldflt.sys` 240s timeout) ครอบคลุม `Preferences`, `CustomTheme`, `CustomTrackColorStore`, `LibraryLoader`, `DocManager`, `PluginLoader`, `ToolsManager`, `ExeResampler`, `PackageManager`, `VoicebankLoader`, `VogenSingerLoader`, `ArpasingPhonemizer`, `ArpasingPlusPhonemizer`, `SyllableBasedPhonemizer`; 2) ปรับจูนวงจรเปิด-ปิดโปรแกรมและหน้าต่าง (`SplashWindow`, `MainWindow`, `PianoRollDetachedWindow`, `SingersDialog`, `PreferencesDialog`, `Program.cs`) ให้ตอบสนองต่ำกว่า 1 วินาที (`< 1.0s`); 3) รวมไฟล์ซ้ำและไฟล์ที่มีเลขต่อท้าย 19 รายการ (รวมชุด C++ `worldline` 5 ไฟล์) และเก็บสำรองใน `History/Duplicate-Backup-02.12.2026/`; 4) แก้ปัญหาค้างใน `PluginRunnerTest` และฝัง `English-ARP.txt` คืนใน `OpenUtau.Plugin.Builtin.csproj`; 5) ปรับมาตรฐานการแพ็กเกจและตัวติดตั้ง (`OpenUtau.nsi`, `prefs-default.json`, `Compile_Full_Program.bat`, `Package_Program.bat`, `Program.Package_And_Build_DragDrop.bat`, `Release_Cycle.bat`) สู่ `Version 3.7.0` |
-| **Last Verified Build / Test** | `v3.7.0` — `dotnet build "Thai OpenUtau.sln" -c Release --no-incremental` -> **0 Errors, 0 Warnings**; Full `OpenUtau.Test` Suite Passed (รวม `PluginRunnerTest` และ `ArpasingPhonemizerTest` ไม่ค้างอีกต่อไป); ทดสอบเวลาเปิดและปิด `Publish\OpenUtau.exe` จริงต่ำกว่า `1.0 วินาที` |
-| **Modified Files in Session** | `OpenUtau.Core/Util/FileSystemSafety.cs` (`v1.0`), `OpenUtau.Core/Util/Preferences.cs` (`v1.4`), `OpenUtau.Core/Util/LibraryLoader.cs` (`v1.2`), `OpenUtau.Core/DocManager.cs` (`v1.6`), `OpenUtau.Core/PlaybackManager.cs` (`v1.8`), `OpenUtau.Core/SingerManager.cs` (`v2.2`), `OpenUtau.Core/PackageManager.cs` (`v1.6`), `OpenUtau.Core/Classic/PluginLoader.cs` (`v1.4`), `OpenUtau.Core/Classic/PluginRunner.cs` (`v1.2`), `OpenUtau.Core/Classic/ExeResampler.cs` (`v3.3`), `OpenUtau.Core/Classic/ToolsManager.cs` (`v1.4`), `OpenUtau.Core/Classic/VoicebankLoader.cs` (`v1.6`), `OpenUtau.Core/Vogen/VogenSingerLoader.cs` (`v1.2`), `OpenUtau.Plugin.Builtin/OpenUtau.Plugin.Builtin.csproj` (`v1.6`), `OpenUtau.Plugin.Builtin/ArpasingPhonemizer.cs` (`v2.6`), `OpenUtau.Plugin.Builtin/ArpasingPlusPhonemizer.cs` (`v1.2`), `OpenUtau.Plugin.Builtin/SyllableBasedPhonemizer.cs` (`v2.7`), `OpenUtau/Program.cs` (`v1.8`), `OpenUtau/App.axaml.cs` (`v1.4`), `OpenUtau/Views/SplashWindow.axaml.cs` (`v1.6`), `OpenUtau/Views/MainWindow.axaml.cs` (`v2.1`), `OpenUtau/ViewModels/MainWindowViewModel.cs` (`v2.0`), `OpenUtau/Views/PianoRollDetachedWindow.axaml.cs` (`v1.2`), `OpenUtau/Views/SingersDialog.axaml.cs` (`v1.3`), `OpenUtau/Views/PreferencesDialog.axaml.cs` (`v1.4`), `OpenUtau/Colors/CustomTheme.axaml.cs` (`v1.2`), `OpenUtau/Colors/CustomTrackColorStore.cs` (`v1.2`), `cpp/worldline/**` (`v1.2` x5), `OpenUtau.nsi` (`v1.8`), `Compile_Full_Program.bat` (`v3.9`), `Package_Program.bat` (`v2.5`), `Program.Package_And_Build_DragDrop.bat` (`v1.6`), `Release_Cycle.bat` (`v1.2`), `BumpVersion.ps1` (`v1.8`), `version.txt`, `prefs-default.json`, `handoff.md` (`v2.2`), `About_Project.md`, `History/History-02.12.2026.v3.7.0.md` |
-| **Open Blockers / Pending Sync** | `none known` (แก้ปัญหา `PluginRunnerTest` discovery hang, `Arpasing` dictionary stall และอาการค้าง OneDrive placeholder ครบสมบูรณ์แล้ว) |
-| **Next Recommended Action** | พร้อมใช้งานและเผยแพร่ชุดติดตั้ง `Published\Version no. 3.7.0\Thai_OpenUtau_Installer_v3.7.0.exe` และ `Thai_OpenUtau_v3.7.0_Standalone.zip` ได้ทันที |
+| **Last Updated** | `13/12/2026` |
+| **Active Baseline Version** | `v3.7.0` (Unified Production Release + Upstream `.NET 10.0` Sync) |
+| **Last Completed Work** | 1) ผสานฐานโค้ด OpenUtau Upstream (`66810195`, `.NET 10.0`, `C# 12.0`, `Avalonia 12.1.3`, `ReactiveUI 24.2.0` + `SourceGenerators 3.2.0`, `xunit.v3 4.0.0`, `Hifisampler`, `DawIntegration`, `ExpressionGraphEditor`, `SingerFlyout`, `SDL3AudioOutput`, `UnixWavtool`) พร้อมรักษาฟีเจอร์ Thai_OpenUtau / DELTA SYNTH ครบ 100%; 2) เพิ่ม `OpenUtau.UiTest` เข้าโซลูชัน `"Thai OpenUtau.sln"` และตั้งค่า `Microsoft.Testing.Platform` ใน `global.json`; 3) แก้ต้นเหตุคำเตือนทั้งหมดใน `OpenUtau.Plugin.Builtin` (รวม `#if DEBUG` ใน `PresampSamplePhonemizer.cs`) จนคอมไพล์ **0 Errors, 0 Warnings** โดยไม่มี `<NoWarn>` และไม่เพิ่ม `#pragma warning disable`; 4) แก้บั๊ก `StackOverflowException` ใน `DocManager.cs` (`ExecuteCmd`/`ApplyTransient` guarded against default synchronous `PostOnUIThread`) และแก้ `DawConformanceTest.cs` (`RendererSettings.Renderer`); 5) อัปเดต CI Workflows (`.github/workflows/{build.yml, pr-test.yml, dotnet-desktop.yml}`), สคริปต์ `.bat` (`--project` และ `net10.0`), `OpenUtau.nsi`, `About_Project.md`, `handoff.md` (`v2.4`), และ `History/History-12.12.2026.v3.7.0.md` |
+| **Last Verified Build / Test** | `v3.7.0` — `dotnet build "Thai OpenUtau.sln" -c Release --no-restore --no-incremental -v:m` (5 โปรเจกต์) -> **0 Errors, 0 Warnings**; `dotnet build -c Debug` -> **0 Errors, 0 Warnings**; `dotnet test --project OpenUtau.Test/OpenUtau.Test.csproj -c Release --no-build` -> **`903 passed, 0 failed, 3 skipped (live env-var gated), 1m 49s`**; `dotnet test --project OpenUtau.UiTest/OpenUtau.UiTest.csproj -c Release --no-build` -> **`26 passed, 0 failed, 0 skipped, 4m 01s`** |
+| **Modified Files in Session** | `Thai OpenUtau.sln`, `global.json`, `OpenUtau.Core/DocManager.cs`, `OpenUtau.Plugin.Builtin/**` (`MonophonePhonemizer`, `PresampSamplePhonemizer`, `SyllableBasedPhonemizer`, `EnunuOnnx/*` ฯลฯ), `OpenUtau.Test/Core/DawIntegration/DawConformanceTest.cs`, `.github/workflows/{build.yml, pr-test.yml, dotnet-desktop.yml}`, `Compile_Full_Program.bat`, `Program.Package_And_Build_DragDrop.bat`, `Release_Cycle.bat`, `Start-The-Program.bat`, `Install-File.bat`, `Fix.bat`, `Fixing.bat`, `Upload to Github.bat`, `OpenUtau.nsi`, `About_Project.md`, `handoff.md` (`v2.4`), `History/History-12.12.2026.v3.7.0.md` (ร่วมกับไฟล์ Upstream Sync ทั้งชุดในสาขา `Main`) |
+| **Open Blockers / Pending Sync** | `none known` (ผ่านบิลด์ 0 Warnings/Errors ทั้ง Debug+Release และผ่านทั้ง `OpenUtau.Test` + `OpenUtau.UiTest` แล้ว) |
+| **Next Recommended Action** | พร้อมรันแพ็กเกจ Release บน Windows (`Release_Cycle.bat`) หรือพัฒนาฟีเจอร์ต่อบนฐาน `.NET 10.0` / `Avalonia 12.1.3` ได้ทันที |

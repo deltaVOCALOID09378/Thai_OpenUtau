@@ -21,8 +21,8 @@ namespace OpenUtau.Plugin.Builtin
     // คลาสสำหรับรับค่าจาก YAML
     public class ThaiTimingConfig
     {
-        public Dictionary<string, double> timing_ratios { get; set; }
-        public Dictionary<string, List<string>> rules { get; set; }
+        public Dictionary<string, double> timing_ratios { get; set; } = new();
+        public Dictionary<string, List<string>> rules { get; set; } = new();
     }
 
     public class ThaiPhonemeTimingManager
@@ -32,7 +32,7 @@ namespace OpenUtau.Plugin.Builtin
             .IgnoreUnmatchedProperties()
             .Build();
 
-        private ThaiTimingConfig _config;
+        private ThaiTimingConfig _config = new();
 
         // ฟังก์ชันโหลดไฟล์ YAML
         public void LoadConfig(string yamlFilePath)

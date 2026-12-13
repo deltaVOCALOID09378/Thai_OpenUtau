@@ -7,7 +7,6 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using OpenUtau.App.ViewModels;
 using ReactiveUI;
-using System.Reactive.Linq;
 
 namespace OpenUtau.Controls{
     public class FloatEditor : TextBox
@@ -56,7 +55,7 @@ namespace OpenUtau.Controls{
             }
         }
 
-        protected override void OnLostFocus(RoutedEventArgs e) {
+        protected override void OnLostFocus(FocusChangedEventArgs e) {
             base.OnLostFocus(e);
             if (!float.TryParse(Text, out float newValue))
             {

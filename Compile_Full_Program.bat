@@ -65,7 +65,7 @@ where dotnet >nul 2>&1
 if !errorlevel! neq 0 (
     color 0C
     echo [ERROR] The "dotnet" CLI tool was not found in System PATH.
-    echo Please install the .NET 8.0 SDK from: https://dotnet.microsoft.com/download/dotnet/8.0
+    echo Please install the .NET 10.0 SDK from: https://dotnet.microsoft.com/download/dotnet/10.0
     echo.
     pause
     exit /b 1
@@ -149,10 +149,10 @@ if exist "%PROJECT_ROOT%\Plugins" (
 )
 
 rem Consolidate Builtin Plugin
-if exist "%PROJECT_ROOT%\OpenUtau.Plugin.Builtin\bin\Release\net8.0\OpenUtau.Plugin.Builtin.dll" (
-    copy /y "%PROJECT_ROOT%\OpenUtau.Plugin.Builtin\bin\Release\net8.0\OpenUtau.Plugin.Builtin.dll" "%OUTPUT_DIR%\" >nul 2>&1
+if exist "%PROJECT_ROOT%\OpenUtau.Plugin.Builtin\bin\Release\net10.0\OpenUtau.Plugin.Builtin.dll" (
+    copy /y "%PROJECT_ROOT%\OpenUtau.Plugin.Builtin\bin\Release\net10.0\OpenUtau.Plugin.Builtin.dll" "%OUTPUT_DIR%\" >nul 2>&1
     if not exist "%OUTPUT_DIR%\Plugins" mkdir "%OUTPUT_DIR%\Plugins" >nul 2>&1
-    copy /y "%PROJECT_ROOT%\OpenUtau.Plugin.Builtin\bin\Release\net8.0\OpenUtau.Plugin.Builtin.dll" "%OUTPUT_DIR%\Plugins\" >nul 2>&1
+    copy /y "%PROJECT_ROOT%\OpenUtau.Plugin.Builtin\bin\Release\net10.0\OpenUtau.Plugin.Builtin.dll" "%OUTPUT_DIR%\Plugins\" >nul 2>&1
     echo [*] OpenUtau.Plugin.Builtin.dll deployed.
 )
 

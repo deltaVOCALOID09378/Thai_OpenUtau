@@ -10,8 +10,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
-using Newtonsoft.Json;
 using OpenUtau.Core.Ustx;
 using OpenUtau.Core.Util;
 using Serilog;
@@ -21,17 +19,17 @@ using SharpCompress.Readers;
 namespace OpenUtau.Core.Vogen {
     [Serializable]
     class VogenMeta {
-        public string name;
-        public string id;
-        public string version;
-        public string builtBy;
-        public string voiceBy;
-        public string avatar;
-        public string portrait;
+        public string name = string.Empty;
+        public string id = string.Empty;
+        public string version = string.Empty;
+        public string builtBy = string.Empty;
+        public string voiceBy = string.Empty;
+        public string avatar = string.Empty;
+        public string portrait = string.Empty;
         public float portraitOpacity = 0.67f;
         public int portraitHeight = 0;
-        public string web;
-        public string misc;
+        public string web = string.Empty;
+        public string misc = string.Empty;
     }
 
     class VogenSingerLoader {
@@ -80,18 +78,16 @@ namespace OpenUtau.Core.Vogen {
         }
 
         public USinger LoadSinger(string filePath) {
-            VogenMeta meta;
-            byte[] model;
-            byte[] avatar = null;
+            VogenMeta? meta;
+            byte[]? model;
+            byte[]? avatar = null;
             using (var archive = ArchiveFactory.OpenArchive(filePath, new ReaderOptions())) {
                 var metaEntry = archive.Entries.FirstOrDefault(e => e.Key == "meta.json");
                 if (metaEntry == null) {
                     throw new ArgumentException("missing meta.json");
                 }
                 using (var stream = metaEntry.OpenEntryStream()) {
-                    using var reader = new StreamReader(stream, Encoding.UTF8);
-                    JsonSerializer serializer = new JsonSerializer();
-                    meta = (VogenMeta)serializer.Deserialize(reader, typeof(VogenMeta));
+                    meta = Json.Deserialize<VogenMeta>(stream);
                 }
                 if (meta == null) {
                     throw new ArgumentException("invalid meta.json");

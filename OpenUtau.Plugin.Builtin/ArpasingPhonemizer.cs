@@ -7,7 +7,6 @@
 // Description  : English Arpasing Phonemizer with "a" -> "aa" priority override, embedded English-ARP.txt dictionary, and FileSystemSafety cloud-placeholder fallback.
 // ============================================================================
 
-#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
 
 using System;

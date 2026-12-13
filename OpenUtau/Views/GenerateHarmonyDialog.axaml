@@ -8,6 +8,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:OpenUtau.App.ViewModels"
+        x:DataType="vm:GenerateHarmonyViewModel"
         x:Class="OpenUtau.App.Views.GenerateHarmonyDialog"
         Width="420" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"

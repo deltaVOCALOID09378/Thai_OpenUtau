@@ -1,12 +1,3 @@
-﻿// ============================================================================
-// 1. วัน/เดือน/ปี: 1 พฤศจิกายน พ.ศ. 2569 / 01 November 2026
-// 2. ชื่อไฟล์โค้ด: IRenderer.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 1.1
-// 4. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Core/Render/IRenderer.cs
-// 5. หน้าที่: อินเทอร์เฟซหลักสำหรับระบบเรนเดอร์เสียงและคลาส Exception ของ Resampler/Wavtool
-// 6. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Agentic AI | Original by OpenUtau Authors
-// ============================================================================
-
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -18,28 +9,72 @@ namespace OpenUtau.Core.Render {
     public class NoResamplerException : Exception { }
     public class NoWavtoolException : Exception { }
     public class ResamplerFailedException : Exception {
-        public ResamplerFailedException() { }
-        public ResamplerFailedException(string message) : base(message) { }
-        public ResamplerFailedException(string message, Exception innerException) : base(message, innerException) { }
+        public ResamplerFailedException(string message) : base(message) {}
     }
 
+    /// <summary>
+    /// Render result of a phrase.
+    /// </summary>
     public class RenderResult {
-        public float[] samples;
+        public float[] samples = Array.Empty<float>();
+
+        /// <summary>
+        /// The length of leading samples.
+        /// </summary>
         public double leadingMs;
+
+        /// <summary>
+        /// Start position of non-leading samples.
+        /// </summary>
         public double positionMs;
+
+        /// <summary>
+        /// Length estimated before actual render.
+        /// </summary>
         public double estimatedLengthMs;
     }
 
     public class RenderPitchResult {
-        public float[] ticks;
-        public float[] tones;
+        /// <summary>
+        /// Ticks relative to the start of the phrase.
+        /// </summary>
+        public float[] ticks = Array.Empty<float>();
+
+        /// <summary>
+        /// Semitone values in MIDI scale.
+        /// </summary>
+        public float[] tones = Array.Empty<float>();
+
+        /// <summary>
+        /// Per-frame mask indicating retaken frames. Null means full retake.
+        /// </summary>
         public bool[]? retakeMask;
+
+        /// <summary>
+        /// Per-frame flag: true when the frame belongs to a voiced segment.
+        /// Padding and inter-phoneme gap frames carry no meaningful pitch even
+        /// when the model returns a positive value for them, so callers must
+        /// not turn those frames into curve points. Null means every frame is
+        /// voiced (renderers that do not report rests).
+        /// </summary>
+        public bool[]? voiced;
     }
 
     public class RenderRealCurveResult {
-        public string abbr;
-        public float[] ticks;
-        public float[] values;
+        /// <summary>
+        /// Abbreviation of the expression.
+        /// </summary>
+        public string abbr = string.Empty;
+
+        /// <summary>
+        /// Ticks relative to the start of the phrase.
+        /// </summary>
+        public float[] ticks = Array.Empty<float>();
+
+        /// <summary>
+        /// Values normalized between 0 and 1.
+        /// </summary>
+        public float[] values = Array.Empty<float>();
     }
 
     public class RenderPhraseEvents {
@@ -56,18 +91,56 @@ namespace OpenUtau.Core.Render {
         }
     }
 
+    /// <summary>
+    /// Interface of phrase-based renderer.
+    /// </summary>
     public interface IRenderer {
         USingerType SingerType { get; }
-        bool SupportsRenderPitch { get; }
+        bool SupportsRenderPitch => false;
         bool SupportsRealCurve => false;
-
+        bool SupportsPhonemeEnvelope => true;
         bool SupportsExpression(UExpressionDescriptor descriptor);
         RenderResult Layout(RenderPhrase phrase);
+
+        /// <summary>
+        /// How much (ms) this renderer pads the rendered audio before the first
+        /// phoneme (head) and after the last phoneme (tail) of a phrase.
+        /// </summary>
+        (double HeadMs, double TailMs) PhrasePadding(USinger singer, IEnumerable<UPhoneme> phonemes) { return (0, 0); }
+
+        /// <summary>
+        /// Whether two adjacent phoneme groups (prev then next, separated by a
+        /// gap) should stay in one phrase because their padded audio overlaps.
+        /// </summary>
+        bool ShouldMergePhrases(UProject project, UTrack track, UPhoneme prev, UPhoneme next)
+            => GapOverlapsPadding(this, track, prev, next);
+
+        /// <summary>
+        /// Shared test behind <see cref="ShouldMergePhrases"/>: true when the gap
+        /// between two phoneme groups is smaller than the renderer's tail + head
+        /// padding, so their padded audio would overlap.
+        /// </summary>
+        static bool GapOverlapsPadding(IRenderer renderer, UTrack track, UPhoneme prev, UPhoneme next) {
+            if (prev == null || next == null) {
+                return false;
+            }
+            double gapMs = next.PositionMs - prev.EndMs;
+            var (_, tailMs) = renderer.PhrasePadding(track.Singer, new[] { prev });
+            var (headMs, _) = renderer.PhrasePadding(track.Singer, new[] { next });
+            return gapMs < headMs + tailMs;
+        }
+
         Task<RenderResult> Render(RenderPhrase phrase, Progress progress, int trackNo, CancellationTokenSource cancellation, bool isPreRender = false, RenderPhraseEvents? renderEvents = null);
-        RenderPitchResult LoadRenderedPitch(RenderPhrase phrase);
-        RenderPitchResult LoadRenderedPitch(RenderPhrase phrase, HashSet<int> selectedNotePositions) => LoadRenderedPitch(phrase);
-        List<RenderRealCurveResult> LoadRenderedRealCurves(RenderPhrase phrase) => new List<RenderRealCurveResult>(0);
+        RenderPitchResult? LoadRenderedPitch(RenderPhrase phrase);
+        RenderPitchResult? LoadRenderedPitch(RenderPhrase phrase, HashSet<int> selectedNotePositions) { return LoadRenderedPitch(phrase); }
+        List<RenderRealCurveResult> LoadRenderedRealCurves(RenderPhrase phrase) { return new List<RenderRealCurveResult>(0);}
         void ScheduleRealCurveRefresh(UProject project, UVoicePart part, UCommand command) { }
         UExpressionDescriptor[] GetSuggestedExpressions(USinger singer, URenderSettings renderSettings);
+
+        /// <summary>
+        /// The renderer id whose expression graphs this renderer uses: its own by default.
+        /// Renderers that render the same expressions can share one slot.
+        /// </summary>
+        string ExpressionGraphSlot => ToString()!;
     }
 }

@@ -1,6 +1,4 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
-#pragma warning disable CS8632
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -195,7 +193,7 @@ namespace OpenUtau.Plugin.Builtin.EnunuOnnx.nnmnkwii.io.hts {
 
 
 
-        public int[] silence_label_indices(Regex regex = null) {
+        public int[] silence_label_indices(Regex? regex = null) {
             /*
             Returns silence label indices
 
@@ -214,7 +212,7 @@ namespace OpenUtau.Plugin.Builtin.EnunuOnnx.nnmnkwii.io.hts {
                 .ToArray();
         }
 
-        public int[] silence_phone_indices(Regex regex = null) {
+        public int[] silence_phone_indices(Regex? regex = null) {
             /*
             Returns phone-level frame indices
 
@@ -231,7 +229,7 @@ namespace OpenUtau.Plugin.Builtin.EnunuOnnx.nnmnkwii.io.hts {
                 .Where(index => regex.Match(contexts[index]).Success).ToArray();
         }
 
-        public int[] silence_frame_indices(Regex regex = null, int frame_shift = 50000) {
+        public int[] silence_frame_indices(Regex? regex = null, int frame_shift = 50000) {
             /*
             Returns silence frame indices
 
@@ -354,7 +352,7 @@ namespace OpenUtau.Plugin.Builtin.EnunuOnnx.nnmnkwii.io.hts {
         }
     }
 
-    public static class hts {
+    public static class Hts {
         public static HTSLabelFile load(IEnumerable<string> lines) {
             /*
             Load HTS-style label file
@@ -402,7 +400,7 @@ namespace OpenUtau.Plugin.Builtin.EnunuOnnx.nnmnkwii.io.hts {
             return labels;
         }
 
-        public static HTSLabelFile load(string path, Encoding encoding = null) {
+        public static HTSLabelFile load(string path, Encoding? encoding = null) {
             /*
             Load HTS-style label file
 
@@ -481,7 +479,7 @@ namespace OpenUtau.Plugin.Builtin.EnunuOnnx.nnmnkwii.io.hts {
             string qs_file_name,
             bool append_hat_for_LL = true,
             bool convert_svs_pattern = true,
-            Encoding encoding = null
+            Encoding? encoding = null
             ) {
             /*
              Load HTS-style question and convert it to binary/continuous feature

@@ -103,29 +103,31 @@ namespace OpenUtau.Plugin.Builtin {
         }
 
         // Store singer in field, will try reading presamp.ini later
-        private USinger singer;
+        private USinger? singer;
         public override void SetSinger(USinger singer) => this.singer = singer;
 
         // make it quicker to check multiple oto occurrences at once rather than spamming if else if
-        private bool checkOtoUntilHit(string[] input, Note note, out UOto oto) {
-            oto = default;
+        private bool checkOtoUntilHit(string[] input, Note note, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out UOto? oto) {
+            oto = null;
+            if (singer == null) {
+                return false;
+            }
             var attr = note.phonemeAttributes?.FirstOrDefault(attr => attr.index == 0) ?? default;
+            string color = attr.voiceColor ?? GetParentVoiceColor();
+            int shift = attr.toneShift ?? GetParentToneShift();
+            int? alt = attr.alternate ?? GetParentAlternate();
 
             var otos = new List<UOto>();
             foreach (string test in input) {
-                if (singer.TryGetMappedOto(test + attr.alternate, note.tone + attr.toneShift, attr.voiceColor, out var otoAlt)) {
+                if (singer.TryGetMappedOto(test + alt, note.tone + shift, color, out var otoAlt)) {
                     otos.Add(otoAlt);
-                } else if (singer.TryGetMappedOto(test, note.tone + attr.toneShift, attr.voiceColor, out var otoCandidacy)) {
+                } else if (singer.TryGetMappedOto(test, note.tone + shift, color, out var otoCandidacy)) {
                     otos.Add(otoCandidacy);
                 }
             }
 
-            string color = attr.voiceColor ?? "";
             if (otos.Count > 0) {
-                oto = otos.FirstOrDefault(oto => oto.IsColorMatch(color));
-                if (oto == null) {
-                    oto = otos.First();
-                }
+                oto = otos.FirstOrDefault(o => o.IsColorMatch(color)) ?? otos.First();
                 return true;
             }
             return false;
@@ -133,22 +135,27 @@ namespace OpenUtau.Plugin.Builtin {
 
         // checking VCs
         // when VC does not exist, it will not be inserted
-        private bool checkOtoUntilHitVc(string[] input, Note note, out UOto oto) {
-            oto = default;
+        private bool checkOtoUntilHitVc(string[] input, Note note, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out UOto? oto) {
+            oto = null;
+            if (singer == null) {
+                return false;
+            }
             var attr = note.phonemeAttributes?.FirstOrDefault(attr => attr.index == 1) ?? default;
+            string color = attr.voiceColor ?? GetParentVoiceColor();
+            int shift = attr.toneShift ?? GetParentToneShift();
+            int? alt = attr.alternate ?? GetParentAlternate();
 
             var otos = new List<UOto>();
             foreach (string test in input) {
-                if (singer.TryGetMappedOto(test + attr.alternate, note.tone + attr.toneShift, attr.voiceColor, out var otoAlt)) {
+                if (singer.TryGetMappedOto(test + alt, note.tone + shift, color, out var otoAlt)) {
                     otos.Add(otoAlt);
-                } else if (singer.TryGetMappedOto(test, note.tone + attr.toneShift, attr.voiceColor, out var otoCandidacy)) {
+                } else if (singer.TryGetMappedOto(test, note.tone + shift, color, out var otoCandidacy)) {
                     otos.Add(otoCandidacy);
                 }
             }
 
-            string color = attr.voiceColor ?? "";
             if (otos.Count > 0) {
-                oto = otos.FirstOrDefault(oto => oto.IsColorMatch(color));
+                oto = otos.FirstOrDefault(o => o.IsColorMatch(color));
                 if (oto != null) {
                     return true;
                 }
@@ -289,20 +296,16 @@ namespace OpenUtau.Plugin.Builtin {
                 int totalDuration = notes.Sum(n => n.duration);
                 int vcLength = 120;
                 var nextAttr = nextNeighbour.Value.phonemeAttributes?.FirstOrDefault(attr => attr.index == 0) ?? default;
-                if (singer.TryGetMappedOto(nextLyric, nextNeighbour.Value.tone + nextAttr.toneShift, nextAttr.voiceColor, out var oto)) {
+                if (singer != null && singer.TryGetMappedOto(nextLyric, nextNeighbour.Value.tone + (nextAttr.toneShift ?? GetParentToneShift()), nextAttr.voiceColor ?? GetParentVoiceColor(), out var oto)) {
                     // If overlap is a negative value, vcLength is longer than Preutter
                     if (oto.Overlap < 0) {
-#pragma warning disable CS0612
                         vcLength = timeAxis.MsPosToTickPos(oto.Preutter - oto.Overlap);
-#pragma warning restore CS0612
                     } else {
-#pragma warning disable CS0612
                         vcLength = timeAxis.MsPosToTickPos(oto.Preutter);
-#pragma warning restore CS0612
                     }
                 }
                 // vcLength depends on the Vel of the next note
-                vcLength = Convert.ToInt32(Math.Min(totalDuration / 2, vcLength * (nextAttr.consonantStretchRatio ?? 1)));
+                vcLength = Convert.ToInt32(Math.Min(totalDuration / 2, vcLength * (nextAttr.consonantStretchRatio ?? GetParentConsonantStretchRatio())));
 
                 return new Result {
                     phonemes = new Phoneme[] {

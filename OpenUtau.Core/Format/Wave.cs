@@ -1,12 +1,4 @@
-// ============================================================================
-// 1. วัน/เดือน/ปี: 31 ตุลาคม พ.ศ. 2569 / 31 October 2026
-// 2. ชื่อไฟล์โค้ด: Wave.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 3.1
-// 4. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Core/Format/Wave.cs
-// 5. หน้าที่: ตัวถอดรหัสและเขียนไฟล์เสียงหลายรูปแบบ (WAV, MP3, OGG, Opus, FLAC, AIFF) แบบปลอดการล็อกไฟล์
-// 6. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Agentic AI | Original by OpenUtau Contributors
-// ============================================================================
-
+// =====================================================================
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -21,7 +13,7 @@ using NWaves.Signals;
 
 namespace OpenUtau.Core.Format {
     public static class Wave {
-        public static Func<string, WaveStream> OverrideMp3Reader;
+        public static Func<string, WaveStream>? OverrideMp3Reader;
 
         private static WaveStream CreateSilenceStream() {
             return new RawSourceWaveStream(new MemoryStream(new byte[8820]), new WaveFormat(44100, 16, 1));
@@ -178,6 +170,21 @@ namespace OpenUtau.Core.Format {
                 Serilog.Log.Debug(ex, $"Universal AudioFileReader fallback failed for {filepath}.");
             }
 #endif
+            // M4A/AAC: MP4 container has a "ftyp" box at bytes 4-7
+            if (buffer.Length >= 8) {
+                string ftyp = System.Text.Encoding.ASCII.GetString(buffer.AsSpan(4, 4));
+                if (ftyp == "ftyp" || ext == ".m4a" || ext == ".mp4") {
+                    try {
+#if WINDOWS
+                        return new MediaFoundationReader(filepath);
+#else
+                        return new AACWaveReader(filepath);
+#endif
+                    } catch (Exception ex) {
+                        Serilog.Log.Debug(ex, $"AAC/MP4 fallback failed for {filepath}.");
+                    }
+                }
+            }
 
             Serilog.Log.Warning($"Unable to decode audio format for file '{filepath}'. Returning silence fallback to prevent render crash.");
             return CreateSilenceStream();
@@ -207,7 +214,7 @@ namespace OpenUtau.Core.Format {
                 pcm[i * 2 + 1] = (byte)((s >> 8) & 0xFF);
             }
 
-            string dir = Path.GetDirectoryName(path);
+            string? dir = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(dir)) {
                 Directory.CreateDirectory(dir);
             }

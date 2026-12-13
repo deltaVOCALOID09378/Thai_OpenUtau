@@ -4,7 +4,7 @@ using System.Linq;
 using DynamicData;
 
 namespace OpenUtau.App.ViewModels {
-    public class VoiceColorMappingViewModel : ViewModelBase {
+    public partial class VoiceColorMappingViewModel : ViewModelBase {
 
         public string TrackName { get; set; }
         public ObservableCollection<ColorMapping> ColorMappings { get; set; } = new ObservableCollection<ColorMapping>();
@@ -34,7 +34,7 @@ namespace OpenUtau.App.ViewModels {
         }
     }
 
-    public class ColorMapping {
+    public partial class ColorMapping {
         public string Name { get; set; }
         public int OldIndex { get; set; }
         public int SelectedIndex { get; set; }

@@ -12,7 +12,6 @@
 //   - v1.4 (30/11/2026): Added multi-drive asset/voicebank root fallback, source-dir cache tracking, and structured warning logs instead of empty catch blocks.
 // ============================================================================
 
-#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
 
 using System;

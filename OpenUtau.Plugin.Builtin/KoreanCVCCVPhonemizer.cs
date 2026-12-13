@@ -1,6 +1,4 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
-#pragma warning disable CS8632
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -217,6 +215,7 @@ namespace OpenUtau.Plugin.Builtin {
         /// Apply Korean sandhi rules to Hangeul lyrics.
         /// </summary>
         public override void SetUp(Note[][] groups, UProject project, UTrack track) {
+            base.SetUp(groups, project, track);
             // variate lyrics 
             KoreanPhonemizerUtil.RomanizeNotes(groups, false);
         }
@@ -282,11 +281,6 @@ namespace OpenUtau.Plugin.Builtin {
                 .ToDictionary(t => t.Item1, t => t.Item2);
         }
 
-        // Store singer in field, will try reading presamp.ini later
-        private USinger singer;
-
-        public override void SetSinger(USinger singer) => this.singer = singer;
-
         // Legacy mapping. Might adjust later to new mapping style.
         public override bool LegacyMapping => true;
 
@@ -298,7 +292,6 @@ namespace OpenUtau.Plugin.Builtin {
             char[] nextKoreanLyrics = { '　', '　', '　' };
 
             int totalDuration = notes.Sum(n => n.duration);
-            int vcLength = 120;
 
             var phoneticHint = RenderPhoneticHint(singer, notes[0], totalDuration);
             if (phoneticHint != null) {
@@ -319,16 +312,16 @@ namespace OpenUtau.Plugin.Builtin {
             List<Phoneme> phonemesArr = new List<Phoneme>();
 
             var currentLyric = notes[0].lyric;
-            currentKoreanLyrics = SeparateHangul(currentLyric != null ? currentLyric[0] : '\0');
+            currentKoreanLyrics = SeparateHangul(!string.IsNullOrEmpty(currentLyric) ? currentLyric[0] : '\0');
 
 
-            if (currentLyric[0] >= '가' && currentLyric[0] <= '힣') {
+            if (!string.IsNullOrEmpty(currentLyric) && currentLyric[0] >= '가' && currentLyric[0] <= '힣') {
 
             } else {
                 return new Result {
                     phonemes = new Phoneme[] {
                         new Phoneme {
-                        phoneme = currentLyric,
+                        phoneme = currentLyric ?? string.Empty,
                     }
                 }
                 };

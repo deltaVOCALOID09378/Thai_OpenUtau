@@ -20,13 +20,15 @@ namespace OpenUtau.Core.Format {
             nsmanager.AddNamespace("v3", vsq3NameSpace);
             nsmanager.AddNamespace("v4", vsq4NameSpace);
 
-            XmlNode root;
+            XmlNode? root;
             string nsPrefix;
 
             // Detect vsqx version
-            if ((root = vsqx.SelectSingleNode("v3:vsq3", nsmanager)) != null) {
+            if (vsqx.SelectSingleNode("v3:vsq3", nsmanager) is XmlNode v3Root) {
+                root = v3Root;
                 nsPrefix = "v3:";
-            } else if ((root = vsqx.SelectSingleNode("v4:vsq4", nsmanager)) != null) {
+            } else if (vsqx.SelectSingleNode("v4:vsq4", nsmanager) is XmlNode v4Root) {
+                root = v4Root;
                 nsPrefix = "v4:";
             } else {
                 throw new FileFormatException("Unrecognizable VSQx file format.");
@@ -61,78 +63,81 @@ namespace OpenUtau.Core.Format {
             string notestyleattrPath = $"{nsPrefix}{(nsPrefix == "v3:" ? "noteStyle" : "nStyle")}/{nsPrefix}{(nsPrefix == "v3:" ? "attr" : "v")}";
 
             uproject.timeSignatures.Clear();
-            foreach (XmlNode node in root.SelectNodes(timeSigPath, nsmanager)) {
+            foreach (XmlNode node in root.SelectNodes(timeSigPath, nsmanager)!) {
                 uproject.timeSignatures.Add(new UTimeSignature {
-                    barPosition = Convert.ToInt32(node[nsPrefix == "v3:" ? "posMes" : "m"].InnerText),
-                    beatPerBar = Convert.ToInt32(node[nsPrefix == "v3:" ? "nume" : "nu"].InnerText),
-                    beatUnit = Convert.ToInt32(node[nsPrefix == "v3:" ? "denomi" : "de"].InnerText),
+                    barPosition = Convert.ToInt32(node[nsPrefix == "v3:" ? "posMes" : "m"]?.InnerText),
+                    beatPerBar = Convert.ToInt32(node[nsPrefix == "v3:" ? "nume" : "nu"]?.InnerText),
+                    beatUnit = Convert.ToInt32(node[nsPrefix == "v3:" ? "denomi" : "de"]?.InnerText),
                 });
             }
             uproject.timeSignatures.Sort((lhs, rhs) => lhs.barPosition.CompareTo(rhs.barPosition));
             uproject.timeSignatures[0].barPosition = 0;
 
             uproject.tempos.Clear();
-            foreach (XmlNode node in root.SelectNodes(bpmPath, nsmanager)) {
+            foreach (XmlNode node in root.SelectNodes(bpmPath, nsmanager)!) {
                 uproject.tempos.Add(new UTempo {
-                    position = Convert.ToInt32(node[nsPrefix == "v3:" ? "posTick" : "t"].InnerText),
-                    bpm = Convert.ToDouble(node[nsPrefix == "v3:" ? "bpm" : "v"].InnerText) / 100,
+                    position = Convert.ToInt32(node[nsPrefix == "v3:" ? "posTick" : "t"]?.InnerText),
+                    bpm = Convert.ToDouble(node[nsPrefix == "v3:" ? "bpm" : "v"]?.InnerText) / 100,
                 });
             }
             uproject.tempos.Sort((lhs, rhs) => lhs.position.CompareTo(rhs.position));
             uproject.tempos[0].position = 0;
 
-            int resolution = int.Parse(root.SelectSingleNode(resolutionPath, nsmanager).InnerText);
+            int resolution = int.Parse(root.SelectSingleNode(resolutionPath, nsmanager)?.InnerText ?? uproject.resolution.ToString());
             if (resolution != uproject.resolution) {
                 Log.Error($"Unexpected resolution {resolution}");
             }
             uproject.FilePath = file;
-            uproject.name = root.SelectSingleNode(projectnamePath, nsmanager).InnerText;
-            uproject.comment = root.SelectSingleNode(projectcommentPath, nsmanager).InnerText;
+            uproject.name = root.SelectSingleNode(projectnamePath, nsmanager)?.InnerText ?? string.Empty;
+            uproject.comment = root.SelectSingleNode(projectcommentPath, nsmanager)?.InnerText ?? string.Empty;
 
-            int preMeasure = int.Parse(root.SelectSingleNode(premeasurePath, nsmanager).InnerText);
+            int preMeasure = int.Parse(root.SelectSingleNode(premeasurePath, nsmanager)?.InnerText ?? "0");
             int partPosTickShift = -preMeasure * uproject.resolution * uproject.timeSignatures[0].beatPerBar * 4 / uproject.timeSignatures[0].beatUnit;
 
             USinger usinger = USinger.CreateMissing("");
 
-            foreach (XmlNode track in root.SelectNodes(trackPath, nsmanager)) // track
+            foreach (XmlNode track in root.SelectNodes(trackPath, nsmanager)!) // track
             {
                 UTrack utrack = new UTrack(uproject) { Singer = usinger, TrackNo = uproject.tracks.Count };
                 uproject.tracks.Add(utrack);
 
-                //utrack.Name = track.SelectSingleNode(tracknamePath, nsmanager).InnerText;
-                //utrack.Comment = track.SelectSingleNode(trackcommentPath, nsmanager).InnerText;
-                utrack.TrackNo = int.Parse(track.SelectSingleNode(tracknoPath, nsmanager).InnerText);
+                //utrack.Name = track.SelectSingleNode(tracknamePath, nsmanager)?.InnerText;
+                //utrack.Comment = track.SelectSingleNode(trackcommentPath, nsmanager)?.InnerText;
+                utrack.TrackNo = int.Parse(track.SelectSingleNode(tracknoPath, nsmanager)?.InnerText ?? "0");
 
-                foreach (XmlNode part in track.SelectNodes(partPath, nsmanager)) // musical part
+                foreach (XmlNode part in track.SelectNodes(partPath, nsmanager)!) // musical part
                 {
                     UVoicePart upart = new UVoicePart();
                     uproject.parts.Add(upart);
 
-                    upart.name = part.SelectSingleNode(partnamePath, nsmanager).InnerText;
-                    upart.comment = part.SelectSingleNode(partcommentPath, nsmanager).InnerText;
-                    upart.position = int.Parse(part.SelectSingleNode(postickPath, nsmanager).InnerText) + partPosTickShift;
-                    upart.Duration = int.Parse(part.SelectSingleNode(playtimePath, nsmanager).InnerText);
+                    upart.name = part.SelectSingleNode(partnamePath, nsmanager)?.InnerText ?? string.Empty;
+                    upart.comment = part.SelectSingleNode(partcommentPath, nsmanager)?.InnerText ?? string.Empty;
+                    upart.position = int.Parse(part.SelectSingleNode(postickPath, nsmanager)?.InnerText ?? "0") + partPosTickShift;
+                    upart.Duration = int.Parse(part.SelectSingleNode(playtimePath, nsmanager)?.InnerText ?? "0");
                     upart.trackNo = utrack.TrackNo;
 
                     var pitList = new List<Tuple<int, int>>();
                     var pbsList = new List<Tuple<int, int>>();
                     int? lastT = null;
                     int? lastV = null;
-                    foreach (XmlNode ctrlPt in part.SelectNodes($"{nsPrefix}{(nsPrefix == "v3:" ? "mCtrl" : "cc")}", nsmanager)) {
-                        var t = int.Parse(ctrlPt.SelectSingleNode($"{nsPrefix}{(nsPrefix == "v3:" ? "posTick" : "t")}", nsmanager).InnerText);
+                    foreach (XmlNode ctrlPt in part.SelectNodes($"{nsPrefix}{(nsPrefix == "v3:" ? "mCtrl" : "cc")}", nsmanager)!) {
+                        var t = int.Parse(ctrlPt.SelectSingleNode($"{nsPrefix}{(nsPrefix == "v3:" ? "posTick" : "t")}", nsmanager)?.InnerText ?? "0");
                         var valNode = ctrlPt.SelectSingleNode($"{nsPrefix}{(nsPrefix == "v3:" ? "attr" : "v")}", nsmanager);
+                        if (valNode == null) {
+                            continue;
+                        }
                         // type of controller
                         // D: DYN, [0,128), default: 64
                         // S: PBS, [0,24], default: 2.
                         // P: PIT, [-8192,8192), default: 0
                         // Pitch curve is calculated by multiplying PIT with PBS, max/min PIT shifts pitch by {PBS} semitones.
-                        var type = valNode.Attributes["id"].Value;
+                        var type = valNode.Attributes?["id"]?.Value;
                         var v = int.Parse(valNode.InnerText);
                         if (type == "DYN" || type == "D") {
                             v -= 64;
                             v = (int)(v < 0 ? v / 64.0 * 240 : v / 63.0 * 120);
                             var curve = GetCurve(uproject, upart, Ustx.DYN);
-                            curve.Set(t, v, lastT ?? t, lastV ?? 0);
+                            curve?.Set(t, v, lastT ?? t, lastV ?? 0);
                             lastT = t;
                             lastV = v;
                         } else if (type == "PBS" || type == "S") {
@@ -142,7 +147,7 @@ namespace OpenUtau.Core.Format {
                         }
                     }
                     if (lastV.HasValue) {
-                        GetCurve(uproject, upart, Ustx.DYN).Set(upart.Duration, lastV ?? 0, lastT ?? 0, 0);
+                        GetCurve(uproject, upart, Ustx.DYN)?.Set(upart.Duration, lastV ?? 0, lastT ?? 0, 0);
                     }
 
                     // Make sure that points are ordered by time
@@ -163,40 +168,41 @@ namespace OpenUtau.Core.Format {
                         }
                         if (t > 0 && lastV.HasValue) {
                             // Mimic Vsqx's Hold property
-                            GetCurve(uproject, upart, Ustx.PITD).Set(t - UCurve.interval, lastV.Value, lastT ?? t, 0);
-                            GetCurve(uproject, upart, Ustx.PITD).Set(t, pit, t - UCurve.interval, 0);
+                            GetCurve(uproject, upart, Ustx.PITD)?.Set(t - UCurve.interval, lastV.Value, lastT ?? t, 0);
+                            GetCurve(uproject, upart, Ustx.PITD)?.Set(t, pit, t - UCurve.interval, 0);
                         } else {
-                            GetCurve(uproject, upart, Ustx.PITD).Set(t, pit, lastT ?? t, 0);
+                            GetCurve(uproject, upart, Ustx.PITD)?.Set(t, pit, lastT ?? t, 0);
                         }
                         lastT = t;
                         lastV = pit;
                     }
                     if (lastV.HasValue) {
-                        GetCurve(uproject, upart, Ustx.PITD).Set(upart.Duration, lastV ?? 0, lastT ?? 0, 0);
+                        GetCurve(uproject, upart, Ustx.PITD)?.Set(upart.Duration, lastV ?? 0, lastT ?? 0, 0);
                     }
 
-                    foreach (XmlNode note in part.SelectNodes(notePath, nsmanager)) {
+                    foreach (XmlNode note in part.SelectNodes(notePath, nsmanager)!) {
                         UNote unote = uproject.CreateNote();
 
-                        unote.position = int.Parse(note.SelectSingleNode(postickPath, nsmanager).InnerText);
-                        unote.duration = int.Parse(note.SelectSingleNode(durtickPath, nsmanager).InnerText);
-                        unote.tone = int.Parse(note.SelectSingleNode(notenumPath, nsmanager).InnerText);
-                        unote.lyric = note.SelectSingleNode(lyricPath, nsmanager).InnerText;
+                        unote.position = int.Parse(note.SelectSingleNode(postickPath, nsmanager)?.InnerText ?? "0");
+                        unote.duration = int.Parse(note.SelectSingleNode(durtickPath, nsmanager)?.InnerText ?? "0");
+                        unote.tone = int.Parse(note.SelectSingleNode(notenumPath, nsmanager)?.InnerText ?? "0");
+                        unote.lyric = note.SelectSingleNode(lyricPath, nsmanager)?.InnerText ?? string.Empty;
                         if (unote.lyric == "-") {
                             unote.lyric = "+~";
                         }
 
                         unote.phonemeExpressions.Add(new UExpression(Ustx.VEL) {
                             index = 0,
-                            value = int.Parse(note.SelectSingleNode(velocityPath, nsmanager).InnerText) * 100 / 64,
+                            value = int.Parse(note.SelectSingleNode(velocityPath, nsmanager)?.InnerText ?? "64") * 100 / 64,
                         });
-                        foreach (XmlNode notestyle in note.SelectNodes(notestyleattrPath, nsmanager)) {
-                            if (notestyle.Attributes["id"].Value == "accent") {
+                        foreach (XmlNode notestyle in note.SelectNodes(notestyleattrPath, nsmanager)!) {
+                            var styleId = notestyle.Attributes?["id"]?.Value;
+                            if (styleId == "accent") {
                                 unote.phonemeExpressions.Add(new UExpression(Ustx.ATK) {
                                     index = 0,
                                     value = int.Parse(notestyle.InnerText) * 2,
                                 });
-                            } else if (notestyle.Attributes["id"].Value == "decay") {
+                            } else if (styleId == "decay") {
                                 unote.phonemeExpressions.Add(new UExpression(Ustx.DEC) {
                                     index = 0,
                                     // V4 default is 50. Translate it to no effect in OU. V4 dec 100 roughly maps to OU 50.
@@ -219,7 +225,7 @@ namespace OpenUtau.Core.Format {
             return uproject;
         }
 
-        private static UCurve GetCurve(UProject uproject, UVoicePart upart, string abbr) {
+        private static UCurve? GetCurve(UProject uproject, UVoicePart upart, string abbr) {
             var curve = upart.curves.Find(c => c.abbr == abbr);
             if (curve == null) {
                 if (uproject.expressions.TryGetValue(abbr, out var desc)) {

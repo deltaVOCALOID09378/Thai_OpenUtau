@@ -22,7 +22,7 @@ namespace OpenUtau.Core.DiffSinger {
         };
 
         protected override string GetDictionaryName() => "dsdict-fr-millefeuille.yaml";
-        protected override string GetLangCode() => "fr";
+        public override string GetLangCode() => "fr";
         protected override IG2p LoadBaseG2p() => new FrenchMillefeuilleG2p();
 
         protected override string[] GetBaseG2pVowels() => new string[] {
@@ -66,7 +66,7 @@ namespace OpenUtau.Core.DiffSinger {
 
         protected override string[] PostProcessWordSymbols(Note[][] phrase, int wordIndex, string[] symbols) {
             if (symbols == null || symbols.Length == 0) {
-                return symbols;
+                return symbols ?? Array.Empty<string>();
             }
             var wordNotes = phrase[wordIndex];
             if (wordNotes == null || wordNotes.Length == 0) {

@@ -136,14 +136,16 @@ Section "VC Redist"
   done_vcredist:
 SectionEnd
 
-Section ".NET Desktop Runtime 8"
-  ; Check if self-contained runtime is bundled or if .NET sharedhost >= 8.0 is already installed in Registry
+Section ".NET Desktop Runtime 10"
+  ; Check if self-contained runtime is bundled or if .NET sharedhost >= 10.0 is already installed in Registry
   IfFileExists "$INSTDIR\coreclr.dll" dotnet_already_installed 0
   ReadRegStr $0 HKLM "SOFTWARE\dotnet\Setup\InstalledVersions\${ARCH}\sharedhost" "Version"
   StrCmp $0 "" check_wow64_dotnet 0
   StrCpy $1 $0 2
   StrCmp $1 "6." check_wow64_dotnet 0
   StrCmp $1 "7." check_wow64_dotnet 0
+  StrCmp $1 "8." check_wow64_dotnet 0
+  StrCmp $1 "9." check_wow64_dotnet 0
   StrCmp $1 "5." check_wow64_dotnet 0
   StrCmp $1 "3." check_wow64_dotnet dotnet_already_installed
   check_wow64_dotnet:
@@ -152,23 +154,25 @@ Section ".NET Desktop Runtime 8"
   StrCpy $1 $0 2
   StrCmp $1 "6." install_dotnet_now 0
   StrCmp $1 "7." install_dotnet_now 0
+  StrCmp $1 "8." install_dotnet_now 0
+  StrCmp $1 "9." install_dotnet_now 0
   StrCmp $1 "5." install_dotnet_now 0
   StrCmp $1 "3." install_dotnet_now dotnet_already_installed
 
   install_dotnet_now:
   SetOutPath "$TEMP"
   IfFileExists "$EXEDIR\dotnet_redist.${ARCH}.exe" 0 +4
-    DetailPrint "กำลังติดตั้ง Microsoft .NET Desktop Runtime 8..."
+    DetailPrint "กำลังติดตั้ง Microsoft .NET Desktop Runtime 10..."
     ExecWait '"$EXEDIR\dotnet_redist.${ARCH}.exe" /install /quiet /norestart'
     Goto done_dotnet
   IfFileExists "dotnet_redist.${ARCH}.exe" 0 done_dotnet
     File /nonfatal "dotnet_redist.${ARCH}.exe"
-    DetailPrint "กำลังติดตั้ง Microsoft .NET Desktop Runtime 8..."
+    DetailPrint "กำลังติดตั้ง Microsoft .NET Desktop Runtime 10..."
     ExecWait '"$TEMP\dotnet_redist.${ARCH}.exe" /install /quiet /norestart'
     Delete "$TEMP\dotnet_redist.${ARCH}.exe"
     Goto done_dotnet
   dotnet_already_installed:
-    DetailPrint "ตรวจพบ Microsoft .NET Runtime 8.0+ ในระบบแล้ว ข้ามการติดตั้งซ้ำ"
+    DetailPrint "ตรวจพบ Microsoft .NET Runtime 10.0+ ในระบบแล้ว ข้ามการติดตั้งซ้ำ"
   done_dotnet:
 SectionEnd
 

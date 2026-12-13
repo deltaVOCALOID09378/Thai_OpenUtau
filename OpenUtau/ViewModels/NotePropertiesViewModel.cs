@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Reactive.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
@@ -13,35 +12,36 @@ using OpenUtau.Core.Format;
 using OpenUtau.Core.Ustx;
 using OpenUtau.Core.Util;
 using ReactiveUI;
-using ReactiveUI.Fody.Helpers;
+using ReactiveUI.Primitives;
+using ReactiveUI.SourceGenerators;
 using SharpCompress;
 using OpenUtau.Api;
 
 namespace OpenUtau.App.ViewModels {
-    public class NotePropertiesViewModel : ViewModelBase, ICmdSubscriber {
+    public partial class NotePropertiesViewModel : ViewModelBase, ICmdSubscriber {
         public string Title { get => ThemeManager.GetString("noteproperty") + " (" + selectedNotes.Count + " notes)"; }
-        [Reactive] public string Lyric { get; set; } = string.Empty;
-        [Reactive] public string Tone { get; set; } = string.Empty;
-        [Reactive] public int Tuning { get; set; }
-        [Reactive] public FontWeight TuningFontWeight { get; set; } = FontWeight.Normal;
-        [Reactive] public float PortamentoLength { get; set; }
-        [Reactive] public float PortamentoStart { get; set; }
-        [Reactive] public int PitchCurveShape { get; set; } = -1;
-        [Reactive] public bool VibratoEnable { get; set; }
-        [Reactive] public float VibratoLength { get; set; }
-        [Reactive] public float VibratoPeriod { get; set; }
-        [Reactive] public float VibratoDepth { get; set; }
-        [Reactive] public float VibratoIn { get; set; }
-        [Reactive] public float VibratoOut { get; set; }
-        [Reactive] public float VibratoShift { get; set; }
-        [Reactive] public float VibratoDrift { get; set; }
-        [Reactive] public float VibratoVolLink { get; set; }
-        [Reactive] public float AutoVibratoNoteLength { get; set; }
-        [Reactive] public bool AutoVibratoToggle { get; set; }
-        [Reactive] public bool IsNoteSelected { get; set; } = false;
-        [Reactive] public IReadOnlyList<MenuItemViewModel>? PhonemizerMenuItems { get; set; }
-        public ReactiveCommand<string?, System.Reactive.Unit> SelectPhonemizerCommand { get; }
-        [Reactive] public bool IsPhonemizerEnabled { get; set; } = true;
+        [Reactive] public partial string Lyric { get; set; } = string.Empty;
+        [Reactive] public partial string Tone { get; set; } = string.Empty;
+        [Reactive] public partial int Tuning { get; set; }
+        [Reactive] public partial FontWeight TuningFontWeight { get; set; } = FontWeight.Normal;
+        [Reactive] public partial float PortamentoLength { get; set; }
+        [Reactive] public partial float PortamentoStart { get; set; }
+        [Reactive] public partial int PitchCurveShape { get; set; } = -1;
+        [Reactive] public partial bool VibratoEnable { get; set; }
+        [Reactive] public partial float VibratoLength { get; set; }
+        [Reactive] public partial float VibratoPeriod { get; set; }
+        [Reactive] public partial float VibratoDepth { get; set; }
+        [Reactive] public partial float VibratoIn { get; set; }
+        [Reactive] public partial float VibratoOut { get; set; }
+        [Reactive] public partial float VibratoShift { get; set; }
+        [Reactive] public partial float VibratoDrift { get; set; }
+        [Reactive] public partial float VibratoVolLink { get; set; }
+        [Reactive] public partial float AutoVibratoNoteLength { get; set; }
+        [Reactive] public partial bool AutoVibratoToggle { get; set; }
+        [Reactive] public partial bool IsNoteSelected { get; set; } = false;
+        [Reactive] public partial IReadOnlyList<MenuItemViewModel>? PhonemizerMenuItems { get; set; }
+        public ReactiveCommand<string?, RxVoid> SelectPhonemizerCommand { get; }
+        [Reactive] public partial bool IsPhonemizerEnabled { get; set; } = true;
         public string PhonemizerOverrideText {
             get {
                 string? targetId = PhonemizerOverride;
@@ -70,12 +70,12 @@ namespace OpenUtau.App.ViewModels {
                 this.RaisePropertyChanged(nameof(PhonemizerOverrideText));
             }
         }
-        [Reactive] public ObservableCollection<NotePresets.PortamentoPreset>? PortamentoPresets { get; private set; }
+        [Reactive] public partial ObservableCollection<NotePresets.PortamentoPreset>? PortamentoPresets { get; private set; }
         public NotePresets.PortamentoPreset? ApplyPortamentoPreset {
             get => appliedPortamentoPreset;
             set => this.RaiseAndSetIfChanged(ref appliedPortamentoPreset, value);
         }
-        [Reactive] public ObservableCollection<NotePresets.VibratoPreset>? VibratoPresets { get; private set; }
+        [Reactive] public partial ObservableCollection<NotePresets.VibratoPreset>? VibratoPresets { get; private set; }
         public NotePresets.VibratoPreset? ApplyVibratoPreset {
             get => appliedVibratoPreset;
             set => this.RaiseAndSetIfChanged(ref appliedVibratoPreset, value);
@@ -94,23 +94,17 @@ namespace OpenUtau.App.ViewModels {
             PortamentoPresets = new ObservableCollection<NotePresets.PortamentoPreset>(NotePresets.Default.PortamentoPresets);
             VibratoPresets = new ObservableCollection<NotePresets.VibratoPreset>(NotePresets.Default.VibratoPresets);
 
-            this.WhenAnyValue(vm => vm.ApplyPortamentoPreset)
-                .WhereNotNull()
+            ObservableMixins.WhereNotNull(this.WhenAnyValue(vm => vm.ApplyPortamentoPreset))
                 .Subscribe(portamentoPreset => {
                     if (portamentoPreset != null) {
-                        PortamentoLength = portamentoPreset.PortamentoLength;
-                        PortamentoStart = portamentoPreset.PortamentoStart;
-
                         DocManager.Inst.StartUndoGroup("command.pitch.editpoint");
                         PanelControlPressed = true;
-                        SetNoteParams("PortamentoLength", portamentoPreset.PortamentoLength);
-                        SetNoteParams("PortamentoStart", portamentoPreset.PortamentoStart);
+                        SetNoteParams("PortamentoPreset", portamentoPreset);
                         PanelControlPressed = false;
                         DocManager.Inst.EndUndoGroup();
                     }
                 });
-            this.WhenAnyValue(vm => vm.ApplyVibratoPreset)
-                .WhereNotNull()
+            ObservableMixins.WhereNotNull(this.WhenAnyValue(vm => vm.ApplyVibratoPreset))
                 .Subscribe(vibratoPreset => {
                     if (vibratoPreset != null) {
                         DocManager.Inst.StartUndoGroup("command.vibrato.edit");
@@ -127,8 +121,7 @@ namespace OpenUtau.App.ViewModels {
                         DocManager.Inst.EndUndoGroup();
                     }
                 });
-            this.WhenAnyValue(vm => vm.PitchCurveShape)
-                .WhereNotNull()
+            ObservableMixins.WhereNotNull(this.WhenAnyValue(vm => vm.PitchCurveShape))
                 .Subscribe(shape => {
                     if (shape >= 0) {
                         DocManager.Inst.StartUndoGroup("command.pitch.editpoint");
@@ -590,6 +583,14 @@ namespace OpenUtau.App.ViewModels {
                             }
                         }
                     }
+                } else if (tag == "PortamentoPreset") {
+                    if (obj is NotePresets.PortamentoPreset preset) {
+                        PortamentoStart = preset.PortamentoStart;
+                        PortamentoLength = preset.PortamentoLength;
+                        foreach (var note in selectedNotes) {
+                            DocManager.Inst.ExecuteCmd(new SetPitchPointsCommand(Part, note, CreatePitchFromPreset(preset)));
+                        }
+                    }
                 } else if (tag == "PitchCurveShape") {
                     if (obj != null && (obj is int value || int.TryParse(obj.ToString(), out value)) && Enum.IsDefined(typeof(PitchPointShape), value)) {
                         DocManager.Inst.ExecuteCmd(new SetPitchPointShapeCommand(Part, selectedNotes, (PitchPointShape)value));
@@ -718,7 +719,7 @@ namespace OpenUtau.App.ViewModels {
         public void SetNumericalExpressionsChanges(string abbr, float? value) {
             if (AllowNoteEdit && Part != null && selectedNotes.Count > 0) {
                 var track = DocManager.Inst.Project.tracks[Part.trackNo];
-                if (track.TryGetExpDescriptor(DocManager.Inst.Project, abbr, out UExpressionDescriptor descriptor) && descriptor.CustomDefaultValue == value) {
+                if (track.TryGetExpDescriptor(DocManager.Inst.Project, abbr, out UExpressionDescriptor? descriptor) && descriptor.CustomDefaultValue == value) {
                     value = null;
                 }
                 DocManager.Inst.ExecuteCmd(new SetNotesSameExpressionCommand(DocManager.Inst.Project, track, Part, selectedNotes, abbr, value));
@@ -727,7 +728,7 @@ namespace OpenUtau.App.ViewModels {
         public void SetOptionalExpressionsChanges(string abbr, int? value) {
             if (!NoteLoading && Part != null && selectedNotes.Count > 0) {
                 var track = DocManager.Inst.Project.tracks[Part.trackNo];
-                if (track.TryGetExpDescriptor(DocManager.Inst.Project, abbr, out UExpressionDescriptor descriptor) && descriptor.defaultValue == value) {
+                if (track.TryGetExpDescriptor(DocManager.Inst.Project, abbr, out UExpressionDescriptor? descriptor) && descriptor.defaultValue == value) {
                     value = null;
                 }
                 DocManager.Inst.StartUndoGroup("command.exp.edit");
@@ -737,11 +738,30 @@ namespace OpenUtau.App.ViewModels {
         }
 
         // presets
+        public static UPitch CreatePitchFromPreset(NotePresets.PortamentoPreset preset) {
+            var pitch = new UPitch();
+            if (preset.PitchPoints.Count >= 2) {
+                foreach (var point in preset.PitchPoints) {
+                    pitch.AddPoint(point.Clone());
+                }
+            } else {
+                var shape = NotePresets.Default.DefaultPitchShape;
+                pitch.AddPoint(new PitchPoint(preset.PortamentoStart, 0, shape));
+                pitch.AddPoint(new PitchPoint(preset.PortamentoStart + preset.PortamentoLength, 0, shape));
+            }
+            return pitch;
+        }
+
         public void SavePortamentoPreset(string name) {
             if (string.IsNullOrEmpty(name)) {
                 return;
             }
-            NotePresets.Default.PortamentoPresets.Add(new NotePresets.PortamentoPreset(name, (int)PortamentoLength, (int)PortamentoStart));
+            var note = selectedNotes.FirstOrDefault();
+            if (note != null && note.pitch.data.Count > 2) {
+                NotePresets.Default.PortamentoPresets.Add(new NotePresets.PortamentoPreset(name, note.pitch.data.Select(p => p.Clone()).ToList()));
+            } else {
+                NotePresets.Default.PortamentoPresets.Add(new NotePresets.PortamentoPreset(name, (int)PortamentoLength, (int)PortamentoStart));
+            }
             NotePresets.Save();
             PortamentoPresets = new ObservableCollection<NotePresets.PortamentoPreset>(NotePresets.Default.PortamentoPresets);
         }
@@ -771,7 +791,7 @@ namespace OpenUtau.App.ViewModels {
         }
     }
 
-    public class NotePropertyExpViewModel : ViewModelBase {
+    public partial class NotePropertyExpViewModel : ViewModelBase {
         public string Name { get; set; }
         public bool IsNumerical { get; set; } = false;
         public bool IsOptions { get; set; } = false;
@@ -781,12 +801,12 @@ namespace OpenUtau.App.ViewModels {
         public string abbr;
         public float defaultValue;
 
-        [Reactive] public bool IsNoteSelected { get; set; } = false;
-        [Reactive] public float Value { get; set; }
-        [Reactive] public int SelectedOption { get; set; }
-        [Reactive] public bool DropDownOpen { get; set; }
-        [Reactive] public bool HasValue { get; set; } = false;
-        [Reactive] public FontWeight NameFontWeight { get; set; }
+        [Reactive] public partial bool IsNoteSelected { get; set; } = false;
+        [Reactive] public partial float Value { get; set; }
+        [Reactive] public partial int SelectedOption { get; set; }
+        [Reactive] public partial bool DropDownOpen { get; set; }
+        [Reactive] public partial bool HasValue { get; set; } = false;
+        [Reactive] public partial FontWeight NameFontWeight { get; set; }
 
         private NotePropertiesViewModel parentViewmodel;
 

@@ -1,19 +1,12 @@
-// ============================================================================
-// 1. Date         : 04/12/2569 (04/12/2026 A.D.)
-// 2. File Name    : WorldlineResampler.cs
-// 3. Version      : 1.1
-// 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau.Core\Classic\WorldlineResampler.cs
-// 6. Changes      :
-//    - v1.1 (04/12/2026): Added Circuit-Breaker Guard when worldline native DLL is unavailable to warn once and prevent repeated DllNotFoundException spam.
-// ============================================================================
+// =====================================================================
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
-using NAudio.Wave;
 using OpenUtau.Core;
+using OpenUtau.Core.Format;
 using OpenUtau.Core.Render;
-using OpenUtau.Core.SignalChain;
+using OpenUtau.Core.Ustx;
 using Serilog;
 
 namespace OpenUtau.Classic {
@@ -21,10 +14,12 @@ namespace OpenUtau.Classic {
         public const string name = "worldline";
         public string FilePath { get; private set; }
         private static int _circuitWarned;
+        public bool NoWrapperScript { get; private set; }
 
         public WorldlineResampler() {
             string ext = OS.IsWindows() ? ".dll" : OS.IsMacOS() ? ".dylib" : ".so";
             FilePath = Path.Join(PathManager.Inst.RootPath, name + ext);
+            NoWrapperScript = true;
         }
 
         public float[] DoResampler(ResamplerItem item, ILogger logger) {
@@ -32,13 +27,13 @@ namespace OpenUtau.Classic {
                 if (Interlocked.Exchange(ref _circuitWarned, 1) == 0) {
                     Worldline.TripCircuitBreaker(null, nameof(WorldlineResampler));
                 }
-                return Array.Empty<float>();
+                return System.Array.Empty<float>();
             }
             try {
                 return Worldline.Resample(item);
             } catch (Exception e) when (e is DllNotFoundException || e is BadImageFormatException || e is EntryPointNotFoundException) {
                 Worldline.TripCircuitBreaker(e, nameof(WorldlineResampler));
-                return Array.Empty<float>();
+                return System.Array.Empty<float>();
             } catch (SynthRequestError e) {
                 if (e is CutOffExceedDurationError) {
                     throw new MessageCustomizableException(
@@ -58,18 +53,22 @@ namespace OpenUtau.Classic {
 
         public string DoResamplerReturnsFile(ResamplerItem item, ILogger logger) {
             var samples = DoResampler(item, logger);
-            var source = new WaveSource(0, 0, 0, 1);
-            source.SetSamples(samples);
             lock (Renderers.GetCacheLock(item.outputFile)) {
-                WaveFileWriter.CreateWaveFile16(item.outputFile, new ExportAdapter(source).ToMono(1, 0));
+                Wave.WriteMono16Wav(item.outputFile, samples);
             }
             return item.outputFile;
         }
 
         public void CheckPermissions() { }
 
-        //TODO: A list of flags supported by worldline resampler
-        public ResamplerManifest Manifest { get; } = new ResamplerManifest();
+        public ResamplerManifest Manifest { get; } = new ResamplerManifest() {
+            expressions = new Dictionary<string, UExpressionDescriptor> {
+                { "ten", new UExpressionDescriptor("tension","ten",-100,100,0,"Mt") },
+                { "brea", new UExpressionDescriptor("breathiness","brea",-100,100,0,"Mb") },
+                { "voi", new UExpressionDescriptor("voicing","voi",0,100,100,"Mv") }
+            },
+            expressionFilter = false
+        };
 
         public bool SupportsFlag(string abbr) {
             return true;

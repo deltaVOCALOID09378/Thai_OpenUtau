@@ -1,6 +1,4 @@
-﻿#pragma warning disable CS0618, CS0649, CS8632, CS0108
 #nullable enable
-#pragma warning disable CS8632
 using System.Collections.Generic;
 using System.Linq;
 using OpenUtau.Api;
@@ -65,7 +63,7 @@ namespace OpenUtau.Plugin.Builtin {
                 .ToDictionary(t => t.Item1, t => t.Item2);
         }
 
-        private USinger singer;
+        private USinger? singer;
 
         // Simply stores the singer in a field.
         public override void SetSinger(USinger singer) => this.singer = singer;
@@ -75,6 +73,7 @@ namespace OpenUtau.Plugin.Builtin {
         /// </summary>
         /// <param name="groups"></param>
         public override void SetUp(Note[][] groups, UProject project, UTrack track) {
+            base.SetUp(groups, project, track);
             JyutpingConversion.RomanizeNotes(groups);
         }
         public override Result Process(Note[] notes, Note? prev, Note? next, Note? prevNeighbour, Note? nextNeighbour, Note[] prevNeighbours) {
@@ -101,17 +100,6 @@ namespace OpenUtau.Plugin.Builtin {
             }
 
             string phoneme0 = lyric;
-
-            // Get color
-            string color = string.Empty;
-            int toneShift = 0;
-            int? alt = 0;
-            if (note.phonemeAttributes != null) {
-                var attr = note.phonemeAttributes.FirstOrDefault(attr0 => attr0.index == 0);
-                color = attr.voiceColor;
-                toneShift = attr.toneShift;
-                alt = attr.alternate;
-            }
 
             string fin = $"{vowel} -";
             // We will need to split the total duration for phonemes, so we compute it here.
@@ -153,7 +141,7 @@ namespace OpenUtau.Plugin.Builtin {
                 if (length2 > totalDuration / 2) {
                     length2 = totalDuration / 2;
                 }
-                if (nextNeighbour == null && singer.TryGetMappedOto(fin, note.tone, out _)) {
+                if (nextNeighbour == null && singer != null && singer.TryGetMappedOto(fin, note.tone, out _)) {
                     // Vowel ending is minimum 60 ticks, maximum half of note
                     var finals = new List<string> { fin };
                     if (checkOtoUntilHitFinal(finals, note, out var otoFin)) {
@@ -317,47 +305,54 @@ namespace OpenUtau.Plugin.Builtin {
         }
 
         // make it quicker to check multiple oto occurrences at once rather than spamming if else if
-        private bool checkOtoUntilHit(List<string> input, Note note, out UOto oto) {
-            oto = default;
+        private bool checkOtoUntilHit(List<string> input, Note note, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out UOto? oto) {
+            oto = null;
+            if (singer == null) {
+                return false;
+            }
             var attr = note.phonemeAttributes?.FirstOrDefault(attrCheck => attrCheck.index == 0) ?? default;
+            string color = attr.voiceColor ?? GetParentVoiceColor();
+            int shift = attr.toneShift ?? GetParentToneShift();
+            int? alt = attr.alternate ?? GetParentAlternate();
 
             var otos = new List<UOto>();
             foreach (string test in input) {
-                if (singer.TryGetMappedOto(test + attr.alternate, note.tone + attr.toneShift, attr.voiceColor, out var otoAlt)) {
+                if (singer.TryGetMappedOto(test + alt, note.tone + shift, color, out var otoAlt)) {
                     otos.Add(otoAlt);
-                } else if (singer.TryGetMappedOto(test, note.tone + attr.toneShift, attr.voiceColor, out var otoCandidacy)) {
+                } else if (singer.TryGetMappedOto(test, note.tone + shift, color, out var otoCandidacy)) {
                     otos.Add(otoCandidacy);
                 }
             }
 
-            string color = attr.voiceColor ?? "";
             if (otos.Count > 0) {
-                oto = otos.FirstOrDefault(oto => oto.IsColorMatch(color));
-                if (oto == null) {
-                    oto = otos.First();
-                }
+                oto = otos.FirstOrDefault(o => o.IsColorMatch(color)) ?? otos.First();
                 return true;
             }
             return false;
         }
 
         // Check for final consonant or vowel ending
-        private bool checkOtoUntilHitFinal(List<string> input, Note note, out UOto oto) {
-            oto = default;
+        private bool checkOtoUntilHitFinal(List<string> input, Note note, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out UOto? oto) {
+            oto = null;
+            if (singer == null) {
+                return false;
+            }
             var attr = note.phonemeAttributes?.FirstOrDefault(attrCheck => attrCheck.index == 1) ?? default;
+            string color = attr.voiceColor ?? GetParentVoiceColor();
+            int shift = attr.toneShift ?? GetParentToneShift();
+            int? alt = attr.alternate ?? GetParentAlternate();
 
             var otos = new List<UOto>();
             foreach (string test in input) {
-                if (singer.TryGetMappedOto(test + attr.alternate, note.tone + attr.toneShift, attr.voiceColor, out var otoAlt)) {
+                if (singer.TryGetMappedOto(test + alt, note.tone + shift, color, out var otoAlt)) {
                     otos.Add(otoAlt);
-                } else if (singer.TryGetMappedOto(test, note.tone + attr.toneShift, attr.voiceColor, out var otoCandidacy)) {
+                } else if (singer.TryGetMappedOto(test, note.tone + shift, color, out var otoCandidacy)) {
                     otos.Add(otoCandidacy);
                 }
             }
 
-            string color = attr.voiceColor ?? "";
             if (otos.Count > 0) {
-                oto = otos.FirstOrDefault(oto => oto.IsColorMatch(color));
+                oto = otos.FirstOrDefault(o => o.IsColorMatch(color));
                 if (oto != null) {
                     return true;
                 }

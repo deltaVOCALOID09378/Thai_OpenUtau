@@ -9,7 +9,6 @@
 // 6. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Agentic AI | Original by OpenUtau Authors
 // ============================================================================
 
-#pragma warning disable CS0618, CS0649, CS8632, CS0108, CS8600, CS8601, CS8602, CS8603, CS8604, CS8618
 #nullable enable
 
 using System;
@@ -21,10 +20,10 @@ using OpenUtau.Core.Ustx;
 using Serilog;
 
 namespace OpenUtau.Plugin.Builtin {
-    public abstract class PhonemeBasedPhonemizer : Phonemizer {
+    public abstract class PhonemeBasedPhonemizer : Phonemizer, IG2pSymbols {
         protected Dictionary<string, string[]> vowelFallback = new Dictionary<string, string[]>();
-        protected USinger singer;
-        protected IG2p g2p;
+        protected USinger? singer;
+        protected IG2p? g2p;
         protected bool isDictionaryLoading;
 
         // [(index of phoneme, tick position from the lyrical note in notes[], is manual)]
@@ -82,7 +81,7 @@ namespace OpenUtau.Plugin.Builtin {
             }
             if (note.lyric == "-" && prevSymbols != null && prevSymbols.Length > 0) {
                 var attr = note.phonemeAttributes?.FirstOrDefault() ?? default;
-                string color = attr.voiceColor ?? string.Empty;
+                string color = attr.voiceColor ?? GetParentVoiceColor();
                 string alias = $"{prevSymbols.Last()} -";
                 if (singer != null && singer.TryGetMappedOto(alias, note.tone, color, out var oto)) {
                     return MakeSimpleResult(oto.Alias);
@@ -169,9 +168,9 @@ namespace OpenUtau.Plugin.Builtin {
             string prevSymbol = (prevSymbols == null || prevSymbols.Length == 0) ? "-" : prevSymbols.Last();
             for (int i = 0; i < symbols.Length; i++) {
                 var attr = note.phonemeAttributes?.FirstOrDefault(attr => attr.index == i) ?? default;
-                string alt = attr.alternate?.ToString() ?? string.Empty;
-                string color = attr.voiceColor ?? string.Empty;
-                int toneShift = attr.toneShift;
+                string alt = (attr.alternate ?? GetParentAlternate())?.ToString() ?? string.Empty;
+                string color = attr.voiceColor ?? GetParentVoiceColor();
+                int toneShift = attr.toneShift ?? GetParentToneShift();
                 var phoneme = phonemes[i];
                 while (noteIndex < notes.Length - 1 && notes[noteIndex].position - note.position < phoneme.position) {
                     noteIndex++;
@@ -326,6 +325,10 @@ namespace OpenUtau.Plugin.Builtin {
                     position += consonantDuration;
                 }
             }
+        }
+
+        string[] IG2pSymbols.GetSymbols(Note note) {
+            return GetSymbols(note);
         }
     }
 }

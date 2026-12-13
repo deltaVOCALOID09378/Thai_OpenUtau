@@ -17,12 +17,12 @@ using Serilog;
 
 namespace OpenUtau.Classic {
     public class Plugin : IPlugin {
-        public string Name;
-        public string Executable;
+        public string Name = string.Empty;
+        public string Executable = string.Empty;
         public bool AllNotes;
         public bool UseShell;
         private string encoding = "shift_jis";
-        public string Shortcut;
+        public string Shortcut = string.Empty;
 
         public string Encoding { get => encoding; set => encoding = value; }
 
@@ -83,13 +83,12 @@ namespace OpenUtau.Classic {
                 WorkingDirectory = Path.GetDirectoryName(Executable),
             };
             if (useWine) {
-                startInfo.FileName = resolvedWinePath;
+                startInfo.FileName = winePath;
                 startInfo.Arguments = $"\"{Executable}\" \"{tempFile}\"";
                 startInfo.UseShellExecute = false;
                 startInfo.Environment.Add("LANG", "ja_JP.utf8");
             } else if (OS.IsWindows() && (ext == ".bat" || ext == ".cmd")) {
                 startInfo.FileName = "cmd.exe";
-                // DELTA SYNTH: Wrap entire command in quotes so cmd.exe handles spaces in OneDrive paths perfectly
                 startInfo.Arguments = $"/c \"\"{Executable}\" \"{tempFile}\"\"";
                 startInfo.UseShellExecute = UseShell;
             } else {

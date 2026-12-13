@@ -152,7 +152,7 @@ namespace OpenUtau.Classic {
         }
 
         private static void SnapPitchPoints(UVoicePart part) {
-            UNote lastNote = null;
+            UNote? lastNote = null;
             foreach (var note in part.notes) {
                 if (lastNote == null || note.position > lastNote.End) {
                     note.pitch.snapFirst = false;
@@ -385,7 +385,7 @@ namespace OpenUtau.Classic {
                     position = prev.End;
                 }
                 var note = first;
-                while (note != last.Next) {
+                while (note != null && note != last.Next) {
                     if (note.position < position) {
                         //Ignore current note if it is overlapped with previous note
                         note = note.Next;

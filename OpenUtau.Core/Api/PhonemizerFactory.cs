@@ -1,29 +1,30 @@
-// ============================================================================
-// Date         : 06/11/2026 (B.E. 2569 / A.D. 2026)
-// File Name    : PhonemizerFactory.cs
-// Version      : 1.2
-// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// File Location: OpenUtau.Core/Api/PhonemizerFactory.cs
-// Description  : เพิ่มการกรอง Phonemizer ใน EnumerateForSinger ให้แสดงเฉพาะภาษาและหน่วยเสียงที่คลังเสียงรองรับจริง (IsPhonemizerSupportedBySinger)
-// ============================================================================
 using System;
-using System.IO;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.IO;
 using System.Reflection;
 using OpenUtau.Core.Ustx;
+using OpenUtau.Core;
 
 namespace OpenUtau.Api {
     public class PhonemizerFactory {
         public const string DiffSingerLanguage = "DiffSinger";
-        public Type type;
-        public string name;
-        public string tag;
-        public string author;
-        public string language;
+        public Type type = typeof(DefaultPhonemizer);
+        public string name = string.Empty;
+        public string tag = string.Empty;
+        public string author = string.Empty;
+        public string language = string.Empty;
 
-        public Phonemizer Create() {
-            var phonemizer = Activator.CreateInstance(type) as Phonemizer;
+        /// <summary>
+        /// Identifies the phonemizer in projects, singer configs and preferences.
+        /// Must equal <see cref="Phonemizer.Id"/> of the phonemizers it creates.
+        /// </summary>
+        public virtual string Id => type.FullName!;
+
+        public virtual Phonemizer Create() {
+            var phonemizer = (Activator.CreateInstance(type) as Phonemizer)
+                ?? throw new InvalidOperationException($"Failed to create phonemizer instance for {type}.");
             phonemizer.Name = name;
             phonemizer.Tag = tag;
             phonemizer.Language = language;
@@ -34,37 +35,56 @@ namespace OpenUtau.Api {
             ? $"[{tag}] {name}"
             : $"[{tag}] {name} (Contributed by {author})";
 
-        private static Dictionary<Type, PhonemizerFactory> factories = new Dictionary<Type, PhonemizerFactory>();
+        private static readonly ConcurrentDictionary<Type, PhonemizerFactory> factories = new();
+        private static readonly ConcurrentDictionary<string, PhonemizerFactory> registeredFactories = new();
         private static PhonemizerFactory[] orderedFactories = [];
-        public static PhonemizerFactory Get(Type type) {
-            if (!factories.TryGetValue(type, out var factory)) {
-                var attr = type.GetCustomAttribute<PhonemizerAttribute>();
-                if (attr == null || string.IsNullOrEmpty(attr.Name) || string.IsNullOrEmpty(attr.Tag)) {
-                    return null;
-                }
-                factory = new PhonemizerFactory() {
-                    type = type,
-                    name = attr.Name,
-                    tag = attr.Tag,
-                    author = attr.Author,
-                    language = attr.Language,
-                };
-                factories[type] = factory;
+        public static PhonemizerFactory? Get(Type type) {
+            if (factories.TryGetValue(type, out var factory)) {
+                return factory;
             }
-            return factory;
+            var attr = type.GetCustomAttribute<PhonemizerAttribute>();
+            if (attr == null || string.IsNullOrEmpty(attr.Name) || string.IsNullOrEmpty(attr.Tag)) {
+                return null;
+            }
+            factory = new PhonemizerFactory() {
+                type = type,
+                name = attr.Name,
+                tag = attr.Tag,
+                author = attr.Author,
+                language = attr.Language,
+            };
+            return factories.GetOrAdd(type, factory);
         }
 
-        public static PhonemizerFactory? Get(string typeFullName) {
+        public static PhonemizerFactory? Get(string id) {
+            if (id == null) {
+                return null;
+            }
             foreach (var factory in factories.Values) {
-                if (factory.type.FullName == typeFullName) {
+                if (factory.Id == id) {
                     return factory;
                 }
             }
-            return null;
+            return registeredFactories.TryGetValue(id, out var registered) ? registered : null;
+        }
+
+        /// <summary>
+        /// Adds a factory that is not a phonemizer type, such as a script phonemizer from a package.
+        /// Call <see cref="BuildList"/> afterwards.
+        /// </summary>
+        public static void Register(PhonemizerFactory factory) {
+            registeredFactories[factory.Id] = factory;
+        }
+
+        /// <summary>
+        /// Removes a factory added with <see cref="Register"/>. Call <see cref="BuildList"/> afterwards.
+        /// </summary>
+        public static void Unregister(string id) {
+            registeredFactories.TryRemove(id, out _);
         }
 
         public static void BuildList() {
-            orderedFactories = factories.Values.OrderBy(f => f.tag).ToArray();
+            orderedFactories = factories.Values.Concat(registeredFactories.Values).OrderBy(f => f.tag).ToArray();
         }
 
         public static PhonemizerFactory[] GetAll() => orderedFactories;
@@ -151,5 +171,11 @@ namespace OpenUtau.Api {
             var supportedClassic = classicFactories.Where(factory => IsPhonemizerSupportedBySinger(factory, singer)).ToList();
             return supportedClassic.Count > 0 ? supportedClassic : classicFactories;
         }
+    }
+
+    /// <summary>The installed phonemizers, by the id a default_phonemizer key takes.</summary>
+    public class PhonemizerTypeValues : IYamlValueSource {
+        public IEnumerable<YamlValue> GetValues() => (PhonemizerFactory.GetAll() ?? Array.Empty<PhonemizerFactory>())
+            .Select(factory => new YamlValue(factory.Id, factory.ToString()));
     }
 }

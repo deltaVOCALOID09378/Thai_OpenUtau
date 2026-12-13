@@ -20,10 +20,9 @@
         WindowStartupLocation="CenterOwner"
         CanResize="False"
         Background="Transparent"
-        ExtendClientAreaChromeHints="NoChrome"
         ExtendClientAreaTitleBarHeightHint="-1"
         ExtendClientAreaToDecorationsHint="True"
-        SystemDecorations="BorderOnly"
+        WindowDecorations="BorderOnly"
         FontFamily="Leelawadee UI, Leelawadee, sans-serif">
 
   <!-- กรอบหน้าต่างหลักลอยตัว สไตล์ Modern Clean ของ DELTA SYNTH -->

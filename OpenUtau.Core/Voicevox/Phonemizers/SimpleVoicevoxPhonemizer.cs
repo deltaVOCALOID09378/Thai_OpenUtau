@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using OpenUtau.Api;
 using OpenUtau.Core.Ustx;
@@ -8,7 +8,7 @@ namespace Voicevox {
     [Phonemizer("Simple Voicevox Japanese Phonemizer", "Japanese", language: "VOICEVOX")]
     public class SimpleVoicevoxPhonemizer : Phonemizer {
 
-        protected VoicevoxSinger singer;
+        protected VoicevoxSinger? singer;
 
         public override void SetSinger(USinger singer) {
             this.singer = singer as VoicevoxSinger;

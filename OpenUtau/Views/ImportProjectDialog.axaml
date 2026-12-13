@@ -10,6 +10,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:OpenUtau.App.ViewModels"
         xmlns:c="using:OpenUtau.App.Controls"
+        x:DataType="vm:ImportProjectDialogViewModel"
         x:Class="OpenUtau.App.Views.ImportProjectDialog"
         Width="480" MinHeight="400" MaxHeight="720" SizeToContent="Height"
         WindowStartupLocation="CenterOwner"
@@ -115,11 +116,11 @@
           <TextBlock Text="{DynamicResource dialogs.importproject.lyricsmapping}" IsEnabled="{Binding ImportNotes}"/>
           <TextBox Text="{Binding LyricsMappingText}" AcceptsReturn="True" TextWrapping="Wrap"
                    Height="64" IsEnabled="{Binding ImportNotes}"
-                   Watermark="{DynamicResource dialogs.importproject.lyricsmapping.hint}"/>
+                   PlaceholderText="{DynamicResource dialogs.importproject.lyricsmapping.hint}"/>
           <TextBlock Text="{DynamicResource dialogs.importproject.lyricsreplace}" IsEnabled="{Binding ImportNotes}"/>
           <TextBox Text="{Binding LyricsReplacementText}" AcceptsReturn="True" TextWrapping="Wrap"
                    Height="64" IsEnabled="{Binding ImportNotes}"
-                   Watermark="{DynamicResource dialogs.importproject.lyricsreplace.hint}"/>
+                   PlaceholderText="{DynamicResource dialogs.importproject.lyricsreplace.hint}"/>
           <Grid ColumnDefinitions="Auto,*">
             <TextBlock Grid.Column="0" VerticalAlignment="Center" Margin="0,0,8,0"
                        Text="{DynamicResource dialogs.importproject.defaultlyric}"/>

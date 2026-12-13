@@ -42,14 +42,14 @@ set "PREREQ_MARKER=%STATE_DIR%\.installed_prereqs"
 
 echo ========================================================================
 echo       DELTA SYNTH - Thai_OpenUtau System Setup ^& Auto-Builder v3.5
-echo       Architecture: Multi-Runtime Support (.NET 8.0 - 12.0+)
+echo       Architecture: Multi-Runtime Support (.NET 10.0 - 12.0+)
 echo ========================================================================
 echo [INFO] Working Directory: "%ROOT_DIR%"
 echo [INFO] Log File         : "%LOG_FILE%"
 echo.
 
 :: ------------------------------------------------------------------------
-:: STEP 1: Smart .NET Runtime & SDK Detection (8.0 - 12.0+)
+:: STEP 1: Smart .NET Runtime & SDK Detection (10.0 - 12.0+)
 :: ------------------------------------------------------------------------
 echo [1/4] [25%%] Checking system environment (.NET Runtime / SDK Environment)...
 echo [%DATE% %TIME%] [STEP 1] Checking installed .NET versions on system... >> "%LOG_FILE%"
@@ -89,7 +89,7 @@ if %ERRORLEVEL% neq 0 (
     )
 )
 
-:: Check 2: Check dotnet --version for SDK >= 8
+:: Check 2: Check dotnet --version for SDK >= 10
 set "DOTNET_FOUND=0"
 set "DOTNET_VER="
 set "DOTNET_MAJOR=0"
@@ -106,9 +106,9 @@ if %ERRORLEVEL% equ 0 (
 )
 
 if %DOTNET_FOUND% equ 1 (
-    if !DOTNET_MAJOR! geq 8 (
+    if !DOTNET_MAJOR! geq 10 (
         echo [OK] Detected .NET SDK version !DOTNET_VER! ^(Major: !DOTNET_MAJOR!^) already installed on system.
-        echo [OK] Fully compatible with .NET 8.0 - 12.0+ ^(LatestMajor roll-forward enabled^).
+        echo [OK] Fully compatible with .NET 10.0 - 12.0+ ^(LatestMajor roll-forward enabled^).
         echo [INFO] Skipping .NET download/installation prompt.
         echo [%DATE% %TIME%] [OK] Detected .NET SDK !DOTNET_VER! >> "%LOG_FILE%"
         if not exist "%STATE_DIR%" mkdir "%STATE_DIR%" 2>nul
@@ -117,20 +117,20 @@ if %DOTNET_FOUND% equ 1 (
     )
 )
 
-:: Check 3: Check dotnet --list-runtimes for any installed Runtime major version >= 8
+:: Check 3: Check dotnet --list-runtimes for any installed Runtime major version >= 10
 set "RUNTIME_MAJOR=0"
 set "RUNTIME_VER="
 if %DOTNET_FOUND% equ 1 (
     for /f "tokens=1,2" %%r in ('dotnet --list-runtimes 2^>nul') do (
         for /f "tokens=1 delims=." %%m in ("%%s") do (
-            if %%m geq 8 (
+            if %%m geq 10 (
                 set "RUNTIME_MAJOR=%%m"
                 set "RUNTIME_VER=%%s"
             )
         )
     )
 )
-if !RUNTIME_MAJOR! geq 8 (
+if !RUNTIME_MAJOR! geq 10 (
     echo [OK] Detected installed .NET Runtime version !RUNTIME_VER! ^(Major: !RUNTIME_MAJOR!^) on system.
     echo [INFO] Skipping .NET download/installation prompt.
     echo [%DATE% %TIME%] [OK] Detected .NET Runtime !RUNTIME_VER! >> "%LOG_FILE%"
@@ -139,7 +139,7 @@ if !RUNTIME_MAJOR! geq 8 (
     goto :dotnet_ready
 )
 
-:: Check 4: Check Windows Registry for sharedhost Version >= 8
+:: Check 4: Check Windows Registry for sharedhost Version >= 10
 set "REG_DOTNET_VER="
 set "REG_DOTNET_MAJOR=0"
 for /f "tokens=2*" %%a in ('reg query "HKLM\SOFTWARE\dotnet\Setup\InstalledVersions\x64\sharedhost" /v Version 2^>nul ^| findstr /i "Version"') do (
@@ -147,7 +147,7 @@ for /f "tokens=2*" %%a in ('reg query "HKLM\SOFTWARE\dotnet\Setup\InstalledVersi
 )
 if defined REG_DOTNET_VER (
     for /f "tokens=1 delims=." %%m in ("!REG_DOTNET_VER!") do set "REG_DOTNET_MAJOR=%%m"
-    if !REG_DOTNET_MAJOR! geq 8 (
+    if !REG_DOTNET_MAJOR! geq 10 (
         echo [OK] Detected .NET Shared Host version !REG_DOTNET_VER! in Windows Registry.
         echo [INFO] Skipping .NET download/installation prompt.
         echo [%DATE% %TIME%] [OK] Registry .NET version !REG_DOTNET_VER! >> "%LOG_FILE%"
@@ -165,12 +165,12 @@ if exist "%PREREQ_MARKER%" (
     goto :dotnet_ready
 )
 
-:: Prompt ONLY when no compatible .NET 8+ version is found anywhere on the system
-echo [%DATE% %TIME%] [WARN] No .NET 8.0+ detected on system. Prompting user. >> "%LOG_FILE%"
+:: Prompt ONLY when no compatible .NET 10+ version is found anywhere on the system
+echo [%DATE% %TIME%] [WARN] No .NET 10.0+ detected on system. Prompting user. >> "%LOG_FILE%"
 echo.
 echo ========================================================================
-echo [IMPORTANT] .NET SDK or Runtime version 8.0 or higher (8.0 - 12.0+) is required.
-echo No compatible .NET 8.0+ installation was detected on this machine.
+echo [IMPORTANT] .NET SDK or Runtime version 10.0 or higher (10.0 - 12.0+) is required.
+echo No compatible .NET 10.0+ installation was detected on this machine.
 echo Subsequent runs will automatically bypass this step once .NET is installed.
 echo ========================================================================
 echo [1] Open Official Microsoft .NET SDK Download Page
@@ -180,12 +180,12 @@ echo.
 set "NET_CHOICE=3"
 set /p "NET_CHOICE=Select an option (1-3) or press Enter to skip: "
 if "!NET_CHOICE!"=="1" (
-    start https://dotnet.microsoft.com/download/dotnet/8.0
+    start https://dotnet.microsoft.com/download/dotnet/10.0
     echo Please complete the .NET installation, then press any key to continue...
     pause >nul
 ) else if "!NET_CHOICE!"=="2" (
     echo Installing .NET SDK via Winget...
-    winget install Microsoft.DotNet.SDK.8 --accept-source-agreements --accept-package-agreements
+    winget install Microsoft.DotNet.SDK.10 --accept-source-agreements --accept-package-agreements
 )
 
 :dotnet_ready
