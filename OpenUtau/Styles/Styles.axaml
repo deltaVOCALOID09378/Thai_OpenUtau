@@ -85,12 +85,12 @@
     <Setter Property="FontSize" Value="12"/>
   </Style>
   <Style Selector="TextBox">
-    <Setter Property="MinHeight" Value="20"/>
-    <Setter Property="Height" Value="20"/>
-    <Setter Property="Padding" Value="4,1"/>
+    <Setter Property="MinHeight" Value="24"/>
+    <Setter Property="Padding" Value="6,3"/>
     <Setter Property="Margin" Value="0,0,0,4"/>
     <Setter Property="FontSize" Value="12"/>
     <Setter Property="VerticalAlignment" Value="Top"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
     <Setter Property="SelectionForegroundBrush" Value="White"/>
   </Style>
   <Style Selector="TextBox:disabled">
@@ -100,9 +100,9 @@
   <Style Selector="Button">
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="FontSize" Value="12"/>
-    <Setter Property="Height" Value="20"/>
+    <Setter Property="MinHeight" Value="22"/>
     <Setter Property="Margin" Value="0,4"/>
-    <Setter Property="Padding" Value="4,0,4,2"/>
+    <Setter Property="Padding" Value="8,2"/>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
     <Setter Property="Template">
@@ -127,9 +127,9 @@
   <Style Selector="Button.clear">
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="FontSize" Value="12"/>
-    <Setter Property="Height" Value="20"/>
+    <Setter Property="MinHeight" Value="22"/>
     <Setter Property="Margin" Value="0,4"/>
-    <Setter Property="Padding" Value="4,0,4,2"/>
+    <Setter Property="Padding" Value="6,2"/>
     <Setter Property="Background" Value="Transparent"/>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -141,9 +141,9 @@
   <Style Selector="ToggleButton.normal">
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="FontSize" Value="12"/>
-    <Setter Property="Height" Value="20"/>
+    <Setter Property="MinHeight" Value="22"/>
     <Setter Property="Margin" Value="0,4"/>
-    <Setter Property="Padding" Value="4,0,4,2"/>
+    <Setter Property="Padding" Value="8,2"/>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
     <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />

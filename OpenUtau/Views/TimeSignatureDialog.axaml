@@ -28,7 +28,7 @@
                   PlaceholderText="—"
                   ItemsSource="{Binding BeatPerBars}"
                   SelectedItem="{Binding BeatPerBar}"/>
-        <ComboBox Grid.Column="1" Grid.ColumnSpan="2"
+        <ComboBox Grid.Column="2"
                   HorizontalAlignment="Stretch"
                   PlaceholderText="—"
                   ItemsSource="{Binding BeatUnits}"
