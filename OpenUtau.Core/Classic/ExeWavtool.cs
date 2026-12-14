@@ -1,10 +1,10 @@
 // ============================================================================
-// Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
-// File Name    : ExeWavtool.cs
-// Version      : 1.2
+// Date : 05/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name : ExeWavtool.cs
+// Version : 1.3
 // Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau.Core/Classic/ExeWavtool.cs
-// Description  : External classic wavtool driver with Moresampler moreconfig auto-hardening and safe empty/corrupt WAV output guards.
+// Description : High-speed external wavtool driver using per-phrase isolated batch files (no global tempBatLock) for concurrent concatenation.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -21,14 +21,11 @@ using Serilog;
 
 namespace OpenUtau.Classic {
     class ExeWavtool : IWavtool {
-        static object tempBatLock = new object();
-
-        readonly StringBuilder sb = new StringBuilder();
         readonly string filePath;
         readonly string name;
         readonly string winePath;
         readonly bool useWine;
-        private Encoding osEncoding;
+        private readonly Encoding osEncoding;
 
         public ExeWavtool(string filePath, string basePath) {
             this.filePath = filePath;
@@ -64,14 +61,16 @@ namespace OpenUtau.Classic {
                 }
             }
             PrepareHelper();
-            string batPath = Path.Combine(PathManager.Inst.CachePath, "temp.bat");
-            lock (tempBatLock) {
-                using (var stream = File.Open(batPath, FileMode.Create)) {
+            // Isolated per-phrase batch script removes global tempBatLock serialization across phrases.
+            string batPath = Path.Combine(PathManager.Inst.CachePath, $"temp-{Guid.NewGuid():N}.bat");
+            var localSb = new StringBuilder(128);
+            try {
+                using (var stream = File.Open(batPath, FileMode.Create, FileAccess.Write, FileShare.None)) {
                     UTF8Encoding noBomEncoding = new UTF8Encoding(false);
                     using (var writer = new StreamWriter(stream, OS.IsWindows() ? osEncoding : noBomEncoding)) {
                         WriteSetUp(writer, resamplerItems, tempPath);
                         for (var i = 0; i < resamplerItems.Count; i++) {
-                            WriteItem(writer, resamplerItems[i], i, resamplerItems.Count);
+                            WriteItem(writer, localSb, resamplerItems[i], i, resamplerItems.Count);
                         }
                         WriteTearDown(writer);
                     }
@@ -82,7 +81,14 @@ namespace OpenUtau.Classic {
                 } else {
                     ProcessRunner.Run(batPath, "", Log.Logger, workDir: PathManager.Inst.CachePath, timeoutMs: 5 * 60 * 1000);
                 }
+            } finally {
+                try {
+                    if (File.Exists(batPath)) {
+                        File.Delete(batPath);
+                    }
+                } catch { }
             }
+
             if (!string.IsNullOrEmpty(tempPath) && File.Exists(tempPath) && new FileInfo(tempPath).Length >= 44) {
                 using (var wavStream = Core.Format.Wave.OpenFile(tempPath)) {
                     return Core.Format.Wave.GetSamples(wavStream.ToSampleProvider().ToMono(1, 0));
@@ -93,6 +99,9 @@ namespace OpenUtau.Classic {
 
         void PrepareHelper() {
             string tempHelper = Path.Join(PathManager.Inst.CachePath, "temp_helper.bat");
+            if (File.Exists(tempHelper)) {
+                return;
+            }
             lock (Renderers.GetCacheLock(tempHelper)) {
                 if (!File.Exists(tempHelper)) {
                     using (var stream = File.Open(tempHelper, FileMode.Create)) {
@@ -134,11 +143,16 @@ namespace OpenUtau.Classic {
             writer.WriteLine("");
         }
 
+<<<<<<< Updated upstream
         void WriteItem(StreamWriter writer, ResamplerItem item, int index, int total) {
             writer.WriteLine($"@set resamp={ConvertIfNeeded(item.resampler?.FilePath ?? string.Empty)}");
+=======
+        void WriteItem(StreamWriter writer, StringBuilder sb, ResamplerItem item, int index, int total) {
+            writer.WriteLine($"@set resamp={ConvertIfNeeded(item.resampler.FilePath)}");
+>>>>>>> Stashed changes
             writer.WriteLine($"@set params={item.volume} {item.modulation} !{item.tempo:G999} {Base64.Base64EncodeInt12(item.pitches)}");
             writer.WriteLine($"@set flag=\"{EscapeFlags(item.GetFlagsString())}\"");
-            writer.WriteLine($"@set env={GetEnvelope(item)}");
+            writer.WriteLine($"@set env={GetEnvelope(sb, item)}");
             writer.WriteLine($"@set stp={item.skipOver}");
             writer.WriteLine($"@set vel={item.velocity}");
             string relOutputFile = Path.GetRelativePath(PathManager.Inst.CachePath, item.outputFile);
@@ -146,7 +160,6 @@ namespace OpenUtau.Classic {
             string toneName = MusicMath.GetToneName(item.tone);
             string dur = $"{item.phone.duration:G999}@{item.phone.adjustedTempo:G999}{(item.durCorrection >= 0 ? "+" : "")}{item.durCorrection}";
             string relInputTemp = Path.GetRelativePath(PathManager.Inst.CachePath, item.inputTemp);
-            writer.WriteLine($"@echo {MakeProgressBar(index + 1, total)}");
             if (item.phone.direct) {
                 writer.WriteLine($"@\"%tool%\" \"%output%\" \"%oto%\\{ConvertIfNeeded(relInputTemp)}\" {item.offset} {item.phone.durationMs:F1} %env%");
             } else {
@@ -154,14 +167,8 @@ namespace OpenUtau.Classic {
             }
         }
 
-        string MakeProgressBar(int index, int total) {
-            const int kWidth = 40;
-            int fill = index * kWidth / total;
-            return $"{new string('#', fill)}{new string('-', kWidth - fill)}({index}/{total})";
-        }
-
         private static string EscapeFlags(string flag) {
-            flag = Regex.Replace(flag, @"[&/\\|<>\""'!:#\n\t].", "");
+            flag = Regex.Replace(flag, @"[&/\\|<>""'!:#\n\t].", "");
 
             string[] extensions = {
                 ".exe", ".py", ".app", ".bat", ".cmd", ".sh", ".vbs", ".js", ".wsf", ".msi", ".com", ".pif",
@@ -180,7 +187,7 @@ namespace OpenUtau.Classic {
             return flag;
         }
 
-        string GetEnvelope(ResamplerItem item) {
+        static string GetEnvelope(StringBuilder sb, ResamplerItem item) {
             var env = item.phone.envelope;
             sb.Clear()
                 .Append(env[0].X - env[0].X).Append(' ')
@@ -200,7 +207,7 @@ namespace OpenUtau.Classic {
         void WriteTearDown(StreamWriter writer) {
             writer.WriteLine("@if not exist \"%output%.whd\" goto E");
             writer.WriteLine("@if not exist \"%output%.dat\" goto E");
-            writer.WriteLine("copy /Y \"%output%.whd\" /B + \"%output%.dat\" /B \"%output%\"");
+            writer.WriteLine("copy /Y \"%output%.whd\" /B + \"%output%.dat\" /B \"%output%\" >nul");
             writer.WriteLine("del \"%output%.whd\"");
             writer.WriteLine("del \"%output%.dat\"");
             writer.WriteLine(":E");

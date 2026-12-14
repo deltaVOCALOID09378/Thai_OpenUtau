@@ -1,10 +1,10 @@
 // ============================================================================
-// Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
-// File Name    : ExeResampler.cs
-// Version      : 3.5
-// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Contributors ]
+// Date : 05/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name : ExeResampler.cs
+// Version : 3.6
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau.Core/Classic/ExeResampler.cs
-// Description  : External classic resampler driver with Moresampler auto-config hardening, per-source .llsm lock, RIFF auto-heal retry, isolated staging files, and atomic cache swap.
+// Description : High-speed external resampler driver that locks .llsm only on first analysis, allowing full parallel Moresampler rendering once analyzed.
 // ============================================================================
 
 using System;
@@ -166,6 +166,20 @@ namespace OpenUtau.Classic {
             }
         }
 
+        private static bool HasExistingLlsm(string inputTemp) {
+            try {
+                string llsm1 = inputTemp + ".llsm";
+                if (File.Exists(llsm1) && new FileInfo(llsm1).Length > 0) {
+                    return true;
+                }
+                string ext = Path.GetExtension(inputTemp);
+                string llsm2 = inputTemp.Substring(0, inputTemp.Length - ext.Length) + ext.Replace('.', '_') + ".llsm";
+                return File.Exists(llsm2) && new FileInfo(llsm2).Length > 0;
+            } catch {
+                return false;
+            }
+        }
+
         private static bool IsRiffOrAudioReadError(string output) {
             if (string.IsNullOrEmpty(output)) {
                 return false;
@@ -184,21 +198,32 @@ namespace OpenUtau.Classic {
             try {
                 string argParam = FormattableString.Invariant(
                     $"\"{args.inputTemp}\" \"{stagingFile}\" {MusicMath.GetToneName(args.tone)} {args.velocity} \"{args.GetFlagsString()}\" {args.offset} {args.durRequired} {args.consonant} {args.cutoff} {args.volume} {args.modulation} !{args.tempo} {Base64.Base64EncodeInt12(args.pitches)}");
-                logger.Information($" > [thread-{threadId}] {FilePath} {argParam}");
+                logger.Debug($" > [thread-{threadId}] {FilePath} {argParam}");
 
                 string resamplerOutput;
                 if (_isMoresampler) {
-                    lock (Renderers.GetCacheLock(args.inputTemp + ".llsm")) {
+                    // Only serialize on first-time .llsm analysis. Once .llsm exists on disk,
+                    // auto-update-llsm-mrq=off ensures read-only access so notes run in full parallel.
+                    if (HasExistingLlsm(args.inputTemp)) {
                         resamplerOutput = RunResamplerProcess(argParam, logger);
                         if (!IsValidStagingWav(stagingFile) && IsRiffOrAudioReadError(resamplerOutput)) {
-                            logger.Warning($"[ExeResampler] Moresampler RIFF/audioread error detected for {args.inputTemp}. Sanitizing to PCM16 Mono 44.1kHz and retrying once.");
-                            if (VoicebankFiles.Inst.SanitizeWavForClassicResampler(args.inputTemp)) {
-                                try {
-                                    if (File.Exists(stagingFile)) {
-                                        File.Delete(stagingFile);
-                                    }
-                                } catch { }
-                                resamplerOutput = RunResamplerProcess(argParam, logger);
+                            lock (Renderers.GetCacheLock(args.inputTemp + ".llsm")) {
+                                logger.Warning($"[ExeResampler] Moresampler RIFF/audioread error detected for {args.inputTemp}. Sanitizing to PCM16 Mono 44.1kHz and retrying once.");
+                                if (VoicebankFiles.Inst.SanitizeWavForClassicResampler(args.inputTemp)) {
+                                    try { if (File.Exists(stagingFile)) File.Delete(stagingFile); } catch { }
+                                    resamplerOutput = RunResamplerProcess(argParam, logger);
+                                }
+                            }
+                        }
+                    } else {
+                        lock (Renderers.GetCacheLock(args.inputTemp + ".llsm")) {
+                            resamplerOutput = RunResamplerProcess(argParam, logger);
+                            if (!IsValidStagingWav(stagingFile) && IsRiffOrAudioReadError(resamplerOutput)) {
+                                logger.Warning($"[ExeResampler] Moresampler RIFF/audioread error detected for {args.inputTemp}. Sanitizing to PCM16 Mono 44.1kHz and retrying once.");
+                                if (VoicebankFiles.Inst.SanitizeWavForClassicResampler(args.inputTemp)) {
+                                    try { if (File.Exists(stagingFile)) File.Delete(stagingFile); } catch { }
+                                    resamplerOutput = RunResamplerProcess(argParam, logger);
+                                }
                             }
                         }
                     }

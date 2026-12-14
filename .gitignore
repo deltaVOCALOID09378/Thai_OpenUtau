@@ -176,3 +176,5 @@ Program_backup.cs
 .vscode/
 .claude/
 .github/
+*/refs/*
+desktop.ini
