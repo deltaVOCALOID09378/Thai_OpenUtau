@@ -377,11 +377,35 @@ namespace OpenUtau.Core {
             return webGpuDevices[index];
         }
 
+        private static SessionOptions CreateCpuSessionOptions() {
+            var options = new SessionOptions {
+                GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL,
+                ExecutionMode = ExecutionMode.ORT_SEQUENTIAL,
+                InterOpNumThreads = 1,
+            };
+            int cpuCount = Math.Max(1, Environment.ProcessorCount);
+            int renderWorkers = Math.Max(1, Math.Min(Preferences.Default.NumRenderThreads, 4));
+            options.IntraOpNumThreads = Math.Max(1, cpuCount / renderWorkers);
+            return options;
+        }
+
         private static SessionOptions getOnnxSessionOptions() {
-            SessionOptions options = new SessionOptions();
             string runner = getRunner();
+            if (runner == "CPU") {
+                return CreateCpuSessionOptions();
+            }
+            SessionOptions options = new SessionOptions {
+                GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL,
+            };
             switch (runner) {
                 case "DirectML":
+                    if (devices.Count == 0) {
+                        options.Dispose();
+                        throw new InvalidOperationException("No DirectML devices available.");
+                    }
+                    // DirectML requires disabled memory pattern and sequential execution for dynamic DiffSinger tensor shapes.
+                    options.EnableMemoryPattern = false;
+                    options.ExecutionMode = ExecutionMode.ORT_SEQUENTIAL;
                     var d = devices.TryGetValue(Preferences.Default.OnnxGpu, out var selected)
                         ? selected : devices.Values.First();
                     options.AppendExecutionProvider(
@@ -432,7 +456,8 @@ namespace OpenUtau.Core {
 
         public static InferenceSession getInferenceSession(byte[] model, OnnxRunnerChoice runnerChoice = OnnxRunnerChoice.Default) {
             if (runnerChoice == OnnxRunnerChoice.CPU) {
-                return new InferenceSession(model);
+                using var cpuOptions = CreateCpuSessionOptions();
+                return new InferenceSession(model, cpuOptions);
             }
             // The usings hold the SessionOptions alive across the native session creation: the
             // binding passes options.Handle as a raw pointer and never looks at options again,
@@ -445,19 +470,26 @@ namespace OpenUtau.Core {
                         ? new InferenceSession(getCachedModelPath(model), options)
                         : new InferenceSession(model, options);
                 },
-                () => new InferenceSession(model));
+                () => {
+                    using var cpuOptions = CreateCpuSessionOptions();
+                    return new InferenceSession(model, cpuOptions);
+                });
         }
 
         public static InferenceSession getInferenceSession(string modelPath, OnnxRunnerChoice runnerChoice = OnnxRunnerChoice.Default) {
             if (runnerChoice == OnnxRunnerChoice.CPU) {
-                return new InferenceSession(modelPath);
+                using var cpuOptions = CreateCpuSessionOptions();
+                return new InferenceSession(modelPath, cpuOptions);
             }
             return createSession(
                 () => {
                     using var options = getOnnxSessionOptions();
                     return new InferenceSession(modelPath, options);
                 },
-                () => new InferenceSession(modelPath));
+                () => {
+                    using var cpuOptions = CreateCpuSessionOptions();
+                    return new InferenceSession(modelPath, cpuOptions);
+                });
         }
 
         public static void VerifyInputNames(InferenceSession session, IEnumerable<NamedOnnxValue> inputs) {

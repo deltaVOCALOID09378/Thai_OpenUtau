@@ -1,10 +1,10 @@
 # ============================================================================
-# Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+# Date         : 16/12/2026 (B.E. 2569 / A.D. 2026)
 # File Name    : BumpVersion.ps1
-# Version      : 1.8
+# Version      : 2.0
 # Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by DELTA SYNTH ]
 # File Location: BumpVersion.ps1
-# Description  : Professional version management pipeline aligned to Version 3.7.0 baseline without runaway BaseVersion compounding.
+# Description  : Professional version management pipeline aligned to Version 4.0.0 baseline without runaway BaseVersion compounding.
 # ============================================================================
 
 [CmdletBinding()]
@@ -30,7 +30,7 @@ $versionFile = Join-Path $scriptDir "version.txt"
 $currentDate = Get-Date
 
 [string]$explicitVersion = ""
-[double]$baseVersion = 3.7
+[double]$baseVersion = 4.0
 [string]$lastDateStr = ""
 [int]$buildNumber = 0
 
@@ -53,7 +53,7 @@ if (Test-Path -LiteralPath $versionFile) {
 }
 
 if ($baseVersion -lt 2.0 -or $baseVersion -ge 10.0) {
-    $baseVersion = 3.7
+    $baseVersion = 4.0
 }
 
 $modifiedFilesCount = 0

@@ -140,7 +140,7 @@ if defined BUNDLED_RUNTIME (
 rem ------------------------------------------------------------------------------
 rem Step 4: Resolve Package Version
 rem ------------------------------------------------------------------------------
-set "PKG_VER=3.7.0"
+set "PKG_VER=4.0.0"
 if exist "%PROJECT_ROOT%\BumpVersion.ps1" (
     for /f "usebackq tokens=*" %%v in (`powershell -NoProfile -ExecutionPolicy Bypass -File "%PROJECT_ROOT%\BumpVersion.ps1" -Preview 2^>nul`) do (
         set "LAST_LINE=%%v"

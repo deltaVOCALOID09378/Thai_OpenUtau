@@ -5,6 +5,8 @@ using System.Linq;
 using K4os.Hash.xxHash;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
+using OpenUtau.Core.Render;
+using OpenUtau.Core.Util;
 using Serilog;
 
 namespace OpenUtau.Core.DiffSinger {
@@ -33,50 +35,72 @@ namespace OpenUtau.Core.DiffSinger {
 
         public ICollection<NamedOnnxValue>? Load() {
             var cachePath = Path.Join(PathManager.Inst.CachePath, filename);
-            if (!File.Exists(cachePath)) return null;
+            lock (Renderers.GetCacheLock(cachePath)) {
+                if (!FileSystemSafety.IsReadableLocalFile(cachePath)) return null;
 
-            var result = new List<NamedOnnxValue>();
-            using var stream = new FileStream(cachePath, FileMode.Open, FileAccess.Read);
-            using var reader = new BinaryReader(stream);
-            // header
-            if (reader.ReadString() != FormatHeader) {
-                throw new InvalidDataException($"[TensorCache] Unexpected file header in {filename}.");
-            }
-            try {
-                // count
-                var count = reader.ReadInt32();
-                for (var i = 0; i < count; ++i) {
-                    // data
-                    result.Add(DeserializeNamedOnnxValue(reader));
+                var result = new List<NamedOnnxValue>();
+                try {
+                    using var stream = new FileStream(cachePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    using var reader = new BinaryReader(stream);
+                    if (reader.ReadString() != FormatHeader) {
+                        throw new InvalidDataException($"[TensorCache] Unexpected file header in {filename}.");
+                    }
+                    var count = reader.ReadInt32();
+                    if (count < 0 || count > 64) {
+                        throw new InvalidDataException($"[TensorCache] Invalid tensor count {count} in {filename}.");
+                    }
+                    for (var i = 0; i < count; ++i) {
+                        result.Add(DeserializeNamedOnnxValue(reader));
+                    }
+                    return result;
+                } catch (Exception e) {
+                    Log.Warning(e,
+                        "[TensorCache] Corrupt or unreadable cache file {Filename}, regenerating. Root cause: {Msg}", filename, e.Message);
+                    TryDeleteUnlocked(cachePath);
+                    return null;
                 }
-            } catch (Exception e) {
-                Log.Error(e,
-                    "[TensorCache] Exception encountered when deserializing cache file. Root exception message: {msg}", e.Message);
-                Delete();
-                return null;
             }
-
-            return result;
         }
 
         public void Delete() {
             var cachePath = Path.Join(PathManager.Inst.CachePath, filename);
-            if (File.Exists(cachePath)) {
-                File.Delete(cachePath);
+            lock (Renderers.GetCacheLock(cachePath)) {
+                TryDeleteUnlocked(cachePath);
+            }
+        }
+
+        static void TryDeleteUnlocked(string cachePath) {
+            try {
+                if (File.Exists(cachePath)) {
+                    File.Delete(cachePath);
+                }
+            } catch {
+                // Ignore transient file-in-use cleanup failures.
             }
         }
 
         public void Save(ICollection<NamedOnnxValue> outputs) {
             var cachePath = Path.Join(PathManager.Inst.CachePath, filename);
-            using var stream = new FileStream(cachePath, FileMode.Create, FileAccess.Write);
-            using var writer = new BinaryWriter(stream);
-            // header
-            writer.Write(FormatHeader);
-            // count
-            writer.Write(outputs.Count);
-            foreach (var onnxValue in outputs) {
-                // data
-                SerializeNamedOnnxValue(writer, onnxValue);
+            lock (Renderers.GetCacheLock(cachePath)) {
+                string tempPath = $"{cachePath}.{Guid.NewGuid():N}.tmp";
+                try {
+                    string? dir = Path.GetDirectoryName(cachePath);
+                    if (!string.IsNullOrEmpty(dir)) {
+                        Directory.CreateDirectory(dir);
+                    }
+                    using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                    using (var writer = new BinaryWriter(stream)) {
+                        writer.Write(FormatHeader);
+                        writer.Write(outputs.Count);
+                        foreach (var onnxValue in outputs) {
+                            SerializeNamedOnnxValue(writer, onnxValue);
+                        }
+                    }
+                    File.Move(tempPath, cachePath, overwrite: true);
+                } catch (Exception e) {
+                    Log.Warning(e, "[TensorCache] Failed to write cache file {Filename}.", filename);
+                    TryDeleteUnlocked(tempPath);
+                }
             }
         }
 

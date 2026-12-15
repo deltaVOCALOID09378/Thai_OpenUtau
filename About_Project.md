@@ -2,8 +2,8 @@
 
 > **Status:** Active / Enterprise Sustainable R&D  
 > **Standard:** DELTA SYNTH Engineering Protocol (Preserve → Strengthen → Optimize → Verify)  
-> **Version:** v3.7.0 (Enterprise Zero-Defect Unified Release — .NET 10.0 + Avalonia 12.1.3)  
-> **Last Updated:** 12 ธันวาคม พ.ศ. 2569 / 12 December 2026 (B.E. 2569 / A.D. 2026)  
+> **Version:** v4.0.0 (Enterprise Zero-Defect Major Release — .NET 10.0 + Avalonia 12.1.3 + Universal Balanced DiffSinger + Enhanced Lobby Singer Hub)  
+> **Last Updated:** 16 ธันวาคม พ.ศ. 2569 / 16 December 2026 (B.E. 2569 / A.D. 2026)  
 > **Author & Architect Credit:** Made And Checked By DELTA SYNTH & All Code Agentic AI Engine `[ Original by stakira, DELTA SYNTH & OpenUtau Contributors ]`  
 > **File Location:** `d:\Program Developing\Thai_OpenUtau\About_Project.md`
 
@@ -201,6 +201,8 @@ graph TD
 | **2026-11-11** | `3.9.5` | DELTA SYNTH & AI | สถาปัตยกรรมรูปภาพนักร้องใหม่แยกขาด Full-Body (`E:\A Full Body Picture`) และ Profile (`E:\A Profile for Singer Picture`) ป้องกันภาพสลับกัน 100% พร้อม Sanity Guard ใน `DeltaSingerProfileResolver` (`v1.2`), อัปเดต 101 คลังเสียงบนดิสก์จริง, เพิ่มพรีวิวภาพคู่ Dual Preview ใน `SingersDialog` และเมนูซิงก์ภาพใน MainWindow, ปรับปรุงเอนจินบันทึกหน้าจอสู่ Windows MediaFoundation `h264_mf` ลื่นไหล 60 FPS, แก้ไข Log `No active undoGroup to rollback` ใน `LyricsViewModel`, ผ่าน Release Cycle Pipeline ครบ 7 ขั้นตอน และแพ็กเกจ Standalone .NET 8 Bundled พร้อม SFX Installer สมบูรณ์แบบ |
 | **2026-11-30** | `3.9.5` | DELTA SYNTH & AI | วางแผนป้องกันการถดถอยของฟีเจอร์และการเขียนโค้ดนอกคำสั่ง (Scope-Lock & Anti-Regression Protocol), แก้ต้นเหตุไดอะล็อก `.NET` จากการปะปนไฟล์ self-contained/framework-dependent ใน `Start-The-Program.bat` (`v2.3`), `Compile_Full_Program.bat` (`v3.7.0`), และ `Program.Package_And_Build_DragDrop.bat` (`v1.4`), ซ่อมโฟลเดอร์ Standalone `v3.9.5` และบันทึกบทเรียน `/learn` ลงชุดสกิลกลาง DELTA SYNTH |
 | **2026-12-12** | `3.7.0` | DELTA SYNTH & AI | อัปเดตฐานโค้ดสู่ `.NET 10.0` + `Avalonia 12.1.3` + `ReactiveUI 24.2.0` + `xunit.v3 4.0.0` ผสานฟีเจอร์ upstream ล่าสุด (`Hifisampler`, `DawIntegration`, `MaskedCurveCommands`, `ExpressionGraphEditor`, `SingerFlyout`, `SDL3AudioOutput`, `UnixWavtool`) รักษาฟีเจอร์ Thai OpenUtau / DELTA SYNTH ครบ 100% แก้ไขข้อผิดพลาดและคำเตือนคอมไพเลอร์ด้วย Root-Cause Fix ครบทุกจุด (`0 Errors, 0 Warnings` ทั้ง 5 โปรเจกต์) รวม `OpenUtau.UiTest` เข้าใน Solution และผ่านการทดสอบ `OpenUtau.Test` กับ `OpenUtau.UiTest` 100% |
+| **2026-12-15** | `3.7.0` | DELTA SYNTH & AI | แก้ merge conflict หลังซิงก์คลาวด์ (`ClassicRenderer`, `ExeWavtool`, `VoicebankFiles`, `ArpasingPhonemizer`, `NAudioOutput`), ยกระดับหน้า Lobby Singer Hub (แก้ซ้ำ DELTA SYNTH, การ์ด 64px พร้อม Initials/Badges/Folder/Search หลายฟิลด์, โหลดขนาน), และปรับสมดุลระบบ DiffSinger ทุกคลัง (ONNX DirectML/CPU tuning, ปลดล็อก parallel CPU render + lock-free WAV cache, ปิด native ONNX memory leak, DirectML guard ใน BasePhonemizer, universal vocoder/dsdict/unvoiced/BOM fallbacks, log-pitch F0 smoothing, expression curve smoothing, soft-knee limiter + 3ms micro-fade) ผ่าน Debug/Release `0 Errors, 0 Warnings` และ DiffSinger Tests `58/58 Passed` |
+| **2026-12-16** | `4.0.0` | DELTA SYNTH & AI | ยกระดับเวอร์ชันหลักสู่ **Thai OpenUtau v4.0.0** ครบทุกจุด (`version.txt`, `OpenUtau.csproj`, `BumpVersion.ps1`, `MainWindowViewModel.cs`, `OpenUtau.nsi`, `.bat` Release Suite), จัดทำ `design.md` (`v1.0`), อัปเดต `.claude/pipeline/project-doc.md`, ผ่าน Audit 0 BOM/0 Conflicts/0 Duplicates, คอมไพล์ Release **0 Errors, 0 Warnings** และอัปเดตขึ้น GitHub (`origin/Main`) |
 
 ---
 

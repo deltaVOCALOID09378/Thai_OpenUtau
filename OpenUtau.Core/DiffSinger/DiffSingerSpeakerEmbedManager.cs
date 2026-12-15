@@ -1,3 +1,12 @@
+// ============================================================================
+// Date         : 15/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : DiffSingerSpeakerEmbedManager.cs
+// Version      : 1.2
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau.Core/DiffSinger/DiffSingerSpeakerEmbedManager.cs
+// Description  : Thread-safe, zero-NumSharp-churn DiffSinger speaker embedding manager with fast contiguous float matrix blending and case-insensitive subbank suffix fallback.
+// ============================================================================
+
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -9,53 +18,84 @@ using Serilog;
 
 using OpenUtau.Core.Render;
 
-namespace OpenUtau.Core.DiffSinger
-{
-    public class DiffSingerSpeakerEmbedManager
-    {
-        DsConfig dsConfig;
-        string rootPath;
+namespace OpenUtau.Core.DiffSinger {
+    public class DiffSingerSpeakerEmbedManager {
+        readonly DsConfig dsConfig;
+        readonly string rootPath;
+        readonly object embedLock = new object();
         public NDArray? speakerEmbeds = null;
+        float[][]? cachedSpeakerVectors = null;
         const string VoiceColorHeader = DiffSingerUtils.VoiceColorHeader;
 
         public DiffSingerSpeakerEmbedManager(DsConfig dsConfig, string rootPath) {
             this.dsConfig = dsConfig;
             this.rootPath = rootPath;
         }
-        public NDArray loadSpeakerEmbed(string speaker) {
+
+        float[] LoadSpeakerVector(string speaker) {
             string path = Path.Join(rootPath, speaker + ".emb");
-            if(File.Exists(path)) {
-                using var reader = new BinaryReader(File.OpenRead(path));
-                return np.array<float>(Enumerable.Range(0, dsConfig.hiddenSize)
-                    .Select(i => reader.ReadSingle()));
-            } else {
+            if (!File.Exists(path)) {
                 throw new Exception($"Speaker embed file {path} not found");
+            }
+            var vec = new float[dsConfig.hiddenSize];
+            using var reader = new BinaryReader(new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read));
+            for (int i = 0; i < dsConfig.hiddenSize; ++i) {
+                vec[i] = reader.ReadSingle();
+            }
+            return vec;
+        }
+
+        public NDArray loadSpeakerEmbed(string speaker) {
+            return np.array<float>(LoadSpeakerVector(speaker));
+        }
+
+        float[][] GetSpeakerVectors() {
+            if (cachedSpeakerVectors != null) {
+                return cachedSpeakerVectors;
+            }
+            lock (embedLock) {
+                if (cachedSpeakerVectors != null) {
+                    return cachedSpeakerVectors;
+                }
+                if (dsConfig.speakers == null || dsConfig.speakers.Count == 0) {
+                    throw new InvalidOperationException("Speaker embeddings are not configured.");
+                }
+                var vectors = new float[dsConfig.speakers.Count][];
+                for (int spkId = 0; spkId < dsConfig.speakers.Count; ++spkId) {
+                    vectors[spkId] = LoadSpeakerVector(dsConfig.speakers[spkId]);
+                }
+                cachedSpeakerVectors = vectors;
+                return vectors;
             }
         }
 
         public NDArray? getSpeakerEmbeds() {
-            if(speakerEmbeds == null) {
-                if(dsConfig.speakers == null) {
-                    return null;
-                } else {
+            if (speakerEmbeds != null) {
+                return speakerEmbeds;
+            }
+            lock (embedLock) {
+                if (speakerEmbeds == null) {
+                    if (dsConfig.speakers == null || dsConfig.speakers.Count == 0) {
+                        return null;
+                    }
+                    var vectors = GetSpeakerVectors();
                     var embeds = np.zeros<float>(dsConfig.hiddenSize, dsConfig.speakers.Count);
-                    foreach(var spkId in Enumerable.Range(0, dsConfig.speakers.Count)) {
-                        embeds[":", spkId] = loadSpeakerEmbed(dsConfig.speakers[spkId]);
+                    for (int spkId = 0; spkId < dsConfig.speakers.Count; ++spkId) {
+                        embeds[":", spkId] = np.array<float>(vectors[spkId]);
                     }
                     speakerEmbeds = embeds;
                 }
+                return speakerEmbeds;
             }
-            return speakerEmbeds;
         }
 
         public bool IsVoiceColorCurve(string abbr, out int subBankId) {
             subBankId = 0;
-            if (abbr.StartsWith(VoiceColorHeader) && int.TryParse(abbr.Substring(2), out subBankId)) {;
+            if (abbr.StartsWith(VoiceColorHeader) && int.TryParse(abbr.Substring(2), out subBankId)) {
                 subBankId -= 1;
                 return true;
-            } else {
-                return false;
             }
+            return false;
         }
 
         static readonly HashSet<string> warnedMissingSpeakerSuffixes = new();
@@ -65,26 +105,31 @@ namespace OpenUtau.Core.DiffSinger
                 throw new InvalidOperationException(
                     "Subbanks are defined in character.yaml but \"speakers\" is empty in dsconfig.yaml.");
             }
-            var speakerIndex = dsConfig.speakers.IndexOf(suffix);
+            string safeSuffix = suffix ?? string.Empty;
+            var speakerIndex = dsConfig.speakers.IndexOf(safeSuffix);
             if (speakerIndex >= 0) {
                 return speakerIndex;
             }
+            speakerIndex = dsConfig.speakers.FindIndex(s => string.Equals(s, safeSuffix, StringComparison.OrdinalIgnoreCase));
+            if (speakerIndex >= 0) {
+                return speakerIndex;
+            }
+            var sfSegs = safeSuffix.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
             speakerIndex = dsConfig.speakers.FindIndex(s => {
                 var spSegs = s.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                var sfSegs = suffix.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
                 return sfSegs.Length <= spSegs.Length
-                    && spSegs[^sfSegs.Length..].SequenceEqual(sfSegs);
+                    && spSegs[^sfSegs.Length..].SequenceEqual(sfSegs, StringComparer.OrdinalIgnoreCase);
             });
             if (speakerIndex >= 0) {
                 return speakerIndex;
             }
             var fallback = dsConfig.speakers[0];
-            var warnKey = $"{rootPath}|{suffix}|{fallback}";
+            var warnKey = $"{rootPath}|{safeSuffix}|{fallback}";
             lock (warnedMissingSpeakerSuffixes) {
                 if (warnedMissingSpeakerSuffixes.Add(warnKey)) {
                     Log.Warning(
                         "Speaker suffix \"{Suffix}\" not found in dsConfig.speakers ({Candidates}). Falling back to \"{Fallback}\".",
-                        suffix,
+                        safeSuffix,
                         string.Join(", ", dsConfig.speakers),
                         fallback);
                 }
@@ -92,64 +137,99 @@ namespace OpenUtau.Core.DiffSinger
             return 0;
         }
 
-        //used by phonemizer (duration model)
-        public Tensor<float> PhraseSpeakerEmbedByPhone(string[] speakerByPhone){
+        // Used by phonemizer (duration model)
+        public Tensor<float> PhraseSpeakerEmbedByPhone(string[] speakerByPhone) {
             var hiddenSize = dsConfig.hiddenSize;
-            var speakerEmbeds = getSpeakerEmbeds()
-                ?? throw new InvalidOperationException("Speaker embeddings are not configured.");
+            var vectors = GetSpeakerVectors();
             var totalPhones = speakerByPhone.Length;
-            NDArray spkCurves = np.zeros<float>(totalPhones, dsConfig.speakers?.Count ?? 0);
-            foreach(int phoneId in Enumerable.Range(0,totalPhones)) {
-                var spkId = getSpeakerIndexBySuffix(speakerByPhone[phoneId]);
-                spkCurves[phoneId, spkId] = 1;
+            var output = new float[totalPhones * hiddenSize];
+            for (int phoneId = 0; phoneId < totalPhones; ++phoneId) {
+                int spkId = getSpeakerIndexBySuffix(speakerByPhone[phoneId]);
+                Array.Copy(vectors[spkId], 0, output, phoneId * hiddenSize, hiddenSize);
             }
-            var spkEmbedResult = np.dot(spkCurves, speakerEmbeds.T);
-            var spkEmbedTensor = new DenseTensor<float>(spkEmbedResult.ToArray<float>(), 
-                new int[] { totalPhones, hiddenSize })
-                .Reshape(new int[] { 1, totalPhones, hiddenSize });
-            return spkEmbedTensor;
+            return new DenseTensor<float>(output, new int[] { 1, totalPhones, hiddenSize });
         }
 
-        //used by variance, pitch and acoustic
-        public Tensor<float> PhraseSpeakerEmbedByFrame(RenderPhrase phrase, IList<int> durations, float frameMs, int totalFrames, int headFrames, int tailFrames){
+        // Used by variance, pitch and acoustic models
+        public Tensor<float> PhraseSpeakerEmbedByFrame(RenderPhrase phrase, IList<int> durations, float frameMs, int totalFrames, int headFrames, int tailFrames) {
             var singer = phrase.singer;
             var hiddenSize = dsConfig.hiddenSize;
-            var speakerEmbeds = getSpeakerEmbeds()
-                ?? throw new InvalidOperationException("Speaker embeddings are not configured.");
-            //get default speaker for each padded segment
+            var vectors = GetSpeakerVectors();
+            int speakerCount = vectors.Length;
+
+            // Default speaker index for each padded frame
             var segments = DiffSingerUtils.PaddedSegments(phrase, frameMs, headFrames, tailFrames);
-            var defaultSpkByFrame = new List<int>();
-            var currentSpk = getSpeakerIndexBySuffix(phrase.phones[0].suffix);
-            for (int i = 0; i < segments.Count; ++i) {
+            var defaultSpkByFrame = new int[totalFrames];
+            int currentSpk = phrase.phones.Length > 0 ? getSpeakerIndexBySuffix(phrase.phones[0].suffix) : 0;
+            int frameCursor = 0;
+            for (int i = 0; i < segments.Count && frameCursor < totalFrames; ++i) {
                 if (segments[i].PhoneIndex >= 0) {
                     currentSpk = getSpeakerIndexBySuffix(phrase.phones[segments[i].PhoneIndex].suffix);
                 }
-                defaultSpkByFrame.AddRange(Enumerable.Repeat(currentSpk, durations[i]));
-            }
-            //get speaker curves
-            NDArray spkCurves = np.zeros<float>(totalFrames, dsConfig.speakers?.Count ?? 0);
-            foreach(var curve in phrase.curves) {
-                if(IsVoiceColorCurve(curve.Item1,out int subBankId) && subBankId < singer.Subbanks.Count) {
-                    var spkId = getSpeakerIndexBySuffix(singer.Subbanks[subBankId].Suffix);
-                    spkCurves[":", spkId] += DiffSingerUtils.SampleCurve(phrase, curve.Item2, 0, 
-                        frameMs, totalFrames, headFrames, tailFrames, x => x * 0.01f)
-                        .Select(f => (float)f).ToArray();
+                int segFrames = Math.Min(durations[i], totalFrames - frameCursor);
+                for (int k = 0; k < segFrames; ++k) {
+                    defaultSpkByFrame[frameCursor++] = currentSpk;
                 }
             }
-            foreach(int frameId in Enumerable.Range(0,totalFrames)) {
-                //standarization
-                var spkSum = spkCurves[frameId, ":"].ToArray<float>().Sum();
-                if (spkSum > 1) {
-                    spkCurves[frameId, ":"] /= spkSum;
-                } else {
-                    spkCurves[frameId, defaultSpkByFrame[frameId]] += 1 - spkSum;
+            while (frameCursor < totalFrames) {
+                defaultSpkByFrame[frameCursor++] = currentSpk;
+            }
+
+            // Accumulate voice-color curves directly into a flat [totalFrames x speakerCount] weight table.
+            var weights = new float[totalFrames * speakerCount];
+            bool hasAnyColorCurve = false;
+            foreach (var curve in phrase.curves) {
+                if (IsVoiceColorCurve(curve.Item1, out int subBankId) && subBankId >= 0 && subBankId < singer.Subbanks.Count) {
+                    int spkId = getSpeakerIndexBySuffix(singer.Subbanks[subBankId].Suffix);
+                    var sampled = DiffSingerUtils.SampleCurve(phrase, curve.Item2, 0,
+                        frameMs, totalFrames, headFrames, tailFrames, x => x * 0.01);
+                    for (int frameId = 0; frameId < totalFrames; ++frameId) {
+                        float w = (float)sampled[frameId];
+                        if (w != 0f) {
+                            weights[frameId * speakerCount + spkId] += w;
+                            hasAnyColorCurve = true;
+                        }
+                    }
                 }
             }
-            var spkEmbedResult = np.dot(spkCurves, speakerEmbeds.T);
-            var spkEmbedTensor = new DenseTensor<float>(spkEmbedResult.ToArray<float>(), 
-                new int[] { totalFrames, hiddenSize })
-                .Reshape(new int[] { 1, totalFrames, hiddenSize });
-            return spkEmbedTensor;
+
+            var output = new float[totalFrames * hiddenSize];
+            if (!hasAnyColorCurve) {
+                // Fast copy path when no voice-color blending curves are drawn.
+                for (int frameId = 0; frameId < totalFrames; ++frameId) {
+                    Array.Copy(vectors[defaultSpkByFrame[frameId]], 0, output, frameId * hiddenSize, hiddenSize);
+                }
+            } else {
+                for (int frameId = 0; frameId < totalFrames; ++frameId) {
+                    int wBase = frameId * speakerCount;
+                    float spkSum = 0f;
+                    for (int s = 0; s < speakerCount; ++s) {
+                        spkSum += weights[wBase + s];
+                    }
+                    if (spkSum > 1f) {
+                        float inv = 1f / spkSum;
+                        for (int s = 0; s < speakerCount; ++s) {
+                            weights[wBase + s] *= inv;
+                        }
+                    } else {
+                        weights[wBase + defaultSpkByFrame[frameId]] += 1f - spkSum;
+                    }
+
+                    int outBase = frameId * hiddenSize;
+                    for (int s = 0; s < speakerCount; ++s) {
+                        float w = weights[wBase + s];
+                        if (w == 0f) {
+                            continue;
+                        }
+                        var vec = vectors[s];
+                        for (int h = 0; h < hiddenSize; ++h) {
+                            output[outBase + h] += w * vec[h];
+                        }
+                    }
+                }
+            }
+
+            return new DenseTensor<float>(output, new int[] { 1, totalFrames, hiddenSize });
         }
     }
 }

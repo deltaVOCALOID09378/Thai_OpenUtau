@@ -1,27 +1,29 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 11 พฤศจิกายน พ.ศ. 2569 / 11 November 2026
-// 2. ชื่อไฟล์โค้ด: SingerHubViewModel.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 1.0
-// 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by DELTA SYNTH ]
-// 5. ตำแหน่งที่จัดวางไฟล์: OpenUtau/ViewModels/SingerHubViewModel.cs
-// 6. รายละเอียดการแก้ไขงาน: เพิ่มแท็บสังกัด DELTA SYNTH, รองรับนักร้องกลุ่ม Private และ Unreleased พร้อมสถานะแจ้งเตือนตามเงื่อนไข
+// Date         : 15/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : SingerHubViewModel.cs
+// Version      : 1.2
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by DELTA SYNTH ]
+// File Location: OpenUtau/ViewModels/SingerHubViewModel.cs
+// Description  : Lobby & Dialog Singer Hub ViewModel with deduplicated DELTA SYNTH registry, parallel remote fetch, FileSystemSafety-guarded concurrent thumbnail decoding, rich metadata badges, and local singer visibility.
 // ============================================================================
 
 #nullable enable
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Collections.Concurrent;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using OpenUtau.Core;
 using OpenUtau.Core.SingerHub;
+using OpenUtau.Core.Util;
 using ReactiveUI;
 using ReactiveUI.Primitives;
 using ReactiveUI.SourceGenerators;
@@ -38,14 +40,46 @@ namespace OpenUtau.App.ViewModels {
         public const string SingersBaseUrl = "https://lunaiproject.github.io/singers/";
         public const string UfrVoicebankBaseUrl = "https://utaufrance.com/voicebank/";
 
+        static readonly IBrush DiffSingerBadgeBg = new SolidColorBrush(Color.Parse("#1C314D"));
+        static readonly IBrush DiffSingerBadgeFg = new SolidColorBrush(Color.Parse("#93C5FD"));
+        static readonly IBrush UtauBadgeBg = new SolidColorBrush(Color.Parse("#312545"));
+        static readonly IBrush UtauBadgeFg = new SolidColorBrush(Color.Parse("#D8B4FE"));
+
+        static readonly IBrush StatusUpdateBg = new SolidColorBrush(Color.Parse("#452A08"));
+        static readonly IBrush StatusUpdateFg = new SolidColorBrush(Color.Parse("#FCD34D"));
+        static readonly IBrush StatusInstalledBg = new SolidColorBrush(Color.Parse("#0F3524"));
+        static readonly IBrush StatusInstalledFg = new SolidColorBrush(Color.Parse("#6EE7B7"));
+        static readonly IBrush StatusPrivateBg = new SolidColorBrush(Color.Parse("#3B1C24"));
+        static readonly IBrush StatusPrivateFg = new SolidColorBrush(Color.Parse("#FDA4AF"));
+        static readonly IBrush StatusUnreleasedBg = new SolidColorBrush(Color.Parse("#232A3B"));
+        static readonly IBrush StatusUnreleasedFg = new SolidColorBrush(Color.Parse("#CBD5E1"));
+        static readonly IBrush StatusAvailableBg = new SolidColorBrush(Color.Parse("#2B2B2B"));
+        static readonly IBrush StatusAvailableFg = new SolidColorBrush(Color.Parse("#C4C4C4"));
+
+        static readonly IBrush DotInstalledBrush = new SolidColorBrush(Color.Parse("#22C55E"));
+        static readonly IBrush DotUpdateBrush = new SolidColorBrush(Color.Parse("#F59E0B"));
+
+        static readonly IBrush[] AvatarFallbackPalette = {
+            new SolidColorBrush(Color.Parse("#3B1B18")),
+            new SolidColorBrush(Color.Parse("#1D2E45")),
+            new SolidColorBrush(Color.Parse("#2B213D")),
+            new SolidColorBrush(Color.Parse("#19342B")),
+            new SolidColorBrush(Color.Parse("#382A16")),
+            new SolidColorBrush(Color.Parse("#2C2630")),
+        };
+
         public SingerHubEntry? Registry { get; }
         public string Name { get; }
+        public string NameTh { get; }
         public string Version { get; }
-        /// <summary>"lunai", "ufr", "brapa", "delta", or "" for installed-only.</summary>
         public string Host { get; }
         public bool IsLunai { get; }
         public bool IsDeltaSynth => string.Equals(Host, "delta", StringComparison.OrdinalIgnoreCase) || string.Equals(Host, "deltasynth", StringComparison.OrdinalIgnoreCase);
         public string GroupType { get; } = string.Empty;
+        public string Engine { get; } = string.Empty;
+        public string Genre { get; } = string.Empty;
+        public string Voicer { get; } = string.Empty;
+
         public bool IsPrivate => IsDeltaSynth && (
             string.Equals(GroupType, "Collaboration", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(GroupType, "The Drawer Kingdom", StringComparison.OrdinalIgnoreCase) ||
@@ -56,37 +90,123 @@ namespace OpenUtau.App.ViewModels {
             string.Equals(Registry?.DownloadUrl?.Trim(), "none", StringComparison.OrdinalIgnoreCase));
 
         public string IconUrl { get; }
-        /// <summary>LUNAI: falls back to icon.png when iconou.png is unavailable.</summary>
         public string IconFallbackUrl { get; }
         public string PageUrl { get; }
         public string Company { get; }
-        /// <summary>Terms of use URL. Empty if none. LUNAI default: https://lunaiproject.github.io/termsofuse</summary>
         public string TosUrl { get; }
-        /// <summary>Display type from registry: "DiffSinger" or "UTAU". Default DiffSinger for LUNAI.</summary>
         public string TypeDisplay { get; }
+        public string Initials { get; }
+        public IBrush AvatarFallbackBrush { get; }
+        public IBrush TypeBadgeBackground => string.Equals(TypeDisplay, "DiffSinger", StringComparison.OrdinalIgnoreCase) ? DiffSingerBadgeBg : UtauBadgeBg;
+        public IBrush TypeBadgeForeground => string.Equals(TypeDisplay, "DiffSinger", StringComparison.OrdinalIgnoreCase) ? DiffSingerBadgeFg : UtauBadgeFg;
+
         [Reactive] public partial Bitmap? IconBitmap { get; set; }
         [Reactive] public partial bool IsInstalled { get; set; }
         [Reactive] public partial string InstalledVersion { get; set; } = string.Empty;
         [Reactive] public partial string FolderPath { get; set; } = string.Empty;
 
+        public bool HasIcon => IconBitmap != null;
         public bool HasPageLink => !string.IsNullOrEmpty(PageUrl);
         public bool HasCompany => !string.IsNullOrEmpty(Company);
         public bool HasRegistry => Registry != null;
-        /// <summary>Install when not installed or when installed version is older than latest, and download is available.</summary>
+        public bool CanOpenFolder => IsInstalled && !string.IsNullOrWhiteSpace(FolderPath);
+
+        public string MetadataSubtitle {
+            get {
+                var parts = new List<string>(3);
+                if (!string.IsNullOrWhiteSpace(Engine)) {
+                    parts.Add(Engine);
+                }
+                if (!string.IsNullOrWhiteSpace(Genre)) {
+                    parts.Add(Genre);
+                } else if (!string.IsNullOrWhiteSpace(Voicer)) {
+                    parts.Add(Voicer);
+                }
+                return string.Join(" • ", parts);
+            }
+        }
+        public bool HasMetadataSubtitle => !string.IsNullOrEmpty(MetadataSubtitle);
+
         public bool CanInstall => !IsPrivate && !IsUnreleased && HasRegistry && HasDownloadUrl && (!IsInstalled || SingerHubClient.CompareVersions(InstalledVersion, Version) < 0);
+        public string PrimaryActionText => IsNewVersionAvailable
+            ? ThemeManager.GetString("lunai.update")
+            : ThemeManager.GetString("lunai.install");
+
         bool HasDownloadUrl {
             get {
                 if (Registry == null) return false;
                 var url = (Registry.DownloadUrl ?? string.Empty).Trim();
                 if (string.IsNullOrEmpty(url) || url.Equals("none", StringComparison.OrdinalIgnoreCase)) return false;
                 if (!Uri.TryCreate(url, UriKind.Absolute, out var uri)) return false;
-                // Only allow HTTPS downloads for safety.
                 return string.Equals(uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase);
             }
         }
+
         public bool IsNewVersionAvailable => IsInstalled && HasRegistry && !string.IsNullOrEmpty(InstalledVersion) && !string.IsNullOrEmpty(Version) && SingerHubClient.CompareVersions(InstalledVersion, Version) < 0;
 
+        public bool ShowAvatarStatusDot => IsInstalled;
+        public IBrush AvatarStatusDotBrush => IsNewVersionAvailable ? DotUpdateBrush : DotInstalledBrush;
+
+        public string StatusBadgeText {
+            get {
+                if (IsNewVersionAvailable) return ThemeManager.GetString("lunai.outdated");
+                if (IsInstalled) return ThemeManager.GetString("lunai.installed");
+                if (IsPrivate) return ThemeManager.GetString("lunai.private");
+                if (IsUnreleased) return ThemeManager.GetString("lunai.unreleased");
+                return ThemeManager.GetString("lunai.notinstalled");
+            }
+        }
+
+        public IBrush StatusBadgeBackground {
+            get {
+                if (IsNewVersionAvailable) return StatusUpdateBg;
+                if (IsInstalled) return StatusInstalledBg;
+                if (IsPrivate) return StatusPrivateBg;
+                if (IsUnreleased) return StatusUnreleasedBg;
+                return StatusAvailableBg;
+            }
+        }
+
+        public IBrush StatusBadgeForeground {
+            get {
+                if (IsNewVersionAvailable) return StatusUpdateFg;
+                if (IsInstalled) return StatusInstalledFg;
+                if (IsPrivate) return StatusPrivateFg;
+                if (IsUnreleased) return StatusUnreleasedFg;
+                return StatusAvailableFg;
+            }
+        }
+
         static string Ver(string? v) => string.IsNullOrEmpty(v) ? ThemeManager.GetString("lunai.unknownversion") : "v" + v;
+
+        static string BuildInitials(string name) {
+            if (string.IsNullOrWhiteSpace(name)) {
+                return "?";
+            }
+            string clean = name.Split('(')[0].Trim();
+            if (string.IsNullOrEmpty(clean)) {
+                clean = name.Trim();
+            }
+            var tokens = clean.Split(new[] { ' ', '-', '_' }, StringSplitOptions.RemoveEmptyEntries);
+            if (tokens.Length >= 2) {
+                return $"{char.ToUpperInvariant(tokens[0][0])}{char.ToUpperInvariant(tokens[1][0])}";
+            }
+            return clean.Length >= 2
+                ? clean.Substring(0, 2).ToUpperInvariant()
+                : clean.ToUpperInvariant();
+        }
+
+        static IBrush PickAvatarBrush(string name, bool isDeltaSynth) {
+            if (isDeltaSynth) {
+                return AvatarFallbackPalette[0];
+            }
+            int hash = 0;
+            foreach (char c in name) {
+                hash = unchecked((hash * 31) + c);
+            }
+            int idx = Math.Abs(hash) % AvatarFallbackPalette.Length;
+            return AvatarFallbackPalette[idx];
+        }
 
         public IEnumerable<VersionStatusSegment> VersionStatusSegments {
             get {
@@ -122,14 +242,13 @@ namespace OpenUtau.App.ViewModels {
                 if (HasRegistry) {
                     var latestVer = Ver(Version);
                     if (!IsInstalled) {
-                        list.Add(new VersionStatusSegment { Text = ThemeManager.GetString("lunai.notinstalled"), Bold = false });
+                        list.Add(new VersionStatusSegment { Text = ThemeManager.GetString("lunai.latest") + ": ", Bold = false });
+                        list.Add(new VersionStatusSegment { Text = latestVer, Bold = true });
                     } else if (IsNewVersionAvailable) {
                         var instVer = Ver(InstalledVersion);
-                        list.Add(new VersionStatusSegment { Text = ThemeManager.GetString("lunai.outdated") + " (", Bold = false });
                         list.Add(new VersionStatusSegment { Text = instVer, Bold = true });
-                        list.Add(new VersionStatusSegment { Text = "), " + ThemeManager.GetString("lunai.newversionavailable") + " (", Bold = false });
+                        list.Add(new VersionStatusSegment { Text = " → ", Bold = false });
                         list.Add(new VersionStatusSegment { Text = latestVer, Bold = true });
-                        list.Add(new VersionStatusSegment { Text = ")", Bold = false });
                     } else {
                         list.Add(new VersionStatusSegment { Text = ThemeManager.GetString("lunai.uptodate") + " (", Bold = false });
                         list.Add(new VersionStatusSegment { Text = latestVer, Bold = true });
@@ -146,11 +265,15 @@ namespace OpenUtau.App.ViewModels {
         public SingerHubRowViewModel(SingerHubEntry entry) {
             Registry = entry;
             Name = entry.Name?.Trim() ?? string.Empty;
+            NameTh = entry.NameTh?.Trim() ?? string.Empty;
             Version = entry.Version?.Trim() ?? string.Empty;
             Host = (entry.Host ?? "lunai").Trim().ToLowerInvariant();
             if (string.IsNullOrEmpty(Host)) Host = "lunai";
             IsLunai = Host == "lunai";
             GroupType = (entry.GroupType ?? string.Empty).Trim();
+            Engine = (entry.Engine ?? string.Empty).Trim();
+            Genre = (entry.Genre ?? string.Empty).Trim();
+            Voicer = (entry.Voicer ?? string.Empty).Trim();
             var code = (entry.Code ?? string.Empty).Trim();
             var codeLower = code.ToLowerInvariant();
             var icon = (entry.Icon ?? string.Empty).Trim();
@@ -160,7 +283,6 @@ namespace OpenUtau.App.ViewModels {
                 IconUrl = icon;
                 IconFallbackUrl = string.Empty;
             } else if (Host == "brapa") {
-                // BRAPA: icon จาก JSON, หน้า tos หรือเว็บทางการ
                 IconUrl = icon;
                 IconFallbackUrl = string.Empty;
                 var page = (entry.Tos ?? string.Empty).Trim();
@@ -204,10 +326,23 @@ namespace OpenUtau.App.ViewModels {
             }
             var rawType = (entry.Type ?? string.Empty).Trim();
             TypeDisplay = rawType.Equals("utau", StringComparison.OrdinalIgnoreCase) ? "UTAU" : "DiffSinger";
-            this.WhenAnyValue(x => x.IsInstalled, x => x.InstalledVersion, x => x.Version)
+            Initials = BuildInitials(Name);
+            AvatarFallbackBrush = PickAvatarBrush(Name, IsDeltaSynth);
+
+            this.WhenAnyValue(x => x.IconBitmap)
+                .Subscribe(_ => this.RaisePropertyChanged(nameof(HasIcon)));
+
+            this.WhenAnyValue(x => x.IsInstalled, x => x.InstalledVersion, x => x.Version, x => x.FolderPath)
                 .Subscribe(_ => {
                     this.RaisePropertyChanged(nameof(CanInstall));
+                    this.RaisePropertyChanged(nameof(CanOpenFolder));
+                    this.RaisePropertyChanged(nameof(PrimaryActionText));
                     this.RaisePropertyChanged(nameof(IsNewVersionAvailable));
+                    this.RaisePropertyChanged(nameof(ShowAvatarStatusDot));
+                    this.RaisePropertyChanged(nameof(AvatarStatusDotBrush));
+                    this.RaisePropertyChanged(nameof(StatusBadgeText));
+                    this.RaisePropertyChanged(nameof(StatusBadgeBackground));
+                    this.RaisePropertyChanged(nameof(StatusBadgeForeground));
                     this.RaisePropertyChanged(nameof(VersionStatusSegments));
                 });
         }
@@ -215,6 +350,7 @@ namespace OpenUtau.App.ViewModels {
         public SingerHubRowViewModel(string name, string version, string folderPath, bool isLunai) {
             Registry = null;
             Name = name;
+            NameTh = string.Empty;
             Version = version;
             Host = string.Empty;
             IsLunai = isLunai;
@@ -222,12 +358,17 @@ namespace OpenUtau.App.ViewModels {
             IconUrl = string.Empty;
             IconFallbackUrl = string.Empty;
             PageUrl = string.Empty;
-            Company = string.Empty;
+            Company = "Local Voicebank";
             TosUrl = isLunai ? "https://lunaiproject.github.io/termsofuse" : string.Empty;
             TypeDisplay = isLunai ? "DiffSinger" : "UTAU";
+            Initials = BuildInitials(Name);
+            AvatarFallbackBrush = PickAvatarBrush(Name, false);
             FolderPath = folderPath;
             IsInstalled = true;
             InstalledVersion = version;
+
+            this.WhenAnyValue(x => x.IconBitmap)
+                .Subscribe(_ => this.RaisePropertyChanged(nameof(HasIcon)));
         }
 
         public void SetInstalled(string installedVersion, string folderPath) {
@@ -235,31 +376,59 @@ namespace OpenUtau.App.ViewModels {
             InstalledVersion = installedVersion;
             FolderPath = folderPath;
             this.RaisePropertyChanged(nameof(CanInstall));
+            this.RaisePropertyChanged(nameof(CanOpenFolder));
+            this.RaisePropertyChanged(nameof(PrimaryActionText));
             this.RaisePropertyChanged(nameof(IsNewVersionAvailable));
+            this.RaisePropertyChanged(nameof(ShowAvatarStatusDot));
+            this.RaisePropertyChanged(nameof(AvatarStatusDotBrush));
+            this.RaisePropertyChanged(nameof(StatusBadgeText));
+            this.RaisePropertyChanged(nameof(StatusBadgeBackground));
+            this.RaisePropertyChanged(nameof(StatusBadgeForeground));
             this.RaisePropertyChanged(nameof(VersionStatusSegments));
         }
     }
 
-    /// <summary>Section header and its singer rows (e.g. "Updates available", "Installed", "Not installed").</summary>
     public sealed class SingerHubSectionViewModel {
         public string Header { get; init; } = string.Empty;
         public List<SingerHubRowViewModel> Rows { get; init; } = new List<SingerHubRowViewModel>();
+        public int Count => Rows.Count;
+        public IBrush AccentBrush { get; init; } = new SolidColorBrush(Color.Parse("#CC2200"));
     }
 
     public partial class SingerHubViewModel : ViewModelBase {
+        static readonly IBrush SectionUpdateAccent = new SolidColorBrush(Color.Parse("#F59E0B"));
+        static readonly IBrush SectionInstalledAccent = new SolidColorBrush(Color.Parse("#22C55E"));
+        static readonly IBrush SectionAvailableAccent = new SolidColorBrush(Color.Parse("#CC2200"));
+
+        static readonly HttpClient SharedIconHttpClient = CreateIconHttpClient();
+
         readonly SingerHubClient client = new SingerHubClient();
         readonly ConcurrentDictionary<string, Bitmap> iconCache = new ConcurrentDictionary<string, Bitmap>(StringComparer.OrdinalIgnoreCase);
+        CancellationTokenSource? iconLoadCts;
 
         public ObservableCollection<SingerHubRowViewModel> Rows { get; } = new ObservableCollection<SingerHubRowViewModel>();
         public ObservableCollection<SingerHubRowViewModel> FilteredRows { get; } = new ObservableCollection<SingerHubRowViewModel>();
-        /// <summary>Grouped list for UI: Updates available, Installed, Not installed.</summary>
         public ObservableCollection<SingerHubSectionViewModel> Sections { get; } = new ObservableCollection<SingerHubSectionViewModel>();
+
         [Reactive] public partial string Status { get; set; } = string.Empty;
         [Reactive] public partial string SearchText { get; set; } = string.Empty;
         [Reactive] public partial int SelectedTabIndex { get; set; }
+        [Reactive] public partial bool IsLoading { get; set; }
+        [Reactive] public partial int TotalVisibleCount { get; set; }
+        [Reactive] public partial int InstalledCount { get; set; }
+        [Reactive] public partial bool IsEmpty { get; set; }
+
         public ReactiveCommand<RxVoid, RxVoid> RefreshCommand { get; }
         public ReactiveCommand<SingerHubRowViewModel, RxVoid> InstallOrUpdateCommand { get; }
         public ReactiveCommand<SingerHubRowViewModel, RxVoid> UninstallCommand { get; }
+
+        static HttpClient CreateIconHttpClient() {
+            var http = new HttpClient {
+                Timeout = TimeSpan.FromSeconds(8),
+            };
+            http.DefaultRequestHeaders.Add("User-Agent", "OpenUtau-LUNAI");
+            return http;
+        }
 
         public SingerHubViewModel() {
             RefreshCommand = ReactiveCommand.CreateFromTask(RefreshAsync);
@@ -271,19 +440,23 @@ namespace OpenUtau.App.ViewModels {
 
         void ApplyFilter() {
             var q = Rows.AsEnumerable();
-            // ALL: ทั้งหมดที่มีในทะเบียน (ทุก host)
-            if (SelectedTabIndex == 0) q = q.Where(r => r.HasRegistry);
-            // LUNAI: host == "lunai"
+            if (SelectedTabIndex == 0) q = q.Where(r => r.HasRegistry || r.IsInstalled);
             else if (SelectedTabIndex == 1) q = q.Where(r => r.Host == "lunai");
-            // UFR: host == "ufr"
             else if (SelectedTabIndex == 2) q = q.Where(r => r.Host == "ufr");
-            // BRAPA: host == "brapa"
             else if (SelectedTabIndex == 3) q = q.Where(r => r.Host == "brapa");
-            // DELTA SYNTH: สังกัด DELTA SYNTH ทั้งหมด
             else if (SelectedTabIndex == 4) q = q.Where(r => r.IsDeltaSynth);
 
-            if (!string.IsNullOrWhiteSpace(SearchText))
-                q = q.Where(r => (r.Name ?? string.Empty).Contains(SearchText.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (!string.IsNullOrWhiteSpace(SearchText)) {
+                string term = SearchText.Trim();
+                q = q.Where(r =>
+                    (r.Name ?? string.Empty).Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    (r.NameTh ?? string.Empty).Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    (r.Company ?? string.Empty).Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    (r.Engine ?? string.Empty).Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    (r.Genre ?? string.Empty).Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    (r.Voicer ?? string.Empty).Contains(term, StringComparison.OrdinalIgnoreCase) ||
+                    (r.TypeDisplay ?? string.Empty).Contains(term, StringComparison.OrdinalIgnoreCase));
+            }
             var list = q.ToList();
 
             FilteredRows.Clear();
@@ -294,22 +467,60 @@ namespace OpenUtau.App.ViewModels {
             var notInstalled = list.Where(r => !r.IsInstalled).ToList();
 
             Sections.Clear();
-            if (updates.Count > 0)
-                Sections.Add(new SingerHubSectionViewModel { Header = ThemeManager.GetString("lunai.section.updatesavailable"), Rows = updates });
-            if (installed.Count > 0)
-                Sections.Add(new SingerHubSectionViewModel { Header = ThemeManager.GetString("lunai.section.installed"), Rows = installed });
-            if (notInstalled.Count > 0)
-                Sections.Add(new SingerHubSectionViewModel { Header = ThemeManager.GetString("lunai.section.notinstalled"), Rows = notInstalled });
+            if (updates.Count > 0) {
+                Sections.Add(new SingerHubSectionViewModel {
+                    Header = ThemeManager.GetString("lunai.section.updatesavailable"),
+                    Rows = updates,
+                    AccentBrush = SectionUpdateAccent,
+                });
+            }
+            if (installed.Count > 0) {
+                Sections.Add(new SingerHubSectionViewModel {
+                    Header = ThemeManager.GetString("lunai.section.installed"),
+                    Rows = installed,
+                    AccentBrush = SectionInstalledAccent,
+                });
+            }
+            if (notInstalled.Count > 0) {
+                Sections.Add(new SingerHubSectionViewModel {
+                    Header = ThemeManager.GetString("lunai.section.notinstalled"),
+                    Rows = notInstalled,
+                    AccentBrush = SectionAvailableAccent,
+                });
+            }
+
+            TotalVisibleCount = list.Count;
+            InstalledCount = Rows.Count(r => r.IsInstalled);
+            IsEmpty = !IsLoading && list.Count == 0;
         }
 
         static string NormalizeName(string s) => (s ?? string.Empty).Trim();
 
-        async Task LoadIconsAsync(IEnumerable<SingerHubRowViewModel> rows) {
-            using var http = new HttpClient();
-            http.DefaultRequestHeaders.Add("User-Agent", "OpenUtau-LUNAI");
-            foreach (var row in rows) {
+        static Bitmap? TryDecodeLocalThumbnail(string filePath) {
+            if (string.IsNullOrWhiteSpace(filePath) || !FileSystemSafety.IsReadableLocalFile(filePath)) {
+                return null;
+            }
+            try {
+                using var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                return Bitmap.DecodeToWidth(fs, 128, BitmapInterpolationMode.MediumQuality);
+            } catch {
+                return null;
+            }
+        }
+
+        async Task LoadIconsAsync(IReadOnlyList<SingerHubRowViewModel> rows, CancellationToken ct) {
+            using var gate = new SemaphoreSlim(6, 6);
+            var tasks = rows.Select(async row => {
+                if (ct.IsCancellationRequested) {
+                    return;
+                }
+                await gate.WaitAsync(ct).ConfigureAwait(false);
                 try {
-                    // 1. ตรวจสอบใน Cache ก่อน
+                    if (ct.IsCancellationRequested) {
+                        return;
+                    }
+
+                    // 1. Check in-memory cache first.
                     Bitmap? cachedBitmap = null;
                     foreach (var url in IconUrlsFor(row)) {
                         if (iconCache.TryGetValue(url, out var cached)) {
@@ -318,84 +529,100 @@ namespace OpenUtau.App.ViewModels {
                         }
                     }
                     if (cachedBitmap != null) {
-                        await Dispatcher.UIThread.InvokeAsync(() => {
-                            row.IconBitmap = cachedBitmap;
-                        });
-                        continue;
+                        await Dispatcher.UIThread.InvokeAsync(() => row.IconBitmap = cachedBitmap);
+                        return;
                     }
 
-                    // 2. ค้นหาไฟล์ภาพโปรไฟล์จากในเครื่อง (E:\A Profile for Singer Picture หรือ โฟลเดอร์คลังเสียง)
+                    // 2. Resolve local avatar image (profile cache or voicebank folder) with cloud-placeholder guard.
                     if (row.IsDeltaSynth || row.IsInstalled) {
                         var localAvatar = DeltaSingerProfileResolver.ResolveAvatar(row.Name, row.FolderPath, null);
                         if (string.IsNullOrEmpty(localAvatar)) {
                             var rawName = row.Name.Split('(')[0].Trim();
                             localAvatar = DeltaSingerProfileResolver.FindMatchingProfileImage(rawName);
                         }
-                        if (!string.IsNullOrEmpty(localAvatar) && File.Exists(localAvatar)) {
-                            try {
-                                using var fs = File.OpenRead(localAvatar);
-                                var bmp = new Bitmap(fs);
-                                await Dispatcher.UIThread.InvokeAsync(() => row.IconBitmap = bmp);
+                        if (!string.IsNullOrEmpty(localAvatar)) {
+                            if (iconCache.TryGetValue(localAvatar, out var cachedLocal)) {
+                                await Dispatcher.UIThread.InvokeAsync(() => row.IconBitmap = cachedLocal);
+                                return;
+                            }
+                            var bmp = TryDecodeLocalThumbnail(localAvatar);
+                            if (bmp != null) {
                                 iconCache[localAvatar] = bmp;
-                                if (!string.IsNullOrEmpty(row.IconUrl)) iconCache[row.IconUrl] = bmp;
-                                continue;
-                            } catch { }
+                                if (!string.IsNullOrEmpty(row.IconUrl)) {
+                                    iconCache[row.IconUrl] = bmp;
+                                }
+                                await Dispatcher.UIThread.InvokeAsync(() => row.IconBitmap = bmp);
+                                return;
+                            }
                         }
                     }
 
-                    // 3. ตรวจสอบว่า IconUrl ชี้ไปยังไฟล์ในเครื่องโดยตรงหรือไม่
-                    bool loadedLocal = false;
+                    // 3. Check if IconUrl resolves to a readable local file directly.
                     foreach (var url in IconUrlsFor(row)) {
                         string? localPath = null;
-                        if (File.Exists(url)) {
+                        if (FileSystemSafety.IsReadableLocalFile(url)) {
                             localPath = url;
-                        } else if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.IsFile && File.Exists(uri.LocalPath)) {
+                        } else if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && uri.IsFile && FileSystemSafety.IsReadableLocalFile(uri.LocalPath)) {
                             localPath = uri.LocalPath;
                         }
-                        if (!string.IsNullOrEmpty(localPath) && File.Exists(localPath)) {
-                            try {
-                                using var fs = File.OpenRead(localPath);
-                                var bmp = new Bitmap(fs);
-                                await Dispatcher.UIThread.InvokeAsync(() => row.IconBitmap = bmp);
+                        if (!string.IsNullOrEmpty(localPath)) {
+                            var bmp = TryDecodeLocalThumbnail(localPath);
+                            if (bmp != null) {
                                 iconCache[url] = bmp;
-                                loadedLocal = true;
-                                break;
-                            } catch { }
+                                await Dispatcher.UIThread.InvokeAsync(() => row.IconBitmap = bmp);
+                                return;
+                            }
                         }
                     }
-                    if (loadedLocal) continue;
 
-                    // 4. ดาวน์โหลดผ่าน HTTP/HTTPS สำหรับนักร้องออนไลน์
+                    // 4. Download remote avatar over HTTP/HTTPS and decode thumbnail off the UI thread.
                     byte[]? bytes = null;
                     string? loadedUrl = null;
                     foreach (var url in IconUrlsFor(row)) {
+                        if (ct.IsCancellationRequested) {
+                            return;
+                        }
                         if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
-                            !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) continue;
+                            !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) {
+                            continue;
+                        }
                         try {
-                            using var response = await http.GetAsync(url);
+                            using var response = await SharedIconHttpClient.GetAsync(url, ct).ConfigureAwait(false);
                             if (!response.IsSuccessStatusCode) {
                                 continue;
                             }
-                            bytes = await response.Content.ReadAsByteArrayAsync();
+                            bytes = await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
                             loadedUrl = url;
                             break;
                         } catch {
-                            /* try next URL */
+                            // Try next fallback URL.
                         }
                     }
-                    if (bytes == null || loadedUrl == null) {
-                        continue;
+                    if (bytes == null || loadedUrl == null || ct.IsCancellationRequested) {
+                        return;
                     }
 
-                    await Dispatcher.UIThread.InvokeAsync(() => {
-                        try {
-                            using var ms = new MemoryStream(bytes);
-                            var bmp = new Bitmap(ms);
-                            row.IconBitmap = bmp;
-                            iconCache[loadedUrl] = bmp;
-                        } catch { /* ignore decode errors */ }
-                    });
-                } catch { /* ignore load errors */ }
+                    Bitmap? remoteBmp = null;
+                    try {
+                        using var ms = new MemoryStream(bytes);
+                        remoteBmp = Bitmap.DecodeToWidth(ms, 128, BitmapInterpolationMode.MediumQuality);
+                    } catch {
+                        return;
+                    }
+                    if (remoteBmp != null && !ct.IsCancellationRequested) {
+                        iconCache[loadedUrl] = remoteBmp;
+                        await Dispatcher.UIThread.InvokeAsync(() => row.IconBitmap = remoteBmp);
+                    }
+                } catch {
+                    // Ignore non-critical avatar load errors.
+                } finally {
+                    gate.Release();
+                }
+            });
+
+            try {
+                await Task.WhenAll(tasks).ConfigureAwait(false);
+            } catch (OperationCanceledException) {
             }
         }
 
@@ -411,7 +638,7 @@ namespace OpenUtau.App.ViewModels {
 
         async Task<List<SingerHubEntry>> FetchRegistrySafeAsync(string? registryUrl = null) {
             try {
-                return await client.FetchRegistryAsync(registryUrl);
+                return await client.FetchRegistryAsync(registryUrl).ConfigureAwait(false);
             } catch (Exception e) {
                 Serilog.Log.Information("Singer Hub registry unavailable from {Url} ({Message})", registryUrl ?? SingerHubClient.DefaultRegistryUrl, e.Message);
                 return new List<SingerHubEntry>();
@@ -419,28 +646,47 @@ namespace OpenUtau.App.ViewModels {
         }
 
         public async Task RefreshAsync() {
+            IsLoading = true;
+            IsEmpty = false;
             try {
                 Status = ThemeManager.GetString("lunai.status.fetching");
-                var lunaiList = DeltaSynthSingerRegistry.GetOfficialEntries().Concat(await FetchRegistrySafeAsync()).ToList();
 
-                // UFR registry: remote JSON only; on error just skip.
-                var ufrList = await FetchRegistrySafeAsync("https://utaufrance.com/ufr-pack/singers.json");
-
-                // BRAPA registry: remote JSON only (errors are ignored).
-                var brapaList = await FetchRegistrySafeAsync("https://www.teambrapa.com.br/singers.json");
-
-                // DELTA SYNTH registry: ทะเบียนนักร้องทางการของค่าย DELTA SYNTH
+                // Fetch remote registries concurrently so offline or slow endpoints never compound latency.
+                var defaultTask = FetchRegistrySafeAsync();
+                var ufrTask = FetchRegistrySafeAsync("https://utaufrance.com/ufr-pack/singers.json");
+                var brapaTask = FetchRegistrySafeAsync("https://www.teambrapa.com.br/singers.json");
                 var deltaList = DeltaSynthSingerRegistry.GetOfficialEntries();
 
-                var registry = lunaiList.Concat(ufrList).Concat(brapaList).Concat(deltaList).ToList();
+                await Task.WhenAll(defaultTask, ufrTask, brapaTask);
+
+                var rawRegistry = deltaList
+                    .Concat(defaultTask.Result)
+                    .Concat(ufrTask.Result)
+                    .Concat(brapaTask.Result);
+
+                // Deduplicate entries by (host, code/name) so no singer appears twice.
+                var seenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                var registry = new List<SingerHubEntry>();
+                foreach (var entry in rawRegistry) {
+                    string host = (entry.Host ?? "lunai").Trim();
+                    string idKey = !string.IsNullOrWhiteSpace(entry.Code) ? entry.Code.Trim() : NormalizeName(entry.Name);
+                    string dedupeKey = $"{host}:{idKey}";
+                    if (seenKeys.Add(dedupeKey)) {
+                        registry.Add(entry);
+                    }
+                }
+
                 Status = ThemeManager.GetString("lunai.status.listing");
                 var installed = await client.GetInstalledAsync(registry);
 
-                // Group by name; if same singer in multiple folders, keep the one with highest version
                 var installedByName = installed
                     .GroupBy(i => NormalizeName(i.DisplayName), StringComparer.OrdinalIgnoreCase)
-                    .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.Version, Comparer<string>.Create((a, b) => SingerHubClient.CompareVersions(a, b))).First(), StringComparer.OrdinalIgnoreCase);
-                var rows = new System.Collections.Generic.List<SingerHubRowViewModel>();
+                    .ToDictionary(
+                        g => g.Key,
+                        g => g.OrderByDescending(x => x.Version, Comparer<string>.Create((a, b) => SingerHubClient.CompareVersions(a, b))).First(),
+                        StringComparer.OrdinalIgnoreCase);
+
+                var rows = new List<SingerHubRowViewModel>(registry.Count + installedByName.Count);
 
                 foreach (var entry in registry) {
                     var row = new SingerHubRowViewModel(entry);
@@ -469,24 +715,31 @@ namespace OpenUtau.App.ViewModels {
                 }
 
                 var ordered = rows
-                    .OrderBy(r =>
-                    {
-                        if (r.IsInstalled && r.IsNewVersionAvailable) return 0; // installed, update available
-                        if (r.IsInstalled) return 1;                            // installed, up to date or no registry
-                        return 2;                                              // not installed
+                    .OrderBy(r => {
+                        if (r.IsInstalled && r.IsNewVersionAvailable) return 0;
+                        if (r.IsInstalled) return 1;
+                        return 2;
                     })
                     .ThenBy(r => r.Name, StringComparer.OrdinalIgnoreCase)
                     .ToList();
 
                 Rows.Clear();
                 foreach (var r in ordered) Rows.Add(r);
+
+                IsLoading = false;
                 ApplyFilter();
-                _ = LoadIconsAsync(ordered);
-                var hadRegistry = registry.Count > 0;
-                Status = hadRegistry
+
+                iconLoadCts?.Cancel();
+                iconLoadCts?.Dispose();
+                iconLoadCts = new CancellationTokenSource();
+                _ = LoadIconsAsync(ordered, iconLoadCts.Token);
+
+                var hadRemote = defaultTask.Result.Count > 0 || ufrTask.Result.Count > 0 || brapaTask.Result.Count > 0;
+                Status = (hadRemote || registry.Count > 0)
                     ? ThemeManager.GetString("lunai.status.ready")
                     : ThemeManager.GetString("lunai.status.offline");
             } catch (Exception e) {
+                IsLoading = false;
                 Status = ThemeManager.GetString("lunai.status.error");
                 DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(e));
             }

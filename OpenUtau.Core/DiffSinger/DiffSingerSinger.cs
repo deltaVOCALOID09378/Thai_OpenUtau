@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using K4os.Hash.xxHash;
 using OpenUtau.Classic;
 using OpenUtau.Classic.Hifisampler;
@@ -67,6 +68,11 @@ namespace OpenUtau.Core.DiffSinger {
         /// result was an access violation inside onnxruntime rather than a managed exception.
         /// </summary>
         public object SessionLock { get; } = new object();
+        /// <summary>
+        /// Allows concurrent CPU inference on the same singer while preventing FreeMemory from
+        /// disposing native ONNX sessions mid-Run.
+        /// </summary>
+        public ReaderWriterLockSlim SessionRwLock { get; } = new ReaderWriterLockSlim(LockRecursionPolicy.SupportsRecursion);
         public bool HasAcousticModel => !string.IsNullOrEmpty(Location) && !string.IsNullOrWhiteSpace(dsConfig?.acoustic) && File.Exists(Path.Combine(Location, dsConfig.acoustic));
         public bool HasBuiltInVocoder => !string.IsNullOrEmpty(Location) && File.Exists(Path.Join(Location, "dsvocoder", "vocoder.yaml"));
         public bool HasDurationModel => !string.IsNullOrEmpty(Location) && !string.IsNullOrWhiteSpace(dsConfig?.dur) && File.Exists(Path.Combine(Location, dsConfig.dur));
@@ -97,23 +103,8 @@ namespace OpenUtau.Core.DiffSinger {
 
         public DiffSingerSinger(Voicebank voicebank) {
             this.voicebank = voicebank;
-            //Load Avatar
-            if (Avatar != null && File.Exists(Avatar)) {
-                try {
-                    using (var stream = new FileStream(Avatar, FileMode.Open, FileAccess.Read)) {
-                        using (var memoryStream = new MemoryStream()) {
-                            stream.CopyTo(memoryStream);
-                            avatarData = memoryStream.ToArray();
-                        }
-                    }
-                } catch (Exception e) {
-                    avatarData = null;
-                    Log.Error(e, "Failed to load avatar data.");
-                }
-            } else {
-                avatarData = null;
-                Log.Information("Avatar not found");
-            }
+            // Avatar is loaded lazily on first access via LoadAvatarDataLazy() with FileSystemSafety guard
+            // to keep startup sub-second and prevent OneDrive cloud-placeholder stalls.
 
             subbanks.Clear();
             subbanks.AddRange(voicebank.Subbanks
@@ -200,13 +191,22 @@ namespace OpenUtau.Core.DiffSinger {
             return true;
         }
 
+        static readonly HashSet<string> UniversalUnvoicedBasePhonemes = new HashSet<string>(StringComparer.Ordinal) {
+            // Stops (unaspirated & aspirated across Thai, English, Japanese, Chinese, Korean, IPA)
+            "p", "t", "k", "pp", "tt", "kk", "ph", "th", "kh", "p'", "t'", "k'", "p_h", "t_h", "k_h",
+            // Fricatives & affricates
+            "f", "s", "sh", "h", "hh", "ch", "ts", "c", "x", "q", "th", "cj", "sj", "tc", "cc",
+            // Unvoiced releases & glottal stops
+            "cl", "vf", "AP",
+        };
+
         void LoadUnvoicedPhonemes() {
             unvoicedPhonemes.Clear();
             string relativePath = string.IsNullOrWhiteSpace(dsConfig.unvoiced_phonemes)
                 ? "dsunvoiced.yaml"
                 : dsConfig.unvoiced_phonemes.Trim();
             string path = Path.Combine(Location, relativePath);
-            if (File.Exists(path)) {
+            if (FileSystemSafety.IsReadableLocalFile(path)) {
                 try {
                     LoadUnvoicedPhonemesFromYaml(File.ReadAllText(path, Encoding.UTF8), path);
                 } catch (Exception e) {
@@ -220,8 +220,27 @@ namespace OpenUtau.Core.DiffSinger {
                         "Loaded {Count} bundled Lunai unvoiced phonemes (fallback for {File})",
                         unvoicedPhonemes.Count, relativePath);
                 }
-            } else if (unvoicedPhonemes.Count == 0 && !File.Exists(path)) {
-                Log.Debug("Unvoiced phoneme list not found at {Path}", path);
+            }
+            if (unvoicedPhonemes.Count == 0 && phonemes.Count > 0) {
+                var lunaiCatalog = new HashSet<string>(StringComparer.Ordinal);
+                LunaiDsUnvoicedDefaults.TryLoadPhonemes(lunaiCatalog);
+                foreach (var ph in phonemes) {
+                    if (string.IsNullOrWhiteSpace(ph) || ph == "SP") {
+                        continue;
+                    }
+                    if (lunaiCatalog.Contains(ph)) {
+                        unvoicedPhonemes.Add(ph);
+                        continue;
+                    }
+                    int slash = ph.IndexOf('/');
+                    string baseSymbol = slash >= 0 && slash + 1 < ph.Length ? ph.Substring(slash + 1) : ph;
+                    if (UniversalUnvoicedBasePhonemes.Contains(baseSymbol)) {
+                        unvoicedPhonemes.Add(ph);
+                    }
+                }
+                if (unvoicedPhonemes.Count > 0) {
+                    Log.Debug("Auto-detected {Count} unvoiced phonemes for acoustic F0 smoothing on {Name}", unvoicedPhonemes.Count, Name);
+                }
             }
         }
 
@@ -292,7 +311,7 @@ namespace OpenUtau.Core.DiffSinger {
 
 
         public override byte[]? LoadPortrait() {
-            return string.IsNullOrEmpty(Portrait)
+            return string.IsNullOrEmpty(Portrait) || !FileSystemSafety.IsReadableLocalFile(Portrait)
                 ? null
                 : File.ReadAllBytes(Portrait);
         }
@@ -343,8 +362,20 @@ namespace OpenUtau.Core.DiffSinger {
                             }
                         }
                     } else {
-                        // No vocoder declared; keep the original "download a vocoder" hint.
-                        vocoder = new DsVocoder(Path.Combine(PathManager.Inst.DependencyPath, dsConfig.vocoder));
+                        // No vocoder declared in dsconfig.yaml: try compatible installed vocoders (e.g. pc-nsf-hifigan)
+                        // before failing so community voicebanks with blank vocoder fields still render seamlessly.
+                        string? resolved = ResolveInstalledCompatibleVocoderPath(dsConfig);
+                        if (!string.IsNullOrEmpty(resolved)) {
+                            vocoder = new DsVocoder(resolved);
+                            return vocoder;
+                        }
+                        var pc = HifiVocoder.PackageId;
+                        var pcPath = Path.Combine(PathManager.Inst.DependencyPath, pc);
+                        if (File.Exists(Path.Combine(pcPath, "vocoder.yaml"))) {
+                            vocoder = new DsVocoder(pcPath);
+                        } else {
+                            throw new MissingPackageException(pc);
+                        }
                     }
                 }
                 return vocoder;
@@ -381,7 +412,7 @@ namespace OpenUtau.Core.DiffSinger {
                                       cfg.num_mel_bins == dsConfig.num_mel_bins &&
                                       Math.Abs(cfg.mel_fmin - dsConfig.mel_fmin) <= 1e-5 &&
                                       Math.Abs(cfg.mel_fmax - dsConfig.mel_fmax) <= 1e-5 &&
-                                      cfg.mel_scale == dsConfig.mel_scale;
+                                      string.Equals(cfg.mel_scale?.Trim(), dsConfig.mel_scale?.Trim(), StringComparison.OrdinalIgnoreCase);
                     if (compatible) {
                         string dirName = Path.GetFileName(dir);
                         if (bestDir == null || PackageManager.CompareVersions(dirName, bestName) > 0) {
@@ -448,13 +479,14 @@ namespace OpenUtau.Core.DiffSinger {
         private HashSet<string> DetectSupportedLanguages() {
             var langs = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "DIFFSINGER" };
 
-            // 1. Check dictionary files in voicebank folder (e.g. dsdict-th.yaml, dsdict-ja.yaml)
+            // 1. Check dictionary files in voicebank folder (e.g. dsdict-th.yaml, dsdict-ja.yaml, dsdict-th.txt)
             if (!string.IsNullOrEmpty(Location) && Directory.Exists(Location)) {
                 try {
-                    var dictFiles = Directory.GetFiles(Location, "dsdict-*.yaml");
+                    var dictFiles = Directory.GetFiles(Location, "dsdict-*.yaml")
+                        .Concat(Directory.GetFiles(Location, "dsdict-*.txt"));
                     foreach (var file in dictFiles) {
-                        var filename = Path.GetFileNameWithoutExtension(file); // e.g. "dsdict-th"
-                        var langCode = filename.Replace("dsdict-", "").ToUpperInvariant(); // "TH"
+                        var filename = Path.GetFileNameWithoutExtension(file);
+                        var langCode = filename.Replace("dsdict-", "", StringComparison.OrdinalIgnoreCase).ToUpperInvariant();
                         langs.Add(langCode);
                     }
                 } catch { }
@@ -495,29 +527,44 @@ namespace OpenUtau.Core.DiffSinger {
                     $"Phoneme vocabulary is not loaded for singer \"{Name}\". " +
                     "Please check that dsconfig.yaml and the phonemes file are valid.");
             }
-            bool success = phonemeTokens.TryGetValue(phoneme, out int token);
-            if(!success){
-                throw new Exception($"Phoneme \"{phoneme}\" isn't supported by acoustic model. Please check {Path.Combine(Location, dsConfig.phonemes)}");
+            if (phonemeTokens.TryGetValue(phoneme, out int token)) {
+                return token;
             }
-            return token;
+            int slash = phoneme.IndexOf('/');
+            if (slash >= 0 && slash + 1 < phoneme.Length) {
+                string unprefixed = phoneme.Substring(slash + 1);
+                if (phonemeTokens.TryGetValue(unprefixed, out token)) {
+                    return token;
+                }
+            } else if (languageIds.Count == 1) {
+                string singleLang = languageIds.Keys.First();
+                if (phonemeTokens.TryGetValue($"{singleLang}/{phoneme}", out token)) {
+                    return token;
+                }
+            }
+            throw new Exception($"Phoneme \"{phoneme}\" isn't supported by acoustic model. Please check {Path.Combine(Location, dsConfig.phonemes)}");
         }
 
         public override void FreeMemory(){
             Log.Information($"Freeing memory for singer {Id}");
-            // SessionLock only covers session creation, while a render may be mid-inference on a
-            // session it already holds; the DirectML scope keeps this disposal from tearing down a
-            // session that another thread is creating, running or disposing.
+            // Acquire write lock on SessionRwLock so concurrent CPU renders finish before disposal,
+            // and DirectML scope so GPU sessions never overlap with disposal.
             using var dmlScope = Onnx.EnterDmlScope();
-            lock (SessionLock) {
-                acousticSession?.Dispose();
-                acousticSession = null;
-                vocoder?.Dispose();
-                vocoder = null;
-                pitchPredictor?.Dispose();
-                pitchPredictor = null;
-                variancePredictor?.Dispose();
-                variancePredictor = null;
-                DiffSingerRealCurveScheduler.CancelAll();
+            SessionRwLock.EnterWriteLock();
+            try {
+                lock (SessionLock) {
+                    acousticSession?.Dispose();
+                    acousticSession = null;
+                    vocoder?.Dispose();
+                    vocoder = null;
+                    pitchPredictor?.Dispose();
+                    pitchPredictor = null;
+                    variancePredictor?.Dispose();
+                    variancePredictor = null;
+                    DiffSingerRealCurveScheduler.CancelAll();
+                }
+            } finally {
+                SessionRwLock.ExitWriteLock();
             }
         }
     }

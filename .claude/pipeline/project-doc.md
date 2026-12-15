@@ -1,33 +1,88 @@
-# Project Overview & Architecture Scan — Thai OpenUtau (v3.9.5)
+# Project Documentation — Thai OpenUtau (v4.0.0)
+> Generated: 2026-12-16T00:05:19+07:00 | Mode: DELTA SCAN (v4.0.0 release alignment)
 
-## 1. Executive Summary
-- **Project Name:** Thai OpenUtau (Cyber-Thai Vocal Synthesizer & Editor)
-- **Version:** `v3.9.5` (Last Scanned: `2026-11-10`)
-- **Author/Architect:** Made And Checked By DELTA SYNTH & All Code Agentic AI Engine
-- **Original Foundation:** OpenUtau Contributors (stakira)
-- **Target Runtimes:** .NET 8.0 - 12.0+ (`RollForward=LatestMajor`, C# 12/13, Avalonia UI 11.2.4, ReactiveUI 19.5.41)
-- **Audio Synthesis Stack:** C++ Worldline DSP (`worldline.dll`), NAudio / MiniAudio, Moresampler (`moresampler.exe`), Wavtool-Simple, DiffSinger ONNX (DirectML GPU)
-- **Zero-Defect Guarantee:** 0 Errors, 0 Warnings on `dotnet build`, 300+ xUnit tests passing
+## Tech Stack
+- **Runtime:** `.NET 10.0` (`net10.0`, `net10.0-windows`, `win-x64`, `RollForward=LatestMajor`, `PublishReadyToRun=true`)
+- **Languages:** C# 12.0, C++20 (Native Worldline DSP)
+- **UI Framework:** Avalonia UI `12.1.3` + ReactiveUI `24.2.0` (`ReactiveUI.SourceGenerators 3.2.0`) + Leelawadee UI Typography
+- **AI / DSP Runtime:** Microsoft.ML.OnnxRuntime (DirectML / CUDA / WebGPU / CPU), DirectML, NAudio `2.2.1`, MiniAudio, `SDL3.dll`, C++ `worldline.dll`, `Hifisampler`, `Moresampler`
+- **Testing:** `xunit.v3 4.0.0` + `Microsoft.Testing.Platform` (`global.json`), Avalonia Headless UI Test (`OpenUtau.UiTest`)
 
-## 2. Solution Structure
-- **Solution File:** `Thai OpenUtau.sln` (sole solution file at root for clean single-command compilation)
-- **Projects:**
-  1. `OpenUtau.Core` (Class Library, `net8.0`) — Central audio engine, format parsers (UST, USTX, MIDI, VSQx), singer management (`DeltaSingerProfileResolver`), resampling (`WorldlineRenderer`), package/dependency management (`PackageManager`), DSP bridge.
-  2. `OpenUtau.Plugin.Builtin` (Class Library, `net8.0`) — Builtin phonemizers (`ThaiVCCVPhonemizer`, `ThaiArpasingPhonemizer`, `ArpasingPhonemizer`, etc.) and acoustic model integrations (EnunuOnnx, DiffSinger).
-  3. `OpenUtau` (Executable, `net8.0-windows`/`net8.0`) — Avalonia UI layer, custom Cyber-Thai dark theme, waveform visualizers, piano roll, updater (`UpdaterViewModel`, `UpdaterDialog`), package manager UI (`PackageManagerViewModel`), Singer Hub (`SingerHubViewModel`).
-  4. `OpenUtau.Test` (xUnit Test, `net8.0`) — Comprehensive unit tests covering phonemizers, rendering, security hardening, version comparison, formats, and signal chains.
+## Dependencies
+- **Core:** `Microsoft.ML.OnnxRuntime`, `NAudio`, `NWaves`, `NumSharp`, `K4os.Hash.xxHash`, `YamlDotNet`, `Newtonsoft.Json`, `SharpCompress`, `Serilog`, `System.Security.Cryptography.Xml/Pkcs`
+- **UI:** `Avalonia 12.1.3`, `Avalonia.Themes.Fluent`, `Avalonia.Controls.DataGrid`, `Avalonia.Controls.ColorPicker`, `AvaloniaEdit`, `ReactiveUI 24.2.0`, `ReactiveUI.Avalonia 12.1.2`, `NetSparkleUpdater.SparkleUpdater 2.2.3`
+- **Testing:** `xunit.v3 4.0.0`, `Avalonia.Headless.XUnit`
 
-## 3. Technology & Dependency Stack
-- **Avalonia UI:** `11.2.4` (Cross-platform XAML GUI)
-- **ReactiveUI:** `19.5.41` (MVVM reactive architecture)
-- **Auto-Update:** `NetSparkleUpdater.SparkleUpdater` `2.2.3` with `DowngradableFilter` pre-download version verification
-- **Audio Output:** NAudio (DirectSound, WASAPI, ASIO), MiniAudio (`SDL3.dll`)
-- **Security:** `System.Security.Cryptography.Xml` (`10.0.13`), `System.Security.Cryptography.Pkcs` (`10.0.13`), Zip-Slip path traversal defenses
-- **Installers & Automation:** `Install-File.bat` (`v3.3`), `Start-The-Program.bat`, `Compile_Full_Program.bat` (`v3.5.0`), `Release_Cycle.bat`, `OpenUtau.nsi` (`v1.5`), `BumpVersion.ps1` (`v1.6`)
+## Architecture Pattern
+- **4-Layer Modular MVVM + Engine Architecture** (`Presentation UI` → `Core Engine & Renderers` → `Phonemizers & G2P` → `Native DSP / ONNX / Packaging`)
+- Strict separation between **UTAU Classic/VCCV** and **DiffSinger** pipelines, and between **Phonemizers (G2P only)** and **UI / Batch Edits**.
 
-## 4. Key Architectural Patterns
-- **Preserve Before Replace:** Surgical edits only; no wholesale rewriting of established systems.
-- **Pre-Install / Pre-Download Version Verification:** All installers (`Install-File.bat`, `OpenUtau.nsi`, `PrepareDirectML.ps1`, `run_dashboard.bat`), app updaters (`UpdaterViewModel`, `UpdaterDialog`), and package managers (`PackageManager`, `PackageManagerViewModel`, `SingerHubViewModel`) inspect the version already installed on the machine first and never prompt or force redundant downloads when an equal or newer version is already present.
-- **Fast Plugin Deduplication:** `DocManager.SearchAllPlugins()` groups plugin candidates by `AssemblyName.Name` and skips duplicate builtin plugin copies immediately without expensive `MetadataLoadContext` reflection.
-- **Humanized Smooth Envelope & Timing Safety:** Equal-Power Cosine S-Curve transitions and `Math.Max(originalPos, prevPos + 10)` minimum-safe phoneme spacing.
+## Folder Structure
+- `OpenUtau/` (291 source files) — Avalonia Desktop UI, Lobby/Welcome + Singer Hub (`SingerHubPane`, `MainWindow`), Piano Roll, Track Header, Expression Graph Editor, Theme Editor, Localization (`Strings.*.axaml`).
+- `OpenUtau.Core/` (334 source files) — `DocManager`, `PlaybackManager`, `SingerManager`, `PackageManager`, `Render/`, `Classic/` (`ClassicRenderer`, `WorldlineRenderer`, `Hifisampler`, `ExeResampler`, `ExeWavtool`, `VoicebankFiles`), `DiffSinger/` (`DiffSingerRenderer`, `DiffSingerSinger`, `DsPitch`, `DsVariance`, `DiffSingerSpeakerEmbedManager`, `DiffSingerCache`, `DiffSingerUnvoicedConsonantPatch`, `DiffSingerBasePhonemizer`), `DeltaSingers/`, `Analysis/`, `Audio/`, `Format/`, `Util/` (`Onnx`, `FileSystemSafety`, `Preferences`, `PathManager`).
+- `OpenUtau.Plugin.Builtin/` (81 source files) — Built-in multilingual phonemizers (`ThaiVCCVPhonemizer`, `ThaiArpasingPhonemizer`, `ArpasingPhonemizer`, `EnunuOnnx`, etc.) and embedded dictionaries.
+- `OpenUtau.Test/` (119 source files) — Unit & regression tests (`906` tests total, `58` DiffSinger tests).
+- `OpenUtau.UiTest/` (7 source files) — Headless Avalonia UI tests (`26` tests).
+- `cpp/` (53 source files) — Native C++ `worldline` DSP library and build scripts.
+- `Docs/`, `History/`, `Publish/`, `Published/`, `Dictionaries/`, `Resamplers/`, `runtimes/` — Documentation, session archives, self-contained builds, dictionaries, native binaries.
 
+## Code Style Conventions
+- Mandatory 6-field DELTA SYNTH header on modified/created files (`Date`, `File Name`, `Version +0.2`, `Author Credit`, `File Location`, `Changes`).
+- `UTF-8 Without BOM` encoding across all source files; zero Thai comments inside C# code bodies; English-only `.bat` scripts.
+- `<TreatWarningsAsErrors>true</TreatWarningsAsErrors>` in `OpenUtau.csproj`; zero compiler warnings across all 5 projects.
+- Bilingual UI keys paired in `OpenUtau/Strings/Strings.axaml` and `OpenUtau/Strings/Strings.th-TH.axaml`.
+
+## Modularity Practices
+- Core synthesis engines implement `IRenderer` (`ClassicRenderer`, `WorldlineRenderer`, `DiffSingerRenderer`, `EnunuRenderer`, `VogenRenderer`, `VoicevoxRenderer`).
+- Cross-cutting file safety lives in `OpenUtau.Core/Util/FileSystemSafety.cs` (`IsReadableLocalFile`, `IsCloudPlaceholder`, `AtomicWriteAllText`).
+- ONNX execution provider selection, DirectML serialization (`EnterDmlScope()`), and CPU session tuning are centralized in `OpenUtau.Core/Util/Onnx.cs`.
+
+## Data Architecture
+- Project files: `.ustx` (YAML), import/export `.ust`, `.vsqx`, `.mid`, `.ds`, `.musicxml`.
+- Voicebanks: Classic `character.txt`/`character.yaml`/`oto.ini` + DiffSinger `dsconfig.yaml`/`phonemes.txt`/`dsdict*.yaml`/`*.onnx`/`*.emb` + `dsvocoder/vocoder.yaml`.
+- Caching: Disk WAV cache (`ds-*.wav`, `cat-*.wav`) and atomic binary tensor cache (`ds-*.tensorcache`) guarded by `Renderers.GetCacheLock`.
+
+## Cross-Cutting Concerns
+- **Cloud-Placeholder Protection:** `FileSystemSafety.IsReadableLocalFile` guards OneDrive dehydrated files to keep open/close `< 1.0s`.
+- **DirectML Concurrency Safety:** `Onnx.EnterDmlScope()` serializes GPU session create/run/dispose; `DiffSingerSinger.SessionRwLock` enables parallel CPU inference while blocking concurrent `FreeMemory()` disposal.
+- **Error Handling & Audio Safety:** Graceful silence fallbacks, finite F0 bounds, NaN/Inf scrub, soft-knee limiter, and 3 ms cosine edge fade.
+
+## Service Communication
+- Local DAW Integration bridge (`DawIntegration`), `VLabelerClient`, `SetParamClient`, and HTTPS-only registry/update fetches (`SingerHubClient`, `PackageManager`, `NetSparkleUpdater`).
+
+## Test Coverage
+- **Testing Framework:** `xunit.v3 4.0.0` via `Microsoft.Testing.Platform` (`dotnet test --project ...`).
+- **Verified Results (2026-12-15):**
+  - `OpenUtau.Core.DiffSinger*` suite: **58 passed, 0 failed, 0 skipped** (includes 5 new tests in `DiffSingerBalanceAndPolishTest.cs`).
+  - Full `OpenUtau.Test`: **902 passed, 0 failed, 4 skipped** (privilege/live-env gated).
+  - `OpenUtau.UiTest`: 22/26 passed on developer workstation (4 upstream tests sensitive to local installed voicebanks/Thai locale/Dark theme).
+- **Key Untested Areas:** Live end-to-end ONNX GPU rendering with real voicebanks in CI (requires large model fixtures & GPU runner).
+
+## Entry Points
+- Solution: `Thai OpenUtau.sln`
+- Desktop Entry: `OpenUtau/Program.cs` → `OpenUtau/App.axaml.cs` → `OpenUtau/Views/SplashWindow.axaml.cs` → `OpenUtau/Views/MainWindow.axaml.cs`
+- Build & Release Scripts: `Compile_Full_Program.bat`, `Package_Program.bat`, `Program.Package_And_Build_DragDrop.bat`, `Release_Cycle.bat`, `OpenUtau.nsi`
+
+## Changed Files
+- `OpenUtau.Core/Util/Onnx.cs`
+- `OpenUtau.Core/DiffSinger/DiffSingerRenderer.cs`
+- `OpenUtau.Core/DiffSinger/DiffSingerSinger.cs`
+- `OpenUtau.Core/DiffSinger/DiffSingerSpeakerEmbedManager.cs`
+- `OpenUtau.Core/DiffSinger/DiffSingerPitch.cs`
+- `OpenUtau.Core/DiffSinger/DiffSingerVariance.cs`
+- `OpenUtau.Core/DiffSinger/DiffSingerBasePhonemizer.cs`
+- `OpenUtau.Core/DiffSinger/Phonemizers/DiffSingerG2pPhonemizer.cs`
+- `OpenUtau.Core/DiffSinger/DiffSingerCache.cs`
+- `OpenUtau.Core/DiffSinger/DiffSingerUnvoicedConsonantPatch.cs`
+- `OpenUtau.Core/DiffSinger/DiffSingerUtils.cs`
+- `OpenUtau.Test/Core/DiffSinger/DiffSingerBalanceAndPolishTest.cs`
+- `OpenUtau/ViewModels/SingerHubViewModel.cs`
+- `OpenUtau/Views/SingerHubPane.axaml` & `OpenUtau/Views/SingerHubPane.axaml.cs`
+- `OpenUtau/Views/MainWindow.axaml`
+- `OpenUtau/Strings/Strings.axaml` & `OpenUtau/Strings/Strings.th-TH.axaml`
+- `OpenUtau.Core/Classic/{ClassicRenderer,ExeWavtool,VoicebankFiles}.cs`
+- `OpenUtau.Core/Audio/NAudioOutput.cs`
+- `OpenUtau.Plugin.Builtin/ArpasingPhonemizer.cs`
+
+## Last Scanned
+2026-12-15T23:59:45+07:00

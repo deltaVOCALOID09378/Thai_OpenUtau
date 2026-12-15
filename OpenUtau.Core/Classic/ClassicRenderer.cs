@@ -1,10 +1,10 @@
 // ============================================================================
-// Date : 05/12/2026 (B.E. 2569 / A.D. 2026)
+// Date : 14/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name : ClassicRenderer.cs
-// Version : 3.4
+// Version : 3.6
 // Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau.Core/Classic/ClassicRenderer.cs
-// Description : High-speed Classic/Moresample UTAU renderer with fast cache check, parallel pre-resampling for external wavtools, and silence fallback.
+// Description : High-speed Classic/Moresample UTAU renderer with HifisamplerResampler guard, fast cache check, parallel pre-resampling for external wavtools, and silence fallback.
 // ============================================================================
 
 using System;
@@ -102,10 +102,10 @@ namespace OpenUtau.Classic {
                     lock (Renderers.GetCacheLock(item.outputFile)) {
                         bool needsResample = item.phone.direct || !HasValidCachedWav(item.outputFile);
                         if (needsResample) {
-                            if (!(item.resampler is WorldlineResampler)) {
+                            if (!(item.resampler is WorldlineResampler or HifisamplerResampler)) {
                                 VoicebankFiles.Inst.CopySourceTemp(item.inputFile, item.inputTemp, item.resampler);
                             }
-                            if (!item.phone.direct) {
+                            if (!item.phone.direct && item.resampler != null) {
                                 try {
                                     item.resampler.DoResamplerReturnsFile(item, Log.Logger);
                                 } catch (Exception ex) {
@@ -121,7 +121,7 @@ namespace OpenUtau.Classic {
                                     }
                                 }
                             }
-                            if (!(item.resampler is WorldlineResampler)) {
+                            if (!(item.resampler is WorldlineResampler or HifisamplerResampler)) {
                                 VoicebankFiles.Inst.CopyBackMetaFiles(item.inputFile, item.inputTemp, item.resampler);
                             }
                         }
@@ -139,44 +139,7 @@ namespace OpenUtau.Classic {
                 resamplerItems.Add(new ResamplerItem(phrase, phone));
             }
             var task = Task.Run(() => {
-<<<<<<< Updated upstream
-                Parallel.ForEach(source: resamplerItems, parallelOptions: new ParallelOptions() {
-                    MaxDegreeOfParallelism = Math.Max(1, Preferences.Default.NumRenderThreads)
-                }, body: item => {
-                    if (!cancellation.IsCancellationRequested) {
-                        lock (Renderers.GetCacheLock(item.outputFile)) {
-                            bool needsResample = !File.Exists(item.outputFile) || new FileInfo(item.outputFile).Length < 44;
-                            if (needsResample) {
-                                if (!(item.resampler is WorldlineResampler or HifisamplerResampler)) {
-                                    VoicebankFiles.Inst.CopySourceTemp(item.inputFile, item.inputTemp, item.resampler);
-                                }
-                                if (!item.phone.direct && item.resampler != null) {
-                                    try {
-                                        item.resampler.DoResamplerReturnsFile(item, Log.Logger);
-                                    } catch (Exception ex) {
-                                        Log.Error(ex, $"{item.resampler} threw an exception while resampling \"{item.phone.phoneme}\"");
-                                    }
-                                    if (!File.Exists(item.outputFile) || new FileInfo(item.outputFile).Length < 44) {
-                                        DocManager.Inst.Project.timeAxis.TickPosToBarBeat(item.phrase.position + item.phone.position, out int bar, out int beat, out int tick);
-                                        Log.Warning($"{item.resampler} produced missing or invalid audio for \"{item.phone.phoneme}\" at {bar}:{beat}.{string.Format("{0:000}", tick)}. Generating silence fallback WAV.");
-                                        try {
-                                            Wave.WriteMono16Wav(item.outputFile, new float[4410]);
-                                        } catch (Exception ex) {
-                                            Log.Error(ex, $"Failed to write silence fallback WAV to {item.outputFile}");
-                                        }
-                                    }
-                                }
-                                if (!(item.resampler is WorldlineResampler or HifisamplerResampler)) {
-                                    VoicebankFiles.Inst.CopyBackMetaFiles(item.inputFile, item.inputTemp, item.resampler);
-                                }
-                            }
-                        }
-                    }
-                    progress.Complete(1, $"Track {trackNo + 1}: {item.resampler} \"{item.phone.phoneme}\"");
-                });
-=======
                 ResampleItemsParallel(resamplerItems, progress, trackNo, cancellation, reportEachItem: true);
->>>>>>> Stashed changes
                 var result = Layout(phrase);
                 var wavtool = new SharpWavtool(phrase.wavtool == SharpWavtool.nameConvergence);
                 result.samples = wavtool.Concatenate(resamplerItems, string.Empty, cancellation);
@@ -209,28 +172,16 @@ namespace OpenUtau.Classic {
                             Log.Error(e, $"Failed to render: failed to open {wavPath}");
                         }
                     }
-<<<<<<< Updated upstream
-                }
-                if (result.samples == null) {
-                    foreach (var item in resamplerItems) {
-                        VoicebankFiles.Inst.CopySourceTemp(item.inputFile, item.inputTemp, item.resampler);
-                    }
-                    var wavtool = ToolsManager.Inst.GetWavtool(phrase.wavtool);
-                    if (wavtool != null) {
-                        result.samples = wavtool.Concatenate(resamplerItems, wavPath, cancellation);
-                    }
-                    foreach (var item in resamplerItems) {
-                        VoicebankFiles.Inst.CopyBackMetaFiles(item.inputFile, item.inputTemp, item.resampler);
-=======
                     if (result.samples == null && !cancellation.IsCancellationRequested) {
                         // Pre-resample all uncached notes in parallel across CPU cores before invoking external wavtool,
                         // eliminating single-threaded resampling inside temp.bat.
                         ResampleItemsParallel(resamplerItems, progress, trackNo, cancellation, reportEachItem: false);
                         if (!cancellation.IsCancellationRequested) {
                             var wavtool = ToolsManager.Inst.GetWavtool(phrase.wavtool);
-                            result.samples = wavtool.Concatenate(resamplerItems, wavPath, cancellation);
+                            if (wavtool != null) {
+                                result.samples = wavtool.Concatenate(resamplerItems, wavPath, cancellation);
+                            }
                         }
->>>>>>> Stashed changes
                     }
                 }
                 progress.Complete(phrase.phones.Length, progressInfo);

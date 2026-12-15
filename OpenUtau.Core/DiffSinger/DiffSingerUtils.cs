@@ -544,7 +544,14 @@ namespace OpenUtau.Core.DiffSinger {
             var lines = File.ReadAllLines(filePath, Encoding.UTF8);
             var result = new Dictionary<string, int>();
             for (int i = 0; i < lines.Length; i++) {
-                result[lines[i]] = i;
+                string token = lines[i];
+                if (i == 0 && token.Length > 0 && token[0] == '\uFEFF') {
+                    token = token.Substring(1);
+                }
+                token = token.TrimEnd('\r');
+                if (!result.ContainsKey(token)) {
+                    result[token] = i;
+                }
             }
             return result;
         }

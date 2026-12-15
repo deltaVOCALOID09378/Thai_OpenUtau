@@ -1,10 +1,12 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 10 พฤศจิกายน พ.ศ. 2569 / 10 November 2026
-// 2. ชื่อไฟล์โค้ด: DiffSingerBasePhonemizer.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 1.1
-// 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by oxygen-dioxide, OpenUtau Authors ]
-// 5. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Core/DiffSinger/DiffSingerBasePhonemizer.cs
-// 6. รายละเอียดการแก้ไขงาน: ป้องกัน Exception ใน PhonemeTokenize ด้วย Fallback ไปยัง Pause/Token เริ่มต้น
+// 1. Date         : 15/12/2026 (B.E. 2569 / A.D. 2026)
+// 2. File Name    : DiffSingerBasePhonemizer.cs
+// 3. Version      : 1.3
+// 4. Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by oxygen-dioxide, OpenUtau Authors ]
+// 5. File Location: OpenUtau.Core/DiffSinger/DiffSingerBasePhonemizer.cs
+// 6. Changes      :
+//    - v1.1 (10/11/2026): Safe PhonemeTokenize fallback to SP/AP default token.
+//    - v1.3 (15/12/2026): Guarded DirectML scope around ONNX session create/run/dispose, eliminated native tensor & session leaks, parent-root dsdict fallback, empty speakers guard, and zero-duration NaN alignment guard.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -130,56 +132,69 @@ namespace OpenUtau.Core.DiffSinger
             phonemeTokens = DiffSingerUtils.LoadPhonemes(phonemesPath);
             //Load g2p
             g2p = LoadG2p(rootPath, dsConfig.use_lang_id);
-            //Load models
+            //Load models (serialize DirectML creation/disposal and release previous sessions cleanly)
             var linguisticModelPath = Path.Join(rootPath, dsConfig.linguistic);
-            try {
-                var linguisticModelBytes = File.ReadAllBytes(linguisticModelPath);
-                linguisticHash = XXH64.DigestOf(linguisticModelBytes);
-                linguisticModel = Onnx.getInferenceSession(linguisticModelBytes);
-            } catch (Exception e) {
-                Log.Error(e, $"failed to load linguistic model from {linguisticModelPath}");
-                throw new Exception($"Failed to load {linguisticModelPath}", e);
-            }
             var durationModelPath = Path.Join(rootPath, dsConfig.dur);
-            try {
-                var durationModelBytes = File.ReadAllBytes(durationModelPath);
-                durationHash = XXH64.DigestOf(durationModelBytes);
-                durationModel = Onnx.getInferenceSession(durationModelBytes);
-            } catch (Exception e) {
-                Log.Error(e, $"failed to load duration model from {durationModelPath}");
-                throw new Exception($"Failed to load {durationModelPath}", e);
+            using (var dmlScope = Onnx.EnterDmlScope()) {
+                linguisticModel?.Dispose();
+                linguisticModel = null;
+                durationModel?.Dispose();
+                durationModel = null;
+                speakerEmbedManager = null;
+                try {
+                    var linguisticModelBytes = File.ReadAllBytes(linguisticModelPath);
+                    linguisticHash = XXH64.DigestOf(linguisticModelBytes);
+                    linguisticModel = Onnx.getInferenceSession(linguisticModelBytes);
+                } catch (Exception e) {
+                    Log.Error(e, $"failed to load linguistic model from {linguisticModelPath}");
+                    throw new Exception($"Failed to load {linguisticModelPath}", e);
+                }
+                try {
+                    var durationModelBytes = File.ReadAllBytes(durationModelPath);
+                    durationHash = XXH64.DigestOf(durationModelBytes);
+                    durationModel = Onnx.getInferenceSession(durationModelBytes);
+                } catch (Exception e) {
+                    Log.Error(e, $"failed to load duration model from {durationModelPath}");
+                    throw new Exception($"Failed to load {durationModelPath}", e);
+                }
             }
             return true;
         }
 
         protected virtual IG2p LoadG2p(string rootPath, bool useLangId = false) {
-            //Each phonemizer has a delicated dictionary name, such as dsdict-en.yaml, dsdict-ru.yaml.
-            //If this dictionary exists, load it.
-            //If not, load dsdict.yaml.
+            // Each phonemizer has a dedicated dictionary name (e.g. dsdict-th.yaml), falling back to dsdict.yaml
+            // and also checking parent voicebank root when running from modular dsdur/ subfolder.
             var g2ps = new List<IG2p>();
-            var dictionaryNames = new string[] {GetDictionaryName(), "dsdict.yaml"};
-            // Load dictionary from singer folder.
+            var dictionaryNames = new string[] { GetDictionaryName(), "dsdict.yaml" };
+            var searchDirs = new List<string> { rootPath };
+            string? parentDir = Directory.GetParent(rootPath)?.FullName;
+            if (!string.IsNullOrEmpty(parentDir) && !string.Equals(parentDir, rootPath, StringComparison.OrdinalIgnoreCase)) {
+                searchDirs.Add(parentDir);
+            }
             G2pDictionary.Builder g2pBuilder = new G2pDictionary.Builder();
             bool dictFound = false;
-            foreach(var dictionaryName in dictionaryNames){
-                string dictionaryPath = Path.Combine(rootPath, dictionaryName);
-                if (File.Exists(dictionaryPath)) {
-                    try {
-                        g2pBuilder.Load(File.ReadAllText(dictionaryPath)).Build();
-                    } catch (Exception e) {
-                        Log.Error(e, $"Failed to load {dictionaryPath}");
-                        throw;
+            foreach (var dir in searchDirs) {
+                foreach (var dictionaryName in dictionaryNames) {
+                    string dictionaryPath = Path.Combine(dir, dictionaryName);
+                    if (File.Exists(dictionaryPath)) {
+                        try {
+                            g2pBuilder.Load(File.ReadAllText(dictionaryPath));
+                        } catch (Exception e) {
+                            Log.Error(e, $"Failed to load {dictionaryPath}");
+                            throw;
+                        }
+                        dictFound = true;
+                        break;
                     }
-                    dictFound = true;
-                    break;
                 }
+                if (dictFound) break;
             }
-            if(!dictFound){
-                var triedPaths = string.Join(", ", dictionaryNames.Select(n => Path.Combine(rootPath, n)));
+            if (!dictFound) {
+                var triedPaths = string.Join(", ", searchDirs.SelectMany(d => dictionaryNames.Select(n => Path.Combine(d, n))));
                 throw new FileNotFoundException(
                     $"No dictionary file found. Tried: {triedPaths}");
             }
-            //SP and AP should always be vowel
+            // SP and AP should always be vowel
             g2pBuilder.AddSymbol("SP", true);
             g2pBuilder.AddSymbol("AP", true);
             g2ps.Add(g2pBuilder.Build());
@@ -476,18 +491,18 @@ namespace OpenUtau.Core.DiffSinger
                 ? new DiffSingerCache(linguisticHash, linguisticInputs)
                 : null;
             var linguisticOutputs = linguisticCache?.Load();
-            if (linguisticOutputs is null) {
-                linguisticOutputs = linguisticModel.Run(linguisticInputs).Cast<NamedOnnxValue>().ToList();
-                linguisticCache?.Save(linguisticOutputs);
+            Tensor<float> encoder_out;
+            Tensor<bool> x_masks;
+            if (linguisticOutputs != null) {
+                encoder_out = linguisticOutputs.First(o => o.Name == "encoder_out").AsTensor<float>();
+                x_masks = linguisticOutputs.First(o => o.Name == "x_masks").AsTensor<bool>();
+            } else {
+                using var dmlScope = Onnx.EnterDmlScope();
+                using var runResults = linguisticModel.Run(linguisticInputs);
+                linguisticCache?.Save(runResults.Cast<NamedOnnxValue>().ToList());
+                encoder_out = runResults.First(o => o.Name == "encoder_out").AsTensor<float>().Clone();
+                x_masks = runResults.First(o => o.Name == "x_masks").AsTensor<bool>().Clone();
             }
-            Tensor<float> encoder_out = linguisticOutputs
-                .Where(o => o.Name == "encoder_out")
-                .First()
-                .AsTensor<float>();
-            Tensor<bool> x_masks = linguisticOutputs
-                .Where(o => o.Name == "x_masks")
-                .First()
-                .AsTensor<bool>();
             //Duration Predictor
             var ph_midi = phrasePhonemes
                 .SelectMany(n=>Enumerable.Repeat((Int64)n.Tone, n.Phonemes.Count))
@@ -510,7 +525,7 @@ namespace OpenUtau.Core.DiffSinger
                 durationInputs.Add(NamedOnnxValue.CreateFromTensor("word_dur", wordDurTensor));
             }
             //Speaker
-            if(dsConfig.speakers != null){
+            if(dsConfig.speakers != null && dsConfig.speakers.Count > 0){
                 var speakerEmbedManager = getSpeakerEmbedManager();
                 var speakersByPhone =  phrasePhonemes
                     .SelectMany(n => n.Phonemes)
@@ -524,16 +539,19 @@ namespace OpenUtau.Core.DiffSinger
                 ? new DiffSingerCache(durationHash, durationInputs)
                 : null;
             var durationOutputs = durationCache?.Load();
-            if (durationOutputs is null) {
-                durationOutputs = durationModel.Run(durationInputs).Cast<NamedOnnxValue>().ToList();
-                durationCache?.Save(durationOutputs);
+            List<double> durationFrames;
+            if (durationOutputs != null) {
+                durationFrames = durationOutputs.First().AsTensor<float>().Select(x => Math.Max(0.0, (double)x)).ToList();
+            } else {
+                using var dmlScope = Onnx.EnterDmlScope();
+                using var runResults = durationModel.Run(durationInputs);
+                durationCache?.Save(runResults.Cast<NamedOnnxValue>().ToList());
+                durationFrames = runResults.First().AsTensor<float>().Select(x => Math.Max(0.0, (double)x)).ToList();
             }
-            List<double> durationFrames = durationOutputs.First().AsTensor<float>().Select(x=>(double)x).ToList();
             
             //Alignment
             //(the index of the phoneme to be aligned, the Ms position of the phoneme)
-            var phAlignPoints = new List<Tuple<int, double>>();
-            phAlignPoints = CumulativeSum(phrasePhonemes.Select(n => n.Phonemes.Count).ToList(), 0)
+            var phAlignPoints = CumulativeSum(phrasePhonemes.Select(n => n.Phonemes.Count).ToList(), 0)
                 .Zip(phrasePhonemes.Skip(1), 
                     (a, b) => new Tuple<int, double>(a, timeAxis.TickPosToMsPos(b.Position)))
                 .ToList();
@@ -548,7 +566,15 @@ namespace OpenUtau.Core.DiffSinger
                 var currAlignPoint = pair.Item1;
                 var nextAlignPoint = pair.Item2;
                 alignGroup = durationFrames.GetRange(currAlignPoint.Item1, nextAlignPoint.Item1 - currAlignPoint.Item1);
-                double ratio = (nextAlignPoint.Item2 - currAlignPoint.Item2) / alignGroup.Sum();
+                double groupSum = alignGroup.Sum();
+                if (groupSum <= 1e-6 && alignGroup.Count > 0) {
+                    // Guard against zero-duration predictions that would otherwise yield NaN/Infinity alignment.
+                    for (int k = 0; k < alignGroup.Count; ++k) {
+                        alignGroup[k] = 1.0;
+                    }
+                    groupSum = alignGroup.Count;
+                }
+                double ratio = groupSum > 0 ? (nextAlignPoint.Item2 - currAlignPoint.Item2) / groupSum : 0.0;
                 positions.AddRange(stretch(alignGroup, ratio, nextAlignPoint.Item2));
             }
 

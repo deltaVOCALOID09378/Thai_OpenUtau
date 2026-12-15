@@ -503,6 +503,10 @@ Warning: this option removes custom presets.</system:String>
   <system:String x:Key="lunai.deltasynth.unreleased">Preparing for release schedule... Please wait for upcoming announcements.</system:String>
   <system:String x:Key="lunai.company">LUNAI Project</system:String>
   <system:String x:Key="lunai.website">Website</system:String>
+  <system:String x:Key="lunai.openfolder">Folder</system:String>
+  <system:String x:Key="lunai.empty">No singers match the current filter.</system:String>
+  <system:String x:Key="lunai.private">Private</system:String>
+  <system:String x:Key="lunai.unreleased">Coming Soon</system:String>
   <system:String x:Key="lunai.col.name">Name</system:String>
   <system:String x:Key="lunai.col.version">Version</system:String>
   <system:String x:Key="lunai.col.installed">Installed</system:String>

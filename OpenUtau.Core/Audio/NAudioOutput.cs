@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using NAudio.Wave;
@@ -12,7 +12,7 @@ namespace OpenUtau.Audio {
         const int Channels = 2;
 
         private readonly object lockObj = new object();
-        private DirectSoundOut directSoundOut;
+        private DirectSoundOut? directSoundOut;
         private int deviceNumber;
 
         public NAudioOutput() {

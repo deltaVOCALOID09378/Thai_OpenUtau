@@ -4,7 +4,7 @@
 // Version      : 2.0
 // Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau/ViewModels/MainWindowViewModel.cs
-// Description  : MainWindow ViewModel with Version 3.7.0 telemetry, non-blocking async Recent/Template file discovery, and FileSystemSafety cloud-placeholder guards.
+// Description  : MainWindow ViewModel with Version 4.0.0 telemetry, non-blocking async Recent/Template file discovery, and FileSystemSafety cloud-placeholder guards.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -121,7 +121,7 @@ namespace OpenUtau.App.ViewModels {
                 var ver = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version;
                 string verStr = (ver != null && (ver.Major > 0 || ver.Minor > 0 || ver.Build > 0))
                     ? $"{ver.Major}.{ver.Minor}.{Math.Max(0, ver.Build)}"
-                    : "3.7.0";
+                    : "4.0.0";
                 return $"Thai OpenUtau by DELTA SYNTH v{verStr}";
             }
         }

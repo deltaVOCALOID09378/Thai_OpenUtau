@@ -49,35 +49,42 @@ namespace OpenUtau.Core.DiffSinger
             var dictionaryNames = new string[] {GetDictionaryName(), "dsdict.yaml"};
             var g2ps = new List<IG2p>();
 
-            // Load dictionary from singer folder.
+            // Load dictionary from module folder, falling back to parent voicebank root if modular.
+            var searchDirs = new List<string> { rootPath };
+            string? parentDir = Directory.GetParent(rootPath)?.FullName;
+            if (!string.IsNullOrEmpty(parentDir) && !string.Equals(parentDir, rootPath, StringComparison.OrdinalIgnoreCase)) {
+                searchDirs.Add(parentDir);
+            }
             G2pDictionary.Builder g2pBuilder = new G2pDictionary.Builder();
             var replacements = new Dictionary<string,string>();
             bool dictFound = false;
-            foreach(var dictionaryName in dictionaryNames){
-                string dictionaryPath = Path.Combine(rootPath, dictionaryName);
-                if (File.Exists(dictionaryPath)) {
-                    try {
-                        string dictText = File.ReadAllText(dictionaryPath);
-                        var dictData = Yaml.DefaultDeserializer.Deserialize<DiffSingerG2pDictionaryData>(dictText);
-                        g2pBuilder.Load(dictData);
-                        replacements = dictData.replacementsDict();
-                        // Collect all symbols from the dictionary and add them to phonemeSymbols
-                        if (dictData.symbols != null) {
-                            foreach (var symbol in dictData.symbols) {
-                                phonemeSymbols[symbol.symbol.Trim()] = true;
+            foreach (var dir in searchDirs) {
+                foreach (var dictionaryName in dictionaryNames) {
+                    string dictionaryPath = Path.Combine(dir, dictionaryName);
+                    if (File.Exists(dictionaryPath)) {
+                        try {
+                            string dictText = File.ReadAllText(dictionaryPath);
+                            var dictData = Yaml.DefaultDeserializer.Deserialize<DiffSingerG2pDictionaryData>(dictText);
+                            g2pBuilder.Load(dictData);
+                            replacements = dictData.replacementsDict();
+                            if (dictData.symbols != null) {
+                                foreach (var symbol in dictData.symbols) {
+                                    phonemeSymbols[symbol.symbol.Trim()] = true;
+                                }
                             }
+                            Log.Information("Loaded symbols: " + string.Join(", ", phonemeSymbols.Keys));
+                        } catch (Exception e) {
+                            Log.Error(e, $"Failed to load {dictionaryPath}");
+                            throw new Exception($"Failed to load {dictionaryPath}", e);
                         }
-                        Log.Information("Loaded symbols: " + string.Join(", ", phonemeSymbols.Keys));
-                    } catch (Exception e) {
-                        Log.Error(e, $"Failed to load {dictionaryPath}");
-                        throw new Exception($"Failed to load {dictionaryPath}", e);
+                        dictFound = true;
+                        break;
                     }
-                    dictFound = true;
-                    break;
                 }
+                if (dictFound) break;
             }
-            if(!dictFound){
-                var triedPaths = string.Join(", ", dictionaryNames.Select(n => Path.Combine(rootPath, n)));
+            if (!dictFound) {
+                var triedPaths = string.Join(", ", searchDirs.SelectMany(d => dictionaryNames.Select(n => Path.Combine(d, n))));
                 throw new FileNotFoundException(
                     $"No dictionary file found. Tried: {triedPaths}");
             }

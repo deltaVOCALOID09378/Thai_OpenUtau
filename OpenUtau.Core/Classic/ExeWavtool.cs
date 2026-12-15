@@ -1,10 +1,10 @@
 // ============================================================================
-// Date : 05/12/2026 (B.E. 2569 / A.D. 2026)
+// Date : 14/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name : ExeWavtool.cs
-// Version : 1.3
+// Version : 1.5
 // Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau.Core/Classic/ExeWavtool.cs
-// Description : High-speed external wavtool driver using per-phrase isolated batch files (no global tempBatLock) for concurrent concatenation.
+// Description : High-speed external wavtool driver using per-phrase isolated batch files with null-safe resampler path resolution.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -143,13 +143,8 @@ namespace OpenUtau.Classic {
             writer.WriteLine("");
         }
 
-<<<<<<< Updated upstream
-        void WriteItem(StreamWriter writer, ResamplerItem item, int index, int total) {
-            writer.WriteLine($"@set resamp={ConvertIfNeeded(item.resampler?.FilePath ?? string.Empty)}");
-=======
         void WriteItem(StreamWriter writer, StringBuilder sb, ResamplerItem item, int index, int total) {
-            writer.WriteLine($"@set resamp={ConvertIfNeeded(item.resampler.FilePath)}");
->>>>>>> Stashed changes
+            writer.WriteLine($"@set resamp={ConvertIfNeeded(item.resampler?.FilePath ?? string.Empty)}");
             writer.WriteLine($"@set params={item.volume} {item.modulation} !{item.tempo:G999} {Base64.Base64EncodeInt12(item.pitches)}");
             writer.WriteLine($"@set flag=\"{EscapeFlags(item.GetFlagsString())}\"");
             writer.WriteLine($"@set env={GetEnvelope(sb, item)}");

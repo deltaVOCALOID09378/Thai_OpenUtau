@@ -74,13 +74,15 @@ namespace OpenUtau.Core.DiffSinger {
         }
 
         static void ApplyInterpolation(float[] f0, IReadOnlyList<VariancePatchRange> ranges, float frameMs) {
-            int crossfadeFrames = Math.Clamp((int)Math.Round(CrossfadeMs / frameMs), 1, 20);
+            int crossfadeFrames = Math.Clamp((int)Math.Round(CrossfadeMs / Math.Max(frameMs, 1f)), 1, 20);
             var weights = BuildWeights(f0.Length, ranges, crossfadeFrames);
             foreach (var range in ranges) {
                 int left = range.start - 1;
                 int right = range.end;
                 float f0Left = left >= 0 ? f0[left] : f0[Math.Clamp(range.start, 0, f0.Length - 1)];
                 float f0Right = right < f0.Length ? f0[right] : f0[Math.Clamp(range.end - 1, 0, f0.Length - 1)];
+                bool useLogPitch = f0Left > 1f && f0Right > 1f;
+                float logRatio = useLogPitch ? MathF.Log(f0Right / f0Left) : 0f;
                 int span = range.end - range.start;
                 for (int i = range.start; i < range.end; ++i) {
                     float weight = weights[i];
@@ -88,8 +90,26 @@ namespace OpenUtau.Core.DiffSinger {
                         continue;
                     }
                     float t = span <= 1 ? 0.5f : (i - range.start) / (span - 1f);
-                    float target = f0Left + (f0Right - f0Left) * t;
+                    float target = useLogPitch
+                        ? f0Left * MathF.Exp(logRatio * t)
+                        : f0Left + (f0Right - f0Left) * t;
                     f0[i] = f0[i] + weight * (target - f0[i]);
+                }
+                // Smoothly taper 1-2 boundary frames adjacent to the unvoiced consonant to eliminate pitch step artifacts.
+                int wingFrames = Math.Min(2, crossfadeFrames);
+                for (int k = 1; k <= wingFrames; ++k) {
+                    int idxL = range.start - k;
+                    if (idxL >= 1 && idxL < f0.Length - 1) {
+                        float w = 0.25f / k;
+                        float neighbor = (f0[idxL - 1] + f0[idxL + 1]) * 0.5f;
+                        f0[idxL] += w * (neighbor - f0[idxL]);
+                    }
+                    int idxR = range.end - 1 + k;
+                    if (idxR >= 1 && idxR < f0.Length - 1) {
+                        float w = 0.25f / k;
+                        float neighbor = (f0[idxR - 1] + f0[idxR + 1]) * 0.5f;
+                        f0[idxR] += w * (neighbor - f0[idxR]);
+                    }
                 }
             }
         }

@@ -1,27 +1,26 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 12 ธันวาคม พ.ศ. 2569 / 12 December 2026
-// 2. ชื่อไฟล์โค้ด: ArpasingPhonemizer.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 2.5
-// 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau / Stakira ]
-// 5. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Plugin.Builtin/ArpasingPhonemizer.cs
-// 6. รายละเอียดการแก้ไขงาน: เพิ่มระบบปรับอัตราส่วน V-C สำหรับสระ ay/aw (สระเสียงยาวแบบ VC มาตรฐาน)
-//    และเพิ่มกฎแบ่งพื้นที่เสียง 50/50 สำหรับตัวสะกดคำพิเศษ (รองรับไฟล์ตั้งค่าและแท็ก ~50) โดยคงโค้ดเดิมครบถ้วน
+// Date         : 14/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : ArpasingPhonemizer.cs
+// Version      : 2.8
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Contributors ]
+// File Location: OpenUtau.Plugin.Builtin/ArpasingPhonemizer.cs
+// Description  : Unified English Arpasing Phonemizer combining embedded English-ARP.txt, FileSystemSafety cloud-placeholder guard, "a" -> "aa" priority override, VV oto fallback, Thai repeat ("ๆ"), ay/aw diphthong VC ratio, and 50/50 special coda split rule.
 // ============================================================================
 
-<<<<<<< Updated upstream
 #nullable enable
 
-=======
->>>>>>> Stashed changes
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 using OpenUtau.Api;
+using OpenUtau.Core;
 using OpenUtau.Core.G2p;
 using OpenUtau.Core.Ustx;
+using OpenUtau.Core.Util;
 using Serilog;
 
 namespace OpenUtau.Plugin.Builtin {
@@ -34,6 +33,19 @@ namespace OpenUtau.Plugin.Builtin {
     /// </summary>
     [Phonemizer("English Arpasing Phonemizer", "EN ARPA", language: "EN")]
     public class ArpasingPhonemizer : LatinDiphonePhonemizer {
+        private static readonly string[] arpVowels = new string[] {
+            "aa", "ae", "ah", "ao", "aw", "ay", "eh", "er", "ey", "ih", "iy", "ow", "oy", "uh", "uw", "ax"
+        };
+
+        private static readonly string[] arpConsonants = new string[] {
+            "b", "ch", "d", "dh", "dr", "dx", "f", "g", "hh", "jh", "k", "l", "m", "n", "ng", "p", "q", "r", "s", "sh", "t", "th", "tr", "v", "w", "y", "z", "zh", "-"
+        };
+
+        private static IG2p? cachedEnglishArpDict;
+        private static string? cachedArpFilePath;
+        private static DateTime cachedArpLastWriteUtc;
+        private static readonly object dictLock = new object();
+
         // Thread-safe dictionary cache keyed by file path to minimize disk I/O and YAML re-parsing.
         private static readonly ConcurrentDictionary<string, CachedDictionary> DictCache =
             new ConcurrentDictionary<string, CachedDictionary>(StringComparer.OrdinalIgnoreCase);
@@ -65,72 +77,241 @@ namespace OpenUtau.Plugin.Builtin {
             };
 
         // Acoustic ratio constants (preserved & extended from DELTA SYNTH timing guidelines).
-        private const double DiphthongAyAwVcRatio = 0.36;   // ~36% VC glide share (elongated vowel feel while keeping next word clear)
-        private const double SpecialCodaFiftyFiftyRatio = 0.50; // 50/50 split rule for special coda words
-        private const double MinSafeSpacingMs = 10.0;        // Minimum 10 ms safety floor to prevent consonant clipping
+        private const double DiphthongAyAwVcRatio = 0.36;
+        private const double SpecialCodaFiftyFiftyRatio = 0.50;
+        private const double MinSafeSpacingMs = 10.0;
 
         private sealed class CachedDictionary {
             public DateTime LastWriteUtc { get; init; }
-            public IG2p Dictionary { get; init; }
+            public required IG2p Dictionary { get; init; }
         }
 
         private sealed class CachedWordSet {
             public DateTime LastWriteUtc { get; init; }
-            public HashSet<string> Words { get; init; }
+            public required HashSet<string> Words { get; init; }
+        }
+
+        private static IG2p CreatePriorityOverrideDict() {
+            var builder = G2pDictionary.NewBuilder();
+            foreach (var v in arpVowels) {
+                builder.AddSymbol(v, true);
+            }
+            foreach (var c in arpConsonants) {
+                bool isGlide = c == "w" || c == "y" || c == "r" || c == "l";
+                builder.AddSymbol(c, false, isGlide);
+            }
+            builder.AddEntry("a", new[] { "aa" });
+            return builder.Build();
         }
 
         public ArpasingPhonemizer() {
             try {
+                ConsonantLength = 25;
                 Initialize();
             } catch (Exception e) {
                 Log.Error(e, "[ArpasingPhonemizer] Failed to initialize.");
             }
         }
 
+        private static void ParseArpStreamIntoBuilder(Stream stream, G2pDictionary.Builder arpBuilder) {
+            using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true, bufferSize: 65536, leaveOpen: true);
+            string? rawLine;
+            while ((rawLine = reader.ReadLine()) != null) {
+                string line = rawLine.Trim();
+                if (string.IsNullOrEmpty(line) || line.StartsWith(";") || line.StartsWith("!") || line.StartsWith("#")) {
+                    continue;
+                }
+
+                // Support double-space, tab, '=', and single-space delimiters.
+                int splitIndex = line.IndexOf("  ", StringComparison.Ordinal);
+                if (splitIndex < 0) splitIndex = line.IndexOf('\t');
+                if (splitIndex < 0) splitIndex = line.IndexOf('=');
+                if (splitIndex < 0) splitIndex = line.IndexOf(' ');
+
+                if (splitIndex > 0) {
+                    string word = line.Substring(0, splitIndex).Trim().ToLowerInvariant();
+                    string phnStr = line.Substring(splitIndex + 1).Trim().ToLowerInvariant();
+
+                    // Skip numbered homograph variants like word(1) and retain the primary entry.
+                    bool isVariant = word.Contains('(');
+                    word = Regex.Replace(word, @"\(\d*\)$", "");
+                    if (string.IsNullOrEmpty(word) || isVariant) {
+                        continue;
+                    }
+
+                    string[] phonemes = phnStr.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries)
+                        .Select(p => Regex.Replace(p, @"\d+$", ""))
+                        .ToArray();
+
+                    if (phonemes.Length > 0) {
+                        arpBuilder.AddEntry(word, phonemes);
+                    }
+                }
+            }
+        }
+
+        public static IG2p? GetOrLoadEnglishArpDictionary(string pluginDir) {
+            var candidatePaths = new List<string>();
+            if (!string.IsNullOrEmpty(pluginDir)) {
+                candidatePaths.Add(Path.Combine(pluginDir, "English-ARP.txt"));
+                candidatePaths.Add(Path.Combine(pluginDir, "Dictionary", "English-ARP.txt"));
+                candidatePaths.Add(Path.Combine(pluginDir, "Dictionaries", "English-ARP.txt"));
+            }
+            try {
+                string? asmLoc = typeof(ArpasingPhonemizer).Assembly.Location;
+                if (!string.IsNullOrEmpty(asmLoc)) {
+                    string? asmDir = Path.GetDirectoryName(asmLoc);
+                    if (!string.IsNullOrEmpty(asmDir)) {
+                        candidatePaths.Add(Path.Combine(asmDir, "English-ARP.txt"));
+                        candidatePaths.Add(Path.Combine(asmDir, "Dictionary", "English-ARP.txt"));
+                        candidatePaths.Add(Path.Combine(asmDir, "Dictionaries", "English-ARP.txt"));
+                    }
+                }
+            } catch { }
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            if (!string.IsNullOrEmpty(baseDir)) {
+                candidatePaths.Add(Path.Combine(baseDir, "Dictionaries", "English-ARP.txt"));
+                candidatePaths.Add(Path.Combine(baseDir, "Dictionary", "English-ARP.txt"));
+                candidatePaths.Add(Path.Combine(baseDir, "Plugins", "English-ARP.txt"));
+            }
+            try {
+                if (PathManager.Inst != null) {
+                    if (!string.IsNullOrEmpty(PathManager.Inst.PluginsPath)) {
+                        candidatePaths.Add(Path.Combine(PathManager.Inst.PluginsPath, "English-ARP.txt"));
+                        candidatePaths.Add(Path.Combine(PathManager.Inst.PluginsPath, "Dictionary", "English-ARP.txt"));
+                    }
+                    if (!string.IsNullOrEmpty(PathManager.Inst.DictionariesPath)) {
+                        candidatePaths.Add(Path.Combine(PathManager.Inst.DictionariesPath, "English-ARP.txt"));
+                    }
+                }
+            } catch { }
+
+            string? arpPath = candidatePaths.FirstOrDefault(FileSystemSafety.IsReadableLocalFile);
+            DateTime currentWriteUtc = (!string.IsNullOrEmpty(arpPath) && FileSystemSafety.IsReadableLocalFile(arpPath))
+                ? File.GetLastWriteTimeUtc(arpPath)
+                : DateTime.MinValue;
+
+            if (cachedEnglishArpDict != null && cachedArpFilePath == arpPath && cachedArpLastWriteUtc == currentWriteUtc) {
+                return cachedEnglishArpDict;
+            }
+
+            lock (dictLock) {
+                if (cachedEnglishArpDict != null && cachedArpFilePath == arpPath && cachedArpLastWriteUtc == currentWriteUtc) {
+                    return cachedEnglishArpDict;
+                }
+
+                var arpBuilder = G2pDictionary.NewBuilder();
+                foreach (var v in arpVowels) {
+                    arpBuilder.AddSymbol(v, true);
+                }
+                foreach (var c in arpConsonants) {
+                    bool isGlide = c == "w" || c == "y" || c == "r" || c == "l";
+                    arpBuilder.AddSymbol(c, false, isGlide);
+                }
+
+                bool loadedAny = false;
+
+                // 1. Load embedded English-ARP.txt from plugin DLL first.
+                var asm = typeof(ArpasingPhonemizer).Assembly;
+                using (var embeddedStream = asm.GetManifestResourceStream("OpenUtau.Plugin.Builtin.Dictionary.English-ARP.txt")) {
+                    if (embeddedStream != null) {
+                        ParseArpStreamIntoBuilder(embeddedStream, arpBuilder);
+                        loadedAny = true;
+                    }
+                }
+
+                // 2. Overlay external hydrated English-ARP.txt on disk if present.
+                if (!string.IsNullOrEmpty(arpPath) && FileSystemSafety.IsReadableLocalFile(arpPath)) {
+                    using var fs = new FileStream(arpPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                    ParseArpStreamIntoBuilder(fs, arpBuilder);
+                    loadedAny = true;
+                }
+
+                if (!loadedAny) {
+                    return null;
+                }
+
+                cachedEnglishArpDict = arpBuilder.Build();
+                cachedArpFilePath = arpPath;
+                cachedArpLastWriteUtc = currentWriteUtc;
+                return cachedEnglishArpDict;
+            }
+        }
+
         protected override IG2p LoadG2p() {
             var g2ps = new List<IG2p>();
 
-            // 1. Load primary dictionary from plugin folder (with auto-template creation).
-            string path = Path.Combine(PluginDir, "arpasing.yaml");
-            if (!File.Exists(path)) {
-                Directory.CreateDirectory(PluginDir);
-                File.WriteAllBytes(path, Data.Resources.arpasing_template);
-            }
-            AddCachedDictionary(g2ps, path);
+            try {
+                // 0. Priority Override: enforce "a" -> "aa" ahead of all dictionaries.
+                g2ps.Add(CreatePriorityOverrideDict());
 
-            // 2. Load optional user override dictionary from plugin folder if present.
-            string customPluginDict = Path.Combine(PluginDir, "arpasing_custom.yaml");
-            if (File.Exists(customPluginDict)) {
-                AddCachedDictionary(g2ps, customPluginDict);
-            }
-
-            // 3. Load optional central DELTA SYNTH dictionary via environment variable (machine-independent).
-            string centralDir = Environment.GetEnvironmentVariable("DELTA_SYNTH_CENTRAL");
-            if (!string.IsNullOrWhiteSpace(centralDir)) {
-                string centralDict = Path.Combine(centralDir, "Dictionaries", "arpasing.yaml");
-                if (File.Exists(centralDict)) {
-                    AddCachedDictionary(g2ps, centralDict);
+                // 1. Load singer-specific custom arpasing.yaml if locally hydrated.
+                if (singer != null && singer.Found && singer.Loaded && !string.IsNullOrWhiteSpace(singer.Location)) {
+                    string file = Path.Combine(singer.Location, "arpasing.yaml");
+                    if (FileSystemSafety.IsReadableLocalFile(file)) {
+                        AddCachedDictionary(g2ps, file);
+                    }
                 }
-            }
 
-            // 4. Load singer-specific dictionary from voicebank folder.
-            if (singer != null && singer.Found && singer.Loaded && !string.IsNullOrWhiteSpace(singer.Location)) {
-                string file = Path.Combine(singer.Location, "arpasing.yaml");
-                if (File.Exists(file)) {
-                    AddCachedDictionary(g2ps, file);
+                // 2. Load plugin-folder arpasing.yaml if locally hydrated, falling back to embedded template if cloud-dehydrated.
+                bool loadedPluginYaml = false;
+                if (!string.IsNullOrWhiteSpace(PluginDir)) {
+                    string path = Path.Combine(PluginDir, "arpasing.yaml");
+                    if (!File.Exists(path) && !FileSystemSafety.IsCloudPlaceholder(PluginDir)) {
+                        try {
+                            Directory.CreateDirectory(PluginDir);
+                            File.WriteAllBytes(path, Data.Resources.arpasing_template);
+                        } catch (Exception writeEx) {
+                            Log.Debug(writeEx, "[ArpasingPhonemizer] Could not materialize arpasing.yaml on disk; using in-memory template.");
+                        }
+                    }
+                    if (FileSystemSafety.IsReadableLocalFile(path)) {
+                        AddCachedDictionary(g2ps, path);
+                        loadedPluginYaml = true;
+                    }
+
+                    // 2b. Load optional user override dictionary from plugin folder if locally hydrated.
+                    string customPluginDict = Path.Combine(PluginDir, "arpasing_custom.yaml");
+                    if (FileSystemSafety.IsReadableLocalFile(customPluginDict)) {
+                        AddCachedDictionary(g2ps, customPluginDict);
+                    }
                 }
-            }
+                if (!loadedPluginYaml) {
+                    g2ps.Add(G2pDictionary.NewBuilder().Load(Encoding.UTF8.GetString(Data.Resources.arpasing_template)).Build());
+                }
 
-            // 5. Load base CMU/Arpabet G2P engine as final fallback.
-            g2ps.Add(new ArpabetG2p());
+                // 2c. Load optional central DELTA SYNTH dictionary via environment variable (machine-independent).
+                string? centralDir = Environment.GetEnvironmentVariable("DELTA_SYNTH_CENTRAL");
+                if (!string.IsNullOrWhiteSpace(centralDir)) {
+                    string centralDict = Path.Combine(centralDir, "Dictionaries", "arpasing.yaml");
+                    if (FileSystemSafety.IsReadableLocalFile(centralDict)) {
+                        AddCachedDictionary(g2ps, centralDict);
+                    }
+                }
+
+                // 3. Load primary English-ARP.txt dictionary (embedded + optional hydrated disk overlay).
+                var englishArp = GetOrLoadEnglishArpDictionary(PluginDir ?? string.Empty);
+                if (englishArp != null) {
+                    g2ps.Add(englishArp);
+                }
+
+                // 4. Load neural ArpabetG2p fallback for unseen words/slang.
+                g2ps.Add(new ArpabetG2p());
+            } catch (Exception e) {
+                Log.Error(e, "[ArpasingPhonemizer] Dictionary Loading Error.");
+                throw;
+            }
 
             return new G2pFallbacks(g2ps.ToArray());
         }
 
         private static void AddCachedDictionary(List<IG2p> g2ps, string filePath) {
             try {
+                if (!FileSystemSafety.IsReadableLocalFile(filePath)) {
+                    return;
+                }
                 DateTime writeTime = File.GetLastWriteTimeUtc(filePath);
-                if (DictCache.TryGetValue(filePath, out var cached) && cached.LastWriteUtc == writeTime && cached.Dictionary != null) {
+                if (DictCache.TryGetValue(filePath, out var cached) && cached.LastWriteUtc == writeTime) {
                     g2ps.Add(cached.Dictionary);
                     return;
                 }
@@ -154,14 +335,14 @@ namespace OpenUtau.Plugin.Builtin {
                 return;
             }
 
-            // Resolve Thai repeat symbol ("ๆ") by inheriting the preceding valid lyric group.
-            string lastValidLyric = null;
+            // Resolve Thai repeat symbol by inheriting the preceding valid lyric group.
+            string? lastValidLyric = null;
             for (int i = 0; i < groups.Length; i++) {
                 if (groups[i] == null || groups[i].Length == 0) {
                     continue;
                 }
 
-                string current = groups[i][0].lyric?.Trim();
+                string? current = groups[i][0].lyric?.Trim();
                 if (string.IsNullOrEmpty(current)) {
                     continue;
                 }
@@ -175,7 +356,7 @@ namespace OpenUtau.Plugin.Builtin {
         }
 
         protected override string[] GetSymbols(Note note) {
-            string raw = note.lyric;
+            string? raw = note.lyric;
             if (string.IsNullOrWhiteSpace(raw)) {
                 return base.GetSymbols(note);
             }
@@ -186,7 +367,7 @@ namespace OpenUtau.Plugin.Builtin {
             workingNote.lyric = trimmed;
 
             // Preserve control markers (+, +~, +*, +2, -, R) and explicit phonetic hints ([...]).
-            if (IsControlOrRestLyric(trimmed) || trimmed.Contains("[")) {
+            if (IsControlOrRestLyric(trimmed) || trimmed.Contains('[')) {
                 return base.GetSymbols(workingNote);
             }
 
@@ -194,7 +375,7 @@ namespace OpenUtau.Plugin.Builtin {
             if (string.Equals(trimmed, "a", StringComparison.OrdinalIgnoreCase)) {
                 string[] aSymbols = base.GetSymbols(workingNote);
                 if (aSymbols == null || aSymbols.Length == 0 || aSymbols.Length > 2) {
-                    return new[] { "ah" };
+                    return new[] { "aa" };
                 }
                 return aSymbols;
             }
@@ -220,7 +401,7 @@ namespace OpenUtau.Plugin.Builtin {
                 }
             }
 
-            return direct;
+            return direct ?? Array.Empty<string>();
         }
 
         public override Result Process(Note[] notes, Note? prev, Note? next, Note? prevNeighbour, Note? nextNeighbour, Note[] prevs) {
@@ -313,54 +494,54 @@ namespace OpenUtau.Plugin.Builtin {
         }
 
         protected override Dictionary<string, string[]> LoadVowelFallbacks() {
-            // Preserves all original Arpasing vowel fallbacks and extends coverage for schwa, rhotic, and diphthongs.
-            return "aa=ah,ae;ae=ah,aa;ah=aa,ae;ao=ow;ow=ao;eh=ae;ih=iy;iy=ih;uh=uw;uw=uh;aw=ao;ax=ah,ih;er=ah,r;ay=aa,iy;ey=eh,iy;oy=ao,iy"
+            return "aa=ah,ae;ae=ah,aa;ah=aa,ae;ao=ow,aa;ow=ao;eh=ae;ih=iy;iy=ih;uh=uw;uw=uh;aw=ao,ah;ax=ah,eh,ih;er=ah,r;ay=aa,iy;ey=eh,iy;oy=ao,iy"
                 .Split(';')
                 .Select(entry => entry.Split('='))
                 .ToDictionary(parts => parts[0], parts => parts[1].Split(','));
         }
 
-        protected override Dictionary<string, string[]> LoadConsonantFallbacks() {
-            // Provides graceful fallbacks for voicebanks missing rare Arpabet consonants or glottal stops.
-            return "zh=sh,jh;dh=d,th;th=s,t;jh=ch,d;ch=sh,t;ng=n,g;dx=d,t;q=-"
+        private static readonly Dictionary<string, string[]> ConsonantFallbacks =
+            "zh=sh,jh;dh=d,th;th=s,t;jh=ch,d;ch=sh,t;ng=n,g;dx=d,t;q=-"
                 .Split(';')
                 .Select(entry => entry.Split('='))
                 .ToDictionary(parts => parts[0], parts => parts[1].Split(','));
-        }
 
-        protected override double GetTransitionBasicLengthMs(string alias = "") {
-            double baseMs = base.GetTransitionBasicLengthMs(alias);
-
-            // Enforce minimum-safe spacing floor (10 ms) to prevent consonant clipping and phase clicks.
-            if (string.IsNullOrWhiteSpace(alias)) {
-                return Math.Max(baseMs, MinSafeSpacingMs);
+        protected override string GetPhonemeOrFallback(string prevSymbol, string symbol, int tone, string color, string alt) {
+            if (g2p != null && g2p.IsVowel(prevSymbol) && g2p.IsVowel(symbol)) {
+                if (singer != null && singer.TryGetMappedOto($"{prevSymbol} {symbol}", tone, color, out var vvOto)) {
+                    return vvOto.Alias;
+                }
+                prevSymbol = "-";
             }
-
-            string token = alias.Trim();
-            string[] parts = token.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-
-            // Diphthong ay / aw in V-C transitions: use standard VC behavior with moderately longer vowel glide
-            // so the diphthong holds its character while keeping the next word clear.
-            if (parts.Length == 2 && ExtendedDiphthongVowels.Contains(parts[0]) && parts[1] != "-") {
-                return Math.Max(baseMs * 1.38, 24.0);
+            if (singer != null) {
+                if (!string.IsNullOrEmpty(alt) && singer.TryGetMappedOto($"{prevSymbol} {symbol}{alt}", tone, color, out var oto)) {
+                    return oto.Alias;
+                }
+                if (singer.TryGetMappedOto($"{prevSymbol} {symbol}", tone, color, out var oto1)) {
+                    return oto1.Alias;
+                }
+                if (vowelFallback.TryGetValue(symbol, out string[]? fallbacks)) {
+                    foreach (var fallback in fallbacks) {
+                        if (singer.TryGetMappedOto($"{prevSymbol} {fallback}", tone, color, out var oto2)) {
+                            return oto2.Alias;
+                        }
+                    }
+                }
+                if (ConsonantFallbacks.TryGetValue(symbol, out string[]? consFallbacks)) {
+                    foreach (var fallback in consFallbacks) {
+                        if (singer.TryGetMappedOto($"{prevSymbol} {fallback}", tone, color, out var otoCons)) {
+                            return otoCons.Alias;
+                        }
+                    }
+                }
+                if (prevSymbol == "-" && singer.TryGetMappedOto($"- {symbol}", tone, color, out var oto3)) {
+                    return oto3.Alias;
+                }
+                if (singer.TryGetMappedOto(symbol, tone, color, out var otoSingle)) {
+                    return otoSingle.Alias;
+                }
             }
-
-            // V- and VC- trailing releases: allocate balanced tail space (~25% - 30% guideline).
-            if (token.EndsWith("-", StringComparison.Ordinal)) {
-                return Math.Max(baseMs * 1.15, 18.0);
-            }
-
-            // Stops and affricates (p, b, t, d, k, g, ch, jh): keep crisp transient attack without muddiness.
-            if (Regex.IsMatch(token, @"\b(p|b|t|d|k|g|ch|jh)\b")) {
-                return Math.Max(baseMs * 0.90, MinSafeSpacingMs);
-            }
-
-            // Fricatives and liquids/nasals (s, sh, z, zh, f, v, th, dh, l, r, m, n, ng): slightly wider blend.
-            if (Regex.IsMatch(token, @"\b(s|sh|z|zh|f|v|th|dh|l|r|m|n|ng)\b")) {
-                return Math.Max(baseMs * 1.10, 12.0);
-            }
-
-            return Math.Max(baseMs, MinSafeSpacingMs);
+            return $"{prevSymbol} {symbol}{alt}";
         }
 
         private int EstimateMinSafeTicks(int referenceTickPos) {
@@ -409,12 +590,12 @@ namespace OpenUtau.Plugin.Builtin {
 
         private static bool ContainsWordInCachedFile(string filePath, string word) {
             try {
-                if (!File.Exists(filePath)) {
+                if (!FileSystemSafety.IsReadableLocalFile(filePath)) {
                     return false;
                 }
 
                 DateTime writeTime = File.GetLastWriteTimeUtc(filePath);
-                if (!SpecialWordFileCache.TryGetValue(filePath, out var cached) || cached.LastWriteUtc != writeTime || cached.Words == null) {
+                if (!SpecialWordFileCache.TryGetValue(filePath, out var cached) || cached.LastWriteUtc != writeTime) {
                     var loadedWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     foreach (string line in File.ReadAllLines(filePath)) {
                         string item = line.Trim();
@@ -456,7 +637,7 @@ namespace OpenUtau.Plugin.Builtin {
             return result;
         }
 
-        private static string ExtractNormalizedWord(string rawLyric, out bool hasFiftyFiftyTag) {
+        private static string ExtractNormalizedWord(string? rawLyric, out bool hasFiftyFiftyTag) {
             hasFiftyFiftyTag = false;
             if (string.IsNullOrWhiteSpace(rawLyric)) {
                 return string.Empty;

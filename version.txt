@@ -1,5 +1,5 @@
-Version=3.7.0
-BaseVersion=3.7
-LastDate=2026-12-02
+Version=4.0.0
+BaseVersion=4.0
+LastDate=2026-12-16
 BuildNumber=0
 ModifiedFilesCount=0

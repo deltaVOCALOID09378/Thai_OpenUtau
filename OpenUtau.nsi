@@ -1,16 +1,16 @@
 ; ============================================================================
-; Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
+; Date         : 16/12/2026 (B.E. 2569 / A.D. 2026)
 ; File Name    : OpenUtau.nsi
-; Version      : 1.8
+; Version      : 2.0
 ; Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by UTAU THAILAND, stakira, Ferina and Printmov ]
 ; File Location: OpenUtau.nsi
-; Description  : Professional NSIS installer configuration aligned to v3.7.0 with Registry checks, MUI_ICON, and clean Uninstaller shortcuts.
+; Description  : Professional NSIS installer configuration aligned to v4.0.0 with Registry checks, MUI_ICON, and clean Uninstaller shortcuts.
 ; ============================================================================
 
 ManifestDPIAware true
 
 !ifndef PRODUCT_VERSION
-  !define PRODUCT_VERSION "3.7.0"
+  !define PRODUCT_VERSION "4.0.0"
 !endif
 !ifndef ARCH
   !define ARCH "x64"

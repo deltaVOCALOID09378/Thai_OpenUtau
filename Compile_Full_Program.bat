@@ -14,13 +14,13 @@ rem                verifies self-contained hostfxr/includedFrameworks integrity 
 rem ======================================================================
 
 setlocal enabledelayedexpansion
-title DELTA SYNTH - Thai OpenUtau Full Program Compiler v3.7.0
+title DELTA SYNTH - Thai OpenUtau Full Program Compiler v4.0.0
 color 0B
 chcp 65001 >nul
 set "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1"
 
 echo ======================================================================
-echo       DELTA SYNTH - Thai OpenUtau Full Program Compiler v3.7.0
+echo       DELTA SYNTH - Thai OpenUtau Full Program Compiler v4.0.0
 echo       Compiles the entire solution into a ready-to-run package
 echo       Target Workspace: D:\Program Developing\Thai_OpenUtau\
 echo ======================================================================

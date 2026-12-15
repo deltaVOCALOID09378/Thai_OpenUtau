@@ -91,8 +91,17 @@ namespace OpenUtau.Core.DiffSinger{
         }
 
         protected IG2p LoadG2p(string rootPath) {
-            // Load dictionary from singer folder.
+            // Load dictionary from module folder, falling back to parent voicebank root if modular.
             string file = Path.Combine(rootPath, "dsdict.yaml");
+            if (!File.Exists(file)) {
+                string? parent = Directory.GetParent(rootPath)?.FullName;
+                if (!string.IsNullOrEmpty(parent)) {
+                    string parentFile = Path.Combine(parent, "dsdict.yaml");
+                    if (File.Exists(parentFile)) {
+                        file = parentFile;
+                    }
+                }
+            }
             if(!File.Exists(file)){
                 throw new Exception($"File not found: {file}");
             }
@@ -115,11 +124,20 @@ namespace OpenUtau.Core.DiffSinger{
         }
 
         int PhonemeTokenize(string phoneme){
-            bool success = phonemeTokens.TryGetValue(phoneme, out int token);
-            if(!success){
-                throw new Exception($"Phoneme \"{phoneme}\" isn't supported by variance model. Please check {Path.Combine(rootPath, dsConfig.phonemes)}");
+            if (phonemeTokens.TryGetValue(phoneme, out int token)) {
+                return token;
             }
-            return token;
+            int slash = phoneme.IndexOf('/');
+            if (slash >= 0 && slash + 1 < phoneme.Length && phonemeTokens.TryGetValue(phoneme.Substring(slash + 1), out token)) {
+                return token;
+            }
+            if (languageIds.Count == 1) {
+                string singleLang = languageIds.Keys.First();
+                if (phonemeTokens.TryGetValue($"{singleLang}/{phoneme}", out token)) {
+                    return token;
+                }
+            }
+            throw new Exception($"Phoneme \"{phoneme}\" isn't supported by variance model. Please check {Path.Combine(rootPath, dsConfig.phonemes)}");
         }
 
         public VarianceResult Process(RenderPhrase phrase){
@@ -174,17 +192,22 @@ namespace OpenUtau.Core.DiffSinger{
                 ? new DiffSingerCache(linguisticHash, linguisticInputs)
                 : null;
             var linguisticOutputs = linguisticCache?.Load();
-            if (linguisticOutputs is null) {
-                linguisticOutputs = linguisticModel.Run(linguisticInputs).Cast<NamedOnnxValue>().ToList();
+            Tensor<float> encoder_out;
+            if (linguisticOutputs != null) {
+                encoder_out = linguisticOutputs
+                    .First(o => o.Name == "encoder_out")
+                    .AsTensor<float>();
+            } else {
+                using var runResults = linguisticModel.Run(linguisticInputs);
                 if (linguisticCache != null) {
-                    linguisticCache.Save(linguisticOutputs);
+                    linguisticCache.Save(runResults.Cast<NamedOnnxValue>().ToList());
                     phrase.AddCacheFile(linguisticCache.Filename);
                 }
+                encoder_out = runResults
+                    .First(o => o.Name == "encoder_out")
+                    .AsTensor<float>()
+                    .Clone();
             }
-            Tensor<float> encoder_out = linguisticOutputs
-                .Where(o => o.Name == "encoder_out")
-                .First()
-                .AsTensor<float>();
 
             //Variance Predictor
             var pitch = DiffSingerUtils.SampleCurve(phrase, phrase.pitches, 0, frameMs, totalFrames, headFrames, tailFrames, 
@@ -243,7 +266,7 @@ namespace OpenUtau.Core.DiffSinger{
             AddVarianceInput(NamedOnnxValue.CreateFromTensor("retake",
                 new DenseTensor<bool>(retake, new int[] { retake.Length }, false)
                 .Reshape(new int[] { 1, totalFrames, numVariances })));
-            var steps = Preferences.Default.DiffSingerStepsVariance;
+            var steps = Math.Max(1, Preferences.Default.DiffSingerStepsVariance);
             if (dsConfig.useContinuousAcceleration) {
                 AddVarianceInput(NamedOnnxValue.CreateFromTensor("steps",
                     new DenseTensor<long>(new long[] { steps }, new int[] { 1 }, false)));
@@ -258,7 +281,7 @@ namespace OpenUtau.Core.DiffSinger{
             }
             //Speaker
             float[]? speakerEmbed = null;
-            if(dsConfig.speakers != null) {
+            if(dsConfig.speakers != null && dsConfig.speakers.Count > 0) {
                 var speakerEmbedManager = getSpeakerEmbedManager();
                 var spkEmbedTensor = speakerEmbedManager.PhraseSpeakerEmbedByFrame(phrase, ph_dur, frameMs, totalFrames, headFrames, tailFrames);
                 speakerEmbed = spkEmbedTensor.ToArray();
@@ -336,41 +359,27 @@ namespace OpenUtau.Core.DiffSinger{
                         .Reshape(new[] { 1, totalFrames, numVariances }));
             }
             Onnx.VerifyInputNames(varianceModel, varianceInputs);
-            var varianceOutputs = varianceModel.Run(varianceInputs).Cast<NamedOnnxValue>().ToList();
-            Tensor<float>? energy_pred = dsConfig.predict_energy
-                ? varianceOutputs
-                    .Where(o => o.Name == "energy_pred")
-                    .First()
-                    .AsTensor<float>()
-                : null;
-            Tensor<float>? breathiness_pred = dsConfig.predict_breathiness
-                ? varianceOutputs
-                    .Where(o => o.Name == "breathiness_pred")
-                    .First()
-                    .AsTensor<float>()
-                : null;
-            Tensor<float>? voicing_pred = dsConfig.predict_voicing
-                ? varianceOutputs
-                    .Where(o => o.Name == "voicing_pred")
-                    .First()
-                    .AsTensor<float>()
-                : null;
-            Tensor<float>? tension_pred = dsConfig.predict_tension
-                ? varianceOutputs
-                    .Where(o => o.Name == "tension_pred")
-                    .First()
-                    .AsTensor<float>()
-                : null;
-            var result = new VarianceResult{
-                energy = energy_pred?.ToArray(),
-                breathiness = breathiness_pred?.ToArray(),
-                voicing = voicing_pred?.ToArray(),
-                tension = tension_pred?.ToArray(),
-                frameMs = frameMs,
-                headFrames = headFrames,
-                tailFrames = tailFrames,
-                totalFrames = totalFrames,
-            };
+            VarianceResult result;
+            using (var varianceOutputs = varianceModel.Run(varianceInputs)) {
+                result = new VarianceResult {
+                    energy = dsConfig.predict_energy
+                        ? varianceOutputs.First(o => o.Name == "energy_pred").AsTensor<float>().ToArray()
+                        : null,
+                    breathiness = dsConfig.predict_breathiness
+                        ? varianceOutputs.First(o => o.Name == "breathiness_pred").AsTensor<float>().ToArray()
+                        : null,
+                    voicing = dsConfig.predict_voicing
+                        ? varianceOutputs.First(o => o.Name == "voicing_pred").AsTensor<float>().ToArray()
+                        : null,
+                    tension = dsConfig.predict_tension
+                        ? varianceOutputs.First(o => o.Name == "tension_pred").AsTensor<float>().ToArray()
+                        : null,
+                    frameMs = frameMs,
+                    headFrames = headFrames,
+                    tailFrames = tailFrames,
+                    totalFrames = totalFrames,
+                };
+            }
             if (previous != null && retakeMask != null) {
                 var channelMask = DiffSingerVariancePatch.ExpandToChannels(retakeMask, numVariances);
                 result = DiffSingerVariancePatch.HardCompose(previous.result, result, channelMask, numVariances);

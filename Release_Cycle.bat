@@ -127,7 +127,7 @@ if not defined REL_VER (
             set "FOLDER_NAME=%%~nxD"
             set "REL_VER=!FOLDER_NAME:Version no. =!"
         )
-        if not defined REL_VER set "REL_VER=3.7.0"
+        if not defined REL_VER set "REL_VER=4.0.0"
         set "VER_SRC=Published folder fallback"
     )
 )

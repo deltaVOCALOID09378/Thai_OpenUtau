@@ -1,10 +1,10 @@
 // ============================================================================
-// Date : 05/12/2026 (B.E. 2569 / A.D. 2026)
+// Date : 14/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name : VoicebankFiles.cs
-// Version : 2.3
+// Version : 2.5
 // Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau.Core/Classic/VoicebankFiles.cs
-// Description : High-speed voicebank staging with in-memory staged-file cache and targeted Moresampler meta copy-back to eliminate 44+ redundant disk stats per note.
+// Description : High-speed voicebank staging with nullable-safe API, in-memory staged-file cache, and targeted Moresampler meta copy-back.
 // ============================================================================
 using System;
 using System.Collections.Concurrent;
@@ -23,13 +23,9 @@ using Serilog;
 
 namespace OpenUtau.Classic {
     public class VoicebankFiles : Core.Util.SingletonBase<VoicebankFiles> {
-<<<<<<< Updated upstream
-        public string GetSourceTempPath(string singerId, UOto oto, string? ext = null) {
-=======
         private readonly ConcurrentDictionary<string, byte> stagedSourceCache = new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
 
-        public string GetSourceTempPath(string singerId, UOto oto, string ext = null) {
->>>>>>> Stashed changes
+        public string GetSourceTempPath(string singerId, UOto oto, string? ext = null) {
             if (string.IsNullOrEmpty(ext)) {
                 ext = Path.GetExtension(oto.File);
             }
@@ -45,15 +41,11 @@ namespace OpenUtau.Classic {
             CopySourceTemp(source, temp, null);
         }
 
-<<<<<<< Updated upstream
         public void CopySourceTemp(string source, string temp, IResampler? resampler) {
-=======
-        public void CopySourceTemp(string source, string temp, IResampler resampler) {
             // Fast O(1) path: if this source temp WAV + meta files were already staged in this session, skip 22+ disk stat calls.
             if (stagedSourceCache.ContainsKey(temp) && File.Exists(temp)) {
                 return;
             }
->>>>>>> Stashed changes
             lock (Renderers.GetCacheLock(temp)) {
                 if (stagedSourceCache.ContainsKey(temp) && File.Exists(temp)) {
                     return;
@@ -124,9 +116,6 @@ namespace OpenUtau.Classic {
             string tempNoExt = sourceTemp.Substring(0, sourceTemp.Length - tempExt.Length);
             string tempExtUnder = tempExt.Replace('.', '_');
 
-<<<<<<< Updated upstream
-            var ResamplerFiles = new List<Tuple<string, string>>() {
-=======
             // Fast targeted list for Moresampler: only .llsm and .frq are used/written,
             // avoiding 19 unnecessary filesystem probes per note.
             if (resampler != null && ExeResampler.IsMoresamplerExecutable(resampler.FilePath)) {
@@ -137,8 +126,7 @@ namespace OpenUtau.Classic {
                 };
             }
 
-            var resamplerFiles = new List<Tuple<string, string>>() {
->>>>>>> Stashed changes
+            var ResamplerFiles = new List<Tuple<string, string>>() {
                 Tuple.Create(noExt + extUnder + ".frq", tempNoExt + tempExtUnder + ".frq"),
                 Tuple.Create(noExt + extUnder + ".pmk", tempNoExt + tempExtUnder + ".pmk"),
                 Tuple.Create(noExt + extUnder + ".llsm", tempNoExt + tempExtUnder + ".llsm"),

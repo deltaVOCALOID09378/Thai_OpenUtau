@@ -1,11 +1,11 @@
 <!--
 ============================================================================
-Date         : 12/12/2026 (B.E. 2569 / A.D. 2026)
+Date         : 16/12/2026 (B.E. 2569 / A.D. 2026)
 File Name    : OpenUtau.csproj
-Version      : 1.6
+Version      : 1.8
 Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
 File Location: OpenUtau/OpenUtau.csproj
-Description  : Main Application Project Configuration upgraded to .NET 10.0, Avalonia 12.1.3, ReactiveUI 24.2.0 + SourceGenerators, aligned to Version 3.7.0 with Dictionaries, prefs-default.json, and native runtime deployment.
+Description  : Main Application Project Configuration upgraded to .NET 10.0, Avalonia 12.1.3, ReactiveUI 24.2.0 + SourceGenerators, aligned to Version 4.0.0 with Dictionaries, prefs-default.json, and native runtime deployment.
 ============================================================================
 -->
 <Project Sdk="Microsoft.NET.Sdk">
@@ -22,9 +22,9 @@ Description  : Main Application Project Configuration upgraded to .NET 10.0, Ava
     <SatelliteResourceLanguages>none</SatelliteResourceLanguages>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <Version>3.7.0</Version>
-    <AssemblyVersion>3.7.0.0</AssemblyVersion>
-    <FileVersion>3.7.0.0</FileVersion>
+    <Version>4.0.0</Version>
+    <AssemblyVersion>4.0.0.0</AssemblyVersion>
+    <FileVersion>4.0.0.0</FileVersion>
     <ApplicationIcon>Assets\Thai OpenUtau Logo.ico</ApplicationIcon>
     <PublishReadyToRun>true</PublishReadyToRun>
     <DebugType>embedded</DebugType>
@@ -33,8 +33,8 @@ Description  : Main Application Project Configuration upgraded to .NET 10.0, Ava
     <CFBundleName>Thai OpenUtau</CFBundleName>
     <CFBundleDisplayName>Thai OpenUtau</CFBundleDisplayName>
     <CFBundleIdentifier>com.deltasynth.thaiopenutau</CFBundleIdentifier>
-    <CFBundleVersion>3.7.0</CFBundleVersion>
-    <CFBundleShortVersionString>3.7</CFBundleShortVersionString>
+    <CFBundleVersion>4.0.0</CFBundleVersion>
+    <CFBundleShortVersionString>4.0</CFBundleShortVersionString>
     <CFBundlePackageType>APPL</CFBundlePackageType>
     <CFBundleSignature>DLTA</CFBundleSignature>
     <CFBundleExecutable>OpenUtau</CFBundleExecutable>

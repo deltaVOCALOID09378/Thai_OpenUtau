@@ -99,7 +99,7 @@ if not exist "%TARGET_DIR%\Thai OpenUtau Logo.ico" (
 )
 
 rem Step 2: Prepare Export Directories
-if not defined PKG_VER set "PKG_VER=3.7.0"
+if not defined PKG_VER set "PKG_VER=4.0.0"
 set "EXPORT_DIR=%PROJECT_ROOT%\Published\Version no. %PKG_VER%"
 if not exist "%EXPORT_DIR%" mkdir "%EXPORT_DIR%" >nul 2>&1
 

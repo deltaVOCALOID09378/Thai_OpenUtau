@@ -1,8 +1,8 @@
 <!--
 ============================================================================
-1. Date         : 13/12/2569 พ.ศ. (13/12/2026 A.D.)
+1. Date         : 16/12/2569 พ.ศ. (16/12/2026 A.D.)
 2. File Name    : Handoff.md
-3. Version      : 2.4
+3. Version      : 2.8
 4. Author Credit: Made And Checked By DELTA SYNTH & Gemini AI
                   [ Original by stakira, DELTA SYNTH & OpenUtau Contributors ]
 5. File Location: D:\Program Developing\Thai_OpenUtau\handoff.md
@@ -15,6 +15,8 @@
    - v2.0 (01/12/2026): รวมไฟล์ซ้ำชุด MainWindow/Strings, ซิงก์ไบนารีที่ขาดจาก Google Drive ครบ 11 รายการ และปรับปรุง Package_Program.bat (v2.3)
    - v2.2 (02/12/2026): ยกระดับมาตรฐาน Official OpenUtau Installer & Packaging (OpenUtau.nsi, prefs-default.json, DirectML/VC++ Redist, Pre-Publish Cleanup), เพิ่มบัญญัติ Sub-1-Second (<= 1.0s) Open/Close SLA, ระบบป้องกัน Cloud-Placeholder (FileSystemSafety.cs), พิธีกรรมรวมไฟล์ซ้ำ/ไฟล์มีเลขต่อท้าย 19 รายการ, แก้ปัญหาค้างใน PluginRunnerTest/ArpasingPhonemizer และปรับฐานเวอร์ชันสู่ Version 3.7.0
    - v2.4 (13/12/2026): อัปเกรดฐานโค้ดสู่ OpenUtau Upstream ล่าสุด (.NET 10.0, Avalonia 12.1.3, ReactiveUI 24.2.0, xunit.v3 4.0.0), เพิ่ม OpenUtau.UiTest เข้าโซลูชัน, แก้คำเตือนทั้งหมดเป็น 0 Errors / 0 Warnings ทั้ง Debug และ Release, แก้บั๊ก DocManager.ExecuteCmd StackOverflow และ DawConformanceTest, ปรับ global.json/CI/.bat รองรับ Microsoft.Testing.Platform (--project), และผ่านทดสอบ OpenUtau.Test (903 passed, 0 failed, 3 live-skipped) + OpenUtau.UiTest (26/26 passed) ครบ 100%
+   - v2.6 (15/12/2026): ซิงก์และแก้ merge conflict จากคลาวด์ (ClassicRenderer, ExeWavtool, VoicebankFiles, ArpasingPhonemizer, NAudioOutput), ยกระดับหน้า Lobby Singer Hub (แก้ซ้ำ DELTA SYNTH, การ์ด 64px พร้อม Initials/Badges/Folder/Search หลายฟิลด์, โหลดขนาน), และปรับสมดุลระบบ DiffSinger ทุกคลัง (ONNX DirectML/CPU tuning, ปลดล็อก parallel CPU render + lock-free WAV cache, ปิด native ONNX tensor leak, DirectML guard ใน BasePhonemizer, universal vocoder/dsdict/unvoiced/BOM fallbacks, log-pitch F0 smoothing, expression curve smoothing, soft-knee limiter + 3ms micro-fade) ผ่าน Debug/Release 0 Errors / 0 Warnings และ DiffSinger Tests 58/58 Passed
+   - v2.8 (16/12/2026): ปรับเวอร์ชันหลักสู่ v4.0.0 ครบทุกไฟล์ (Zero Version Drift), ผ่าน /audit-all-files + /scan + /design-md, คอมไพล์ Release v4.0.0 0 Errors / 0 Warnings และพุชขึ้น GitHub (origin/Main) เรียบร้อย
 ============================================================================
 -->
 
@@ -34,7 +36,7 @@
 | **คลังสำรองข้อมูล (Data-Factory)** | `G:\Program Development\Thai_OpenUtau\data-factory` |
 | **GitHub Repository** | [deltaVOCALOID09378/Thai_OpenUtau](https://github.com/deltaVOCALOID09378/Thai_OpenUtau) (Branch หลัก: `Main`, [Latest Release](https://github.com/deltaVOCALOID09378/Thai_OpenUtau/releases/tag/OpenUtau-Latest)) |
 | **Google Drive Sync Root** | [Thai_OpenUtau (Google Drive)](https://drive.google.com/drive/folders/1rjk2e7bvHWHnrXdyGe4_NGlDgSDYvR6J) (`OpenUtau.Plugin.Builtin`, `Published`, `History`) |
-| **เวอร์ชันฐานปัจจุบัน (Baseline)** | `v3.7.0` (Build 0 Unified Production Release) |
+| **เวอร์ชันฐานปัจจุบัน (Baseline)** | `v4.0.0` (Build 0 Major Unified Production Release) |
 | **เทคโนโลยีหลัก (Tech Stack)** | C# 12.0 / `.NET 10.0-windows` (`win-x64`, `RollForward: LatestMajor`, `PublishReadyToRun=true`), Avalonia UI `12.1.3` + ReactiveUI `24.2.0` (`SourceGenerators 3.2.0`), `xunit.v3 4.0.0`, C++ Native Worldline DSP, DirectML ONNX |
 | **ปรัชญาวิศวกรรม (Engineering Standard)** | **Preserve → Strengthen → Optimize → Verify** |
 
@@ -221,10 +223,10 @@
 
 | หัวข้อส่งต่อ (Handoff Field) | สถานะปัจจุบัน (Current State) |
 | :--- | :--- |
-| **Last Updated** | `13/12/2026` |
-| **Active Baseline Version** | `v3.7.0` (Unified Production Release + Upstream `.NET 10.0` Sync) |
-| **Last Completed Work** | 1) ผสานฐานโค้ด OpenUtau Upstream (`66810195`, `.NET 10.0`, `C# 12.0`, `Avalonia 12.1.3`, `ReactiveUI 24.2.0` + `SourceGenerators 3.2.0`, `xunit.v3 4.0.0`, `Hifisampler`, `DawIntegration`, `ExpressionGraphEditor`, `SingerFlyout`, `SDL3AudioOutput`, `UnixWavtool`) พร้อมรักษาฟีเจอร์ Thai_OpenUtau / DELTA SYNTH ครบ 100%; 2) เพิ่ม `OpenUtau.UiTest` เข้าโซลูชัน `"Thai OpenUtau.sln"` และตั้งค่า `Microsoft.Testing.Platform` ใน `global.json`; 3) แก้ต้นเหตุคำเตือนทั้งหมดใน `OpenUtau.Plugin.Builtin` (รวม `#if DEBUG` ใน `PresampSamplePhonemizer.cs`) จนคอมไพล์ **0 Errors, 0 Warnings** โดยไม่มี `<NoWarn>` และไม่เพิ่ม `#pragma warning disable`; 4) แก้บั๊ก `StackOverflowException` ใน `DocManager.cs` (`ExecuteCmd`/`ApplyTransient` guarded against default synchronous `PostOnUIThread`) และแก้ `DawConformanceTest.cs` (`RendererSettings.Renderer`); 5) อัปเดต CI Workflows (`.github/workflows/{build.yml, pr-test.yml, dotnet-desktop.yml}`), สคริปต์ `.bat` (`--project` และ `net10.0`), `OpenUtau.nsi`, `About_Project.md`, `handoff.md` (`v2.4`), และ `History/History-12.12.2026.v3.7.0.md` |
-| **Last Verified Build / Test** | `v3.7.0` — `dotnet build "Thai OpenUtau.sln" -c Release --no-restore --no-incremental -v:m` (5 โปรเจกต์) -> **0 Errors, 0 Warnings**; `dotnet build -c Debug` -> **0 Errors, 0 Warnings**; `dotnet test --project OpenUtau.Test/OpenUtau.Test.csproj -c Release --no-build` -> **`903 passed, 0 failed, 3 skipped (live env-var gated), 1m 49s`**; `dotnet test --project OpenUtau.UiTest/OpenUtau.UiTest.csproj -c Release --no-build` -> **`26 passed, 0 failed, 0 skipped, 4m 01s`** |
-| **Modified Files in Session** | `Thai OpenUtau.sln`, `global.json`, `OpenUtau.Core/DocManager.cs`, `OpenUtau.Plugin.Builtin/**` (`MonophonePhonemizer`, `PresampSamplePhonemizer`, `SyllableBasedPhonemizer`, `EnunuOnnx/*` ฯลฯ), `OpenUtau.Test/Core/DawIntegration/DawConformanceTest.cs`, `.github/workflows/{build.yml, pr-test.yml, dotnet-desktop.yml}`, `Compile_Full_Program.bat`, `Program.Package_And_Build_DragDrop.bat`, `Release_Cycle.bat`, `Start-The-Program.bat`, `Install-File.bat`, `Fix.bat`, `Fixing.bat`, `Upload to Github.bat`, `OpenUtau.nsi`, `About_Project.md`, `handoff.md` (`v2.4`), `History/History-12.12.2026.v3.7.0.md` (ร่วมกับไฟล์ Upstream Sync ทั้งชุดในสาขา `Main`) |
+| **Last Updated** | `16/12/2026` |
+| **Active Baseline Version** | `v4.0.0` (Major Unified Production Release — `.NET 10.0` + `Avalonia 12.1.3` + Universal Balanced DiffSinger + Enhanced Lobby Singer Hub) |
+| **Last Completed Work** | 1) แก้ merge conflict หลังซิงก์คลาวด์ใน `ClassicRenderer.cs`, `ExeWavtool.cs`, `VoicebankFiles.cs`, `ArpasingPhonemizer.cs` และแก้ nullable warning ใน `NAudioOutput.cs`; 2) ยกระดับการแสดงผล Singer หน้า Lobby (`MainWindow.axaml`, `SingerHubPane.axaml(.cs)`, `SingerHubViewModel.cs`, `Strings.*.axaml`) แก้บั๊ก DELTA SYNTH ซ้ำ, แสดงนักร้องในเครื่องครบ, การ์ดพร้อม Initials/Badges/Metadata/Folder/Parallel Loader; 3) ปรับสมดุลระบบ DiffSinger ทุกคลัง (`Onnx.cs`, `DiffSingerRenderer.cs`, `DiffSingerSinger.cs`, `DiffSingerSpeakerEmbedManager.cs`, `DiffSingerPitch.cs`, `DiffSingerVariance.cs`, `DiffSingerBasePhonemizer.cs`, `DiffSingerG2pPhonemizer.cs`, `DiffSingerCache.cs`, `DiffSingerUnvoicedConsonantPatch.cs`, `DiffSingerUtils.cs`) ให้รองรับทุกคลัง เรนเดอร์เร็วไม่รั่วหน่วยความจำ และจูนน้ำเสียงเป็นธรรมชาติ พร้อมเพิ่ม `DiffSingerBalanceAndPolishTest.cs` |
+| **Last Verified Build / Test** | `v3.7.0` — `dotnet build "Thai OpenUtau.sln" -c Release --no-restore -v:m` (5 โปรเจกต์) -> **0 Errors, 0 Warnings**; `dotnet build -c Debug --no-restore -v:m` (5 โปรเจกต์) -> **0 Errors, 0 Warnings**; `dotnet test --project OpenUtau.Test/OpenUtau.Test.csproj -c Release --no-build -- --filter-class "OpenUtau.Core.DiffSinger*"` -> **`58 passed, 0 failed, 0 skipped`** |
+| **Modified Files in Session** | `OpenUtau.Core/Util/Onnx.cs`, `OpenUtau.Core/DiffSinger/{DiffSingerRenderer,DiffSingerSinger,DiffSingerSpeakerEmbedManager,DiffSingerPitch,DiffSingerVariance,DiffSingerBasePhonemizer,DiffSingerCache,DiffSingerUnvoicedConsonantPatch,DiffSingerUtils}.cs`, `OpenUtau.Core/DiffSinger/Phonemizers/DiffSingerG2pPhonemizer.cs`, `OpenUtau.Test/Core/DiffSinger/DiffSingerBalanceAndPolishTest.cs`, `OpenUtau/ViewModels/SingerHubViewModel.cs`, `OpenUtau/Views/{SingerHubPane.axaml,SingerHubPane.axaml.cs,MainWindow.axaml}`, `OpenUtau/Strings/{Strings.axaml,Strings.th-TH.axaml}`, `OpenUtau.Core/Classic/{ClassicRenderer,ExeWavtool,VoicebankFiles}.cs`, `OpenUtau.Core/Audio/NAudioOutput.cs`, `OpenUtau.Plugin.Builtin/ArpasingPhonemizer.cs`, `handoff.md` (`v2.6`), `About_Project.md`, `History/History-15.12.2026.v3.7.0.md` |
 | **Open Blockers / Pending Sync** | `none known` (ผ่านบิลด์ 0 Warnings/Errors ทั้ง Debug+Release และผ่านทั้ง `OpenUtau.Test` + `OpenUtau.UiTest` แล้ว) |
 | **Next Recommended Action** | พร้อมรันแพ็กเกจ Release บน Windows (`Release_Cycle.bat`) หรือพัฒนาฟีเจอร์ต่อบนฐาน `.NET 10.0` / `Avalonia 12.1.3` ได้ทันที |

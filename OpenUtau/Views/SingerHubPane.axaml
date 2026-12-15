@@ -1,10 +1,12 @@
 <!--
- * วัน/เดือน/ปี: 30/10/2569 (2026)
- * ชื่อไฟล์โค้ด: SingerHubPane.axaml
- * เวอร์ชั่น: 1.1
- * เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
- * ตำแหน่งไฟล์: OpenUtau.App/Views/SingerHubPane.axaml
- * รายละเอียดการแก้ไข: ฝังระบบสไตล์ระดับ Root เพื่อเร่งความเร็วในการเรนเดอร์ UI และปรับโทนสีตามมาตรฐานองค์กร
+============================================================================
+Date         : 15/12/2026 (B.E. 2569 / A.D. 2026)
+File Name    : SingerHubPane.axaml
+Version      : 1.3
+Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+File Location: OpenUtau/Views/SingerHubPane.axaml
+Description  : Enhanced Lobby & Dialog Singer Hub UI with wrapping pill tabs, 64x64 avatar with initials fallback and installed status indicator, engine/status/company badges, rich metadata subtitle, folder shortcut, hover elevation, and empty-state feedback.
+============================================================================
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
@@ -15,8 +17,8 @@
              mc:Ignorable="d"
              x:DataType="vm:SingerHubViewModel"
              x:Class="OpenUtau.App.Views.SingerHubPane"
-             FontFamily="Leelawadee UI, sans-serif"
-             Background="#1A1A1A" Foreground="#F0F0F0">
+             FontFamily="Leelawadee UI, Segoe UI, sans-serif"
+             Background="Transparent" Foreground="#F0F0F0">
 
   <UserControl.DataContext>
     <vm:SingerHubViewModel />
@@ -24,40 +26,122 @@
 
   <UserControl.Styles>
     <Style Selector="TextBlock">
-      <Setter Property="FontFamily" Value="Leelawadee UI, sans-serif"/>
+      <Setter Property="FontFamily" Value="Leelawadee UI, Segoe UI, sans-serif"/>
       <Setter Property="Foreground" Value="#F0F0F0"/>
     </Style>
+
+    <!-- Compact pill-style TabControl that wraps cleanly in narrow Lobby panels -->
+    <Style Selector="TabControl.singerHubTabs">
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Background" Value="Transparent"/>
+    </Style>
+    <Style Selector="TabControl.singerHubTabs /template/ ItemsPresenter#PART_ItemsPresenter">
+      <Setter Property="Margin" Value="0,0,0,4"/>
+    </Style>
+    <Style Selector="TabControl.singerHubTabs TabItem">
+      <Setter Property="FontFamily" Value="Leelawadee UI, Segoe UI, sans-serif"/>
+      <Setter Property="FontSize" Value="11.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="MinHeight" Value="26"/>
+      <Setter Property="Padding" Value="9,4"/>
+      <Setter Property="Margin" Value="0,0,4,4"/>
+      <Setter Property="CornerRadius" Value="13"/>
+      <Setter Property="Background" Value="#242424"/>
+      <Setter Property="Foreground" Value="#BDBDBD"/>
+      <Setter Property="BorderBrush" Value="#333333"/>
+      <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+    <Style Selector="TabControl.singerHubTabs TabItem:pointerover /template/ Border#PART_LayoutRoot">
+      <Setter Property="Background" Value="#303030"/>
+    </Style>
+    <Style Selector="TabControl.singerHubTabs TabItem:selected">
+      <Setter Property="Background" Value="#CC2200"/>
+      <Setter Property="Foreground" Value="#FFFFFF"/>
+      <Setter Property="BorderBrush" Value="#FF4422"/>
+    </Style>
+    <Style Selector="TabControl.singerHubTabs TabItem:selected /template/ Border#PART_SelectedPipe">
+      <Setter Property="IsVisible" Value="False"/>
+    </Style>
+
+    <!-- Singer Card with hover elevation -->
+    <Style Selector="Border.singerHubRow">
+      <Setter Property="Background" Value="#212121"/>
+      <Setter Property="BorderBrush" Value="#303030"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="8"/>
+    </Style>
+    <Style Selector="Border.singerHubRow:pointerover">
+      <Setter Property="Background" Value="#282828"/>
+      <Setter Property="BorderBrush" Value="#CC2200"/>
+    </Style>
+
+    <!-- Chips & Badges -->
+    <Style Selector="Border.singerHubCompanyChip">
+      <Setter Property="Background" Value="#2D2D2D"/>
+      <Setter Property="BorderBrush" Value="#3D3D3D"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="4"/>
+      <Setter Property="Padding" Value="6,1.5"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.singerHubBadge">
+      <Setter Property="CornerRadius" Value="4"/>
+      <Setter Property="Padding" Value="6,1.5"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style Selector="Border.singerHubSectionCount">
+      <Setter Property="Background" Value="#2D2D2D"/>
+      <Setter Property="CornerRadius" Value="9"/>
+      <Setter Property="Padding" Value="7,1"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+
+    <!-- Action Buttons -->
     <Style Selector="Button.singerHubActionButton">
-      <Setter Property="Background" Value="#333333"/>
+      <Setter Property="Background" Value="#2F2F2F"/>
       <Setter Property="Foreground" Value="#F0F0F0"/>
-      <Setter Property="FontFamily" Value="Leelawadee UI, sans-serif"/>
+      <Setter Property="FontFamily" Value="Leelawadee UI, Segoe UI, sans-serif"/>
+      <Setter Property="FontSize" Value="11.5"/>
       <Setter Property="CornerRadius" Value="6"/>
-      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="#404040"/>
+      <Setter Property="Padding" Value="10,4"/>
+      <Setter Property="MinHeight" Value="26"/>
     </Style>
     <Style Selector="Button.singerHubActionButton:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#444444"/>
+      <Setter Property="Background" Value="#3E3E3E"/>
+    </Style>
+    <Style Selector="Button.singerHubLinkButton">
+      <Setter Property="FontSize" Value="10.5"/>
+      <Setter Property="Padding" Value="7,2"/>
+      <Setter Property="MinHeight" Value="20"/>
+      <Setter Property="CornerRadius" Value="4"/>
+      <Setter Property="Background" Value="#2B2B2B"/>
+      <Setter Property="BorderBrush" Value="#3E3E3E"/>
     </Style>
     <Style Selector="Button.singerHubInstallButton">
       <Setter Property="Background" Value="#CC2200"/>
+      <Setter Property="BorderBrush" Value="#FF4422"/>
+      <Setter Property="Foreground" Value="#FFFFFF"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="MinWidth" Value="70"/>
+      <Setter Property="Padding" Value="11,5"/>
+      <Setter Property="MinHeight" Value="28"/>
     </Style>
     <Style Selector="Button.singerHubInstallButton:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="#FF4422"/>
     </Style>
-    <Style Selector="TabItem">
-      <Setter Property="FontFamily" Value="Leelawadee UI, sans-serif"/>
-    </Style>
   </UserControl.Styles>
 
-  <Grid>
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="*"/>
-      <RowDefinition Height="Auto"/>
-    </Grid.RowDefinitions>
-
-    <TabControl Grid.Row="0" SelectedIndex="{Binding SelectedTabIndex}" Margin="0,0,0,10">
+  <Grid RowDefinitions="Auto,Auto,*,Auto">
+    <!-- Filter Tabs -->
+    <TabControl Grid.Row="0" Classes="singerHubTabs" SelectedIndex="{Binding SelectedTabIndex}" Margin="0,0,0,4">
+      <TabControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <WrapPanel Orientation="Horizontal"/>
+        </ItemsPanelTemplate>
+      </TabControl.ItemsPanel>
       <TabItem Header="{DynamicResource lunai.tab.all}"><Panel/></TabItem>
       <TabItem Header="{DynamicResource lunai.tab.lunai}"><Panel/></TabItem>
       <TabItem Header="{DynamicResource lunai.tab.ufr}"><Panel/></TabItem>
@@ -65,74 +149,165 @@
       <TabItem Header="{DynamicResource lunai.tab.deltasynth}"><Panel/></TabItem>
     </TabControl>
 
-    <c:WorkspacePanelTextBox Grid.Row="1" Classes="workspacePanelTextBox" HorizontalAlignment="Stretch" Margin="0,0,0,10"
-                             PlaceholderText="{DynamicResource lunai.search}" Text="{Binding SearchText}"/>
+    <!-- Search Bar + Live Result Counter -->
+    <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,0,0,8">
+      <c:WorkspacePanelTextBox Grid.Column="0" Classes="workspacePanelTextBox" HorizontalAlignment="Stretch"
+                               PlaceholderText="{DynamicResource lunai.search}" Text="{Binding SearchText}"/>
+      <Border Grid.Column="1" Background="#252525" BorderBrush="#353535" BorderThickness="1"
+              CornerRadius="6" Padding="8,0" Margin="6,0,0,0" VerticalAlignment="Stretch"
+              ToolTip.Tip="จำนวนนักร้องที่แสดง (Visible singers)">
+        <TextBlock Text="{Binding TotalVisibleCount}" FontSize="11.5" FontWeight="SemiBold"
+                   Foreground="#D4D4D4" VerticalAlignment="Center"/>
+      </Border>
+    </Grid>
 
-    <ScrollViewer x:Name="ContentScroll" Grid.Row="2" Classes="workspaceScroll singerHubScroll" VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Padding="0">
-      <ItemsControl ItemsSource="{Binding Sections}" HorizontalAlignment="Stretch" Margin="0,0,8,0">
-        <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:SingerHubSectionViewModel">
-            <StackPanel Margin="0,0,0,16" HorizontalAlignment="Stretch">
-              <TextBlock Text="{Binding Header}" FontWeight="SemiBold" FontSize="13" Opacity="0.9" Margin="0,0,0,6"/>
-              <ItemsControl ItemsSource="{Binding Rows}" HorizontalAlignment="Stretch">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:SingerHubRowViewModel">
-                    <Border Classes="singerHubRow" Margin="0,0,0,8" Padding="0,0,12,0" CornerRadius="6"
-                            HorizontalAlignment="Stretch" BorderThickness="1" BorderBrush="#333333" Background="#222222">
-                      <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto">
-                        <Border Grid.Column="0" Width="60" Height="60" CornerRadius="6" Margin="8"
-                                Background="{DynamicResource WorkspaceCardBrush}"
-                                ClipToBounds="True">
-                          <Image Source="{Binding IconBitmap}" Width="60" Height="60" Stretch="UniformToFill"/>
-                        </Border>
-                        <StackPanel Grid.Column="1" MinWidth="0" VerticalAlignment="Center" Spacing="2" Margin="0,0,8,0">
-                          <StackPanel Orientation="Horizontal" Spacing="6">
-                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding TypeDisplay}" FontSize="11" Opacity="0.75" VerticalAlignment="Center"/>
-                          </StackPanel>
-                          <ItemsControl ItemsSource="{Binding VersionStatusSegments}" FontSize="12" Opacity="0.9">
-                            <ItemsControl.ItemsPanel>
-                              <ItemsPanelTemplate>
-                                <WrapPanel Orientation="Horizontal"/>
-                              </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                              <DataTemplate x:DataType="vm:VersionStatusSegment">
-                                <TextBlock Text="{Binding Text}" FontWeight="{Binding SegmentFontWeight}" TextWrapping="Wrap"/>
-                              </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                          </ItemsControl>
-                          <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                            <Border Classes="singerHubCompanyChip" IsVisible="{Binding HasCompany}">
-                              <TextBlock Text="{Binding Company}" Opacity="0.75"/>
+    <!-- Singer List & Empty State -->
+    <Grid Grid.Row="2">
+      <ScrollViewer x:Name="ContentScroll" Classes="workspaceScroll singerHubScroll" VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" Padding="0">
+        <ItemsControl ItemsSource="{Binding Sections}" HorizontalAlignment="Stretch" Margin="0,0,6,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SingerHubSectionViewModel">
+              <StackPanel Margin="0,0,0,14" HorizontalAlignment="Stretch">
+                <!-- Section Header with Accent Indicator & Count Pill -->
+                <Grid ColumnDefinitions="Auto,Auto,Auto,*" Margin="2,0,0,7">
+                  <Border Grid.Column="0" Width="3" Height="14" CornerRadius="2"
+                          Background="{Binding AccentBrush}" VerticalAlignment="Center" Margin="0,0,7,0"/>
+                  <TextBlock Grid.Column="1" Text="{Binding Header}" FontWeight="Bold" FontSize="12.5"
+                             Foreground="#F0F0F0" VerticalAlignment="Center"/>
+                  <Border Grid.Column="2" Classes="singerHubSectionCount" Margin="7,0,8,0">
+                    <TextBlock Text="{Binding Count}" FontSize="10.5" FontWeight="SemiBold" Foreground="#CCCCCC"/>
+                  </Border>
+                  <Border Grid.Column="3" Height="1" Background="#2C2C2C" VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- Singer Cards -->
+                <ItemsControl ItemsSource="{Binding Rows}" HorizontalAlignment="Stretch">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SingerHubRowViewModel">
+                      <Border Classes="singerHubRow" Margin="0,0,0,7" HorizontalAlignment="Stretch">
+                        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto">
+                          <!-- Avatar Frame (64x64) with Initials Fallback & Installed Dot -->
+                          <Grid Grid.Column="0" Width="64" Height="64" Margin="0,0,10,0" VerticalAlignment="Center">
+                            <Border Width="64" Height="64" CornerRadius="8"
+                                    Background="{Binding AvatarFallbackBrush}"
+                                    BorderBrush="#3A3A3A" BorderThickness="1"
+                                    ClipToBounds="True">
+                              <Grid>
+                                <TextBlock Text="{Binding Initials}" FontSize="20" FontWeight="Bold"
+                                           Foreground="#E6E6E6" Opacity="0.85"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           IsVisible="{Binding !HasIcon}"/>
+                                <Image Source="{Binding IconBitmap}" Width="64" Height="64"
+                                       Stretch="UniformToFill"
+                                       RenderOptions.BitmapInterpolationMode="HighQuality"
+                                       IsVisible="{Binding HasIcon}"/>
+                              </Grid>
                             </Border>
-                            <Button Classes="singerHubActionButton singerHubLinkButton"
-                                    Content="{DynamicResource lunai.website}"
-                                    Click="OnOpenWebsiteClick"
-                                    IsVisible="{Binding HasPageLink}"/>
-                          </StackPanel>
-                        </StackPanel>
-                        <Panel Grid.Column="2" MinWidth="76" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="4,0,8,0">
-                          <Button Classes="singerHubActionButton singerHubInstallButton"
-                                  Content="{DynamicResource lunai.install}" Click="OnPrimaryActionClick"
-                                  HorizontalAlignment="Right" MinWidth="70" Padding="12,6"
-                                  IsVisible="{Binding CanInstall}"/>
-                        </Panel>
-                      </Grid>
-                    </Border>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </StackPanel>
-          </DataTemplate>
-        </ItemsControl.ItemTemplate>
-      </ItemsControl>
-    </ScrollViewer>
+                            <Border Width="12" Height="12" CornerRadius="6"
+                                    Background="{Binding AvatarStatusDotBrush}"
+                                    BorderBrush="#1A1A1A" BorderThickness="2"
+                                    HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                    Margin="0,0,-2,-2"
+                                    IsVisible="{Binding ShowAvatarStatusDot}"
+                                    ToolTip.Tip="{Binding StatusBadgeText}"/>
+                          </Grid>
 
-    <StackPanel Grid.Row="3" Orientation="Horizontal" Spacing="12" Margin="0,10,0,0">
-      <TextBlock Text="{Binding Status}" VerticalAlignment="Center" Opacity="0.9"/>
-      <Button Classes="singerHubActionButton" Content="{DynamicResource lunai.refresh}" Command="{Binding RefreshCommand}" MinWidth="70" Padding="12,6"/>
-    </StackPanel>
+                          <!-- Singer Info Column -->
+                          <StackPanel Grid.Column="1" MinWidth="0" VerticalAlignment="Center" Spacing="3" Margin="0,0,8,0">
+                            <!-- Row 1: Singer Name + Engine Type Pill -->
+                            <Grid ColumnDefinitions="*,Auto">
+                              <TextBlock Grid.Column="0" Text="{Binding Name}" ToolTip.Tip="{Binding Name}"
+                                         FontWeight="Bold" FontSize="13.5" Foreground="#F5F5F5"
+                                         TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                              <Border Grid.Column="1" Classes="singerHubBadge"
+                                      Background="{Binding TypeBadgeBackground}">
+                                <TextBlock Text="{Binding TypeDisplay}" FontSize="10" FontWeight="SemiBold"
+                                           Foreground="{Binding TypeBadgeForeground}"/>
+                              </Border>
+                            </Grid>
+
+                            <!-- Row 2: Rich Metadata Subtitle (Engine • Genre / Voicer) -->
+                            <TextBlock Text="{Binding MetadataSubtitle}" ToolTip.Tip="{Binding MetadataSubtitle}"
+                                       FontSize="11" Foreground="#A8A8A8"
+                                       TextTrimming="CharacterEllipsis"
+                                       IsVisible="{Binding HasMetadataSubtitle}"/>
+
+                            <!-- Row 3: Version & Status Segments -->
+                            <ItemsControl ItemsSource="{Binding VersionStatusSegments}" FontSize="11.5">
+                              <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                  <WrapPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                              </ItemsControl.ItemsPanel>
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:VersionStatusSegment">
+                                  <TextBlock Text="{Binding Text}" FontWeight="{Binding SegmentFontWeight}"
+                                             Foreground="#D4D4D4" TextWrapping="Wrap"/>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <!-- Row 4: Status Pill, Company Chip, Website & Folder Shortcuts -->
+                            <WrapPanel Orientation="Horizontal" Margin="0,2,0,0">
+                              <Border Classes="singerHubBadge" Margin="0,0,5,3"
+                                      Background="{Binding StatusBadgeBackground}">
+                                <TextBlock Text="{Binding StatusBadgeText}" FontSize="10" FontWeight="SemiBold"
+                                           Foreground="{Binding StatusBadgeForeground}"/>
+                              </Border>
+                              <Border Classes="singerHubCompanyChip" Margin="0,0,5,3" IsVisible="{Binding HasCompany}">
+                                <TextBlock Text="{Binding Company}" FontSize="10" Foreground="#C8C8C8"/>
+                              </Border>
+                              <Button Classes="singerHubActionButton singerHubLinkButton" Margin="0,0,5,3"
+                                      Content="{DynamicResource lunai.website}"
+                                      Click="OnOpenWebsiteClick"
+                                      IsVisible="{Binding HasPageLink}"/>
+                              <Button Classes="singerHubActionButton singerHubLinkButton" Margin="0,0,0,3"
+                                      Content="{DynamicResource lunai.openfolder}"
+                                      Click="OnOpenFolderClick"
+                                      IsVisible="{Binding CanOpenFolder}"/>
+                            </WrapPanel>
+                          </StackPanel>
+
+                          <!-- Primary Action Button (Install / Update) -->
+                          <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="2,0,0,0">
+                            <Button Classes="singerHubActionButton singerHubInstallButton"
+                                    Content="{Binding PrimaryActionText}" Click="OnPrimaryActionClick"
+                                    HorizontalAlignment="Right"
+                                    IsVisible="{Binding CanInstall}"/>
+                          </StackPanel>
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+
+      <!-- Clean Empty State -->
+      <Border IsVisible="{Binding IsEmpty}" Background="#1E1E1E" BorderBrush="#2E2E2E" BorderThickness="1"
+              CornerRadius="8" Padding="18" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12">
+        <StackPanel Spacing="6" HorizontalAlignment="Center">
+          <TextBlock Text="🎙" FontSize="24" HorizontalAlignment="Center" Opacity="0.7"/>
+          <TextBlock Text="{DynamicResource lunai.empty}" FontSize="12.5" Foreground="#B5B5B5"
+                     TextAlignment="Center" TextWrapping="Wrap"/>
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <!-- Footer Status Bar -->
+    <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+      <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Border Width="7" Height="7" CornerRadius="4" Background="#CC2200" VerticalAlignment="Center"
+                IsVisible="{Binding IsLoading}"/>
+        <TextBlock Text="{Binding Status}" FontSize="11.5" Foreground="#C8C8C8"
+                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+      <Button Grid.Column="1" Classes="singerHubActionButton" Content="{DynamicResource lunai.refresh}"
+              Command="{Binding RefreshCommand}" MinWidth="72" Padding="12,5"/>
+    </Grid>
   </Grid>
 </UserControl>

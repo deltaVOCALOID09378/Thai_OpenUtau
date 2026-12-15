@@ -1,16 +1,17 @@
 <!--
 ============================================================================
-Date         : 01/12/2569 (01/12/2026 A.D.)
+Date         : 15/12/2569 (15/12/2026 A.D.)
 File Name    : MainWindow.axaml
-Version      : 1.5
+Version      : 1.7
 Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
 File Location: OpenUtau/Views/MainWindow.axaml
 Description  : Main application workspace UI layout, implementing DELTA SYNTH
-               Enterprise UI Standard (#CC2200, Leelawadee UI), bilingual texts,
-               and Transport Control Icon visibility fixes.
+               Enterprise UI Standard (#CC2200, Leelawadee UI), enhanced Lobby
+               Singer Hub panel, bilingual texts, and Transport Control Icon visibility fixes.
 Changes      :
   - v1.3 (29/10/2026): Workspace layout, #CC2200 theme, Leelawadee UI, and transport icons.
   - v1.5 (01/12/2026): Updated WorkspaceTracksGrid row definitions to bind PianoRollRowHeight dynamically.
+  - v1.7 (15/12/2026): Widened Lobby Singer Hub panel (430px), added framed dark card shell and quick Singers manager shortcut.
 ============================================================================
 -->
 <Window xmlns="https://github.com/avaloniaui"
@@ -110,8 +111,15 @@ Changes      :
       <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
-    <Style Selector="Border.welcomeCard, Border.welcomeHubShell">
+    <Style Selector="Border.welcomeCard">
       <Setter Property="Padding" Value="14"/>
+    </Style>
+    <Style Selector="Border.welcomeHubShell">
+      <Setter Property="Padding" Value="12"/>
+      <Setter Property="Background" Value="#1A1A1A"/>
+      <Setter Property="BorderBrush" Value="#2E2E2E"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="8"/>
     </Style>
     <Style Selector="ListBox.welcomeFileList ListBoxItem">
       <Setter Property="Padding" Value="8,6"/>
@@ -319,7 +327,7 @@ Changes      :
       </Border>
       <Carousel Grid.Row="1" SelectedIndex="{Binding Page}" >
         <!--Welcome page-->
-        <Grid Classes="workspaceLayout" Margin="8,0,8,8" ColumnDefinitions="*,8,380" RowDefinitions="*">
+        <Grid Classes="workspaceLayout" Margin="8,0,8,8" ColumnDefinitions="*,8,430" RowDefinitions="*">
           <Grid Grid.Column="0" RowDefinitions="Auto,8,*" ColumnDefinitions="*,8,*">
             <Border Grid.Row="0" Grid.ColumnSpan="3" Classes="welcomeCard">
               <StackPanel Spacing="8">
@@ -411,13 +419,22 @@ Changes      :
             </Border>
           </Grid>
 
-          <!-- Singer Hub shell only; SingerHubPane content is unchanged -->
+          <!-- Lobby Singer Hub Panel -->
           <Border Grid.Column="2" Classes="welcomeHubShell" VerticalAlignment="Stretch">
-            <Grid RowDefinitions="Auto,8,*">
-              <StackPanel Grid.Row="0" Spacing="4">
-                <TextBlock Text="{DynamicResource lunai.caption}" Classes="notePropsPanelTitle" VerticalAlignment="Center"/>
-                <TextBlock Text="{DynamicResource welcome.singerhub.description}" Classes="welcomeActionDescription"/>
-              </StackPanel>
+            <Grid RowDefinitions="Auto,10,*">
+              <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Border Width="4" Height="16" CornerRadius="2" Background="#CC2200" VerticalAlignment="Center"/>
+                    <TextBlock Text="{DynamicResource lunai.caption}" Classes="notePropsPanelTitle" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
+                  </StackPanel>
+                  <TextBlock Text="{DynamicResource welcome.singerhub.description}" Classes="welcomeActionDescription" Margin="10,0,0,0"/>
+                </StackPanel>
+                <Button Grid.Column="1" Classes="transportChip" Padding="8,4" VerticalAlignment="Center"
+                        Click="OnMenuSingers" ToolTip.Tip="{DynamicResource menu.tools.singers}">
+                  <TextBlock Text="{DynamicResource menu.tools.singers}" FontFamily="Leelawadee UI, Segoe UI, sans-serif" FontSize="11"/>
+                </Button>
+              </Grid>
               <views:SingerHubPane Grid.Row="2"/>
             </Grid>
           </Border>

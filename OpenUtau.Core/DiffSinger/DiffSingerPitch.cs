@@ -77,8 +77,17 @@ namespace OpenUtau.Core.DiffSinger
         }
 
         protected IG2p LoadG2p(string rootPath) {
-            // Load dictionary from singer folder.
+            // Load dictionary from module folder, falling back to parent voicebank root if modular.
             string file = Path.Combine(rootPath, "dsdict.yaml");
+            if (!File.Exists(file)) {
+                string? parent = Directory.GetParent(rootPath)?.FullName;
+                if (!string.IsNullOrEmpty(parent)) {
+                    string parentFile = Path.Combine(parent, "dsdict.yaml");
+                    if (File.Exists(parentFile)) {
+                        file = parentFile;
+                    }
+                }
+            }
             if(!File.Exists(file)){
                 throw new Exception($"File not found: {file}");
             }
@@ -102,11 +111,20 @@ namespace OpenUtau.Core.DiffSinger
 
 
         int PhonemeTokenize(string phoneme){
-            bool success = phonemeTokens.TryGetValue(phoneme, out int token);
-            if(!success){
-                throw new Exception($"Phoneme \"{phoneme}\" isn't supported by pitch model. Please check {Path.Combine(rootPath, dsConfig.phonemes)}");
+            if (phonemeTokens.TryGetValue(phoneme, out int token)) {
+                return token;
             }
-            return token;
+            int slash = phoneme.IndexOf('/');
+            if (slash >= 0 && slash + 1 < phoneme.Length && phonemeTokens.TryGetValue(phoneme.Substring(slash + 1), out token)) {
+                return token;
+            }
+            if (languageIds.Count == 1) {
+                string singleLang = languageIds.Keys.First();
+                if (phonemeTokens.TryGetValue($"{singleLang}/{phoneme}", out token)) {
+                    return token;
+                }
+            }
+            throw new Exception($"Phoneme \"{phoneme}\" isn't supported by pitch model. Please check {Path.Combine(rootPath, dsConfig.phonemes)}");
         }
         
         public RenderPitchResult Process(RenderPhrase phrase, double? pitchStepsOverride = null, bool fastRealtime = false, HashSet<int>? retakeNoteIndexes = null, float[]? existingPitch = null){
@@ -160,21 +178,22 @@ namespace OpenUtau.Core.DiffSinger
                 ? new DiffSingerCache(linguisticHash, linguisticInputs)
                 : null;
             var linguisticOutputs = linguisticCache?.Load();
-            if (linguisticOutputs is null) {
-                linguisticOutputs = linguisticModel.Run(linguisticInputs).Cast<NamedOnnxValue>().ToList();
+            Tensor<float> encoder_out;
+            if (linguisticOutputs != null) {
+                encoder_out = linguisticOutputs
+                    .First(o => o.Name == "encoder_out")
+                    .AsTensor<float>();
+            } else {
+                using var runResults = linguisticModel.Run(linguisticInputs);
                 if (!fastRealtime && linguisticCache != null) {
-                    linguisticCache.Save(linguisticOutputs);
+                    linguisticCache.Save(runResults.Cast<NamedOnnxValue>().ToList());
                     phrase.AddCacheFile(linguisticCache.Filename);
                 }
+                encoder_out = runResults
+                    .First(o => o.Name == "encoder_out")
+                    .AsTensor<float>()
+                    .Clone();
             }
-            Tensor<float> encoder_out = linguisticOutputs
-                .Where(o => o.Name == "encoder_out")
-                .First()
-                .AsTensor<float>();
-            Tensor<bool> x_masks = linguisticOutputs
-                .Where(o => o.Name == "x_masks")
-                .First()
-                .AsTensor<bool>();
             
             //Build the note timeline for the pitch predictor. Notes without
             //phonemes (error notes, notes the phonemizer skipped) are left out:
@@ -232,7 +251,7 @@ namespace OpenUtau.Core.DiffSinger
             }
 
             //Speaker
-            if(dsConfig.speakers != null) {
+            if(dsConfig.speakers != null && dsConfig.speakers.Count > 0) {
                 var speakerEmbedManager = getSpeakerEmbedManager();
                 var spkEmbedTensor = speakerEmbedManager.PhraseSpeakerEmbedByFrame(phrase, ph_dur, frameMs, totalFrames, headFrames, tailFrames);
                 pitchInputs.Add(NamedOnnxValue.CreateFromTensor("spk_embed", spkEmbedTensor));
@@ -246,8 +265,10 @@ namespace OpenUtau.Core.DiffSinger
             }
 
             Onnx.VerifyInputNames(pitchModel, pitchInputs);
-            var pitchOutputs = pitchModel.Run(pitchInputs);
-            var pitch_out = pitchOutputs.First().AsTensor<float>().ToArray();
+            float[] pitch_out;
+            using (var pitchOutputs = pitchModel.Run(pitchInputs)) {
+                pitch_out = pitchOutputs.First().AsTensor<float>().ToArray();
+            }
             var pitchEnd = phrase.timeAxis.MsPosToTickPos(startMs + (totalFrames - 1) * frameMs) - phrase.position;
             if(pitchEnd<=phrase.duration){
                 return new RenderPitchResult{
