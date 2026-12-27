@@ -1,12 +1,13 @@
 // ============================================================================
-// 1. Date         : 29/11/2569 (29/11/2026 A.D.)
+// 1. Date         : 20/12/2569 (20/12/2026 A.D.)
 // 2. File Name    : TrackHeaderViewModel.cs
-// 3. Version      : 3.4.3
+// 3. Version      : 3.4.4
 // 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
 // 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau\ViewModels\TrackHeaderViewModel.cs
 // 6. Changes      :
 //    - v3.2.3 (06/11/2026): Static ConcurrentDictionary avatar cache, dynamic high-contrast TrackNoForeground, and singer-supported phonemizer filtering.
 //    - v3.4.3 (29/11/2026): Added "All Singers" category showing all engines in RefreshSingers and switched singers.refresh to async non-blocking SearchAllSingersAsync.
+//    - v3.4.4 (20/12/2026): Always sync TrackColor with track.TrackColor, fix DiffSinger menu deduplication bug, replace async-void ReactiveCommand.Create with CreateFromTask, clone RendererSettings on duplicate, guard MoveUp/MoveDown/SelectTrackColor/RotateSelectedTrackSingers, and refresh TrackNoForeground on accent update.
 // ============================================================================
 using System;
 using System.Collections.Concurrent;
@@ -51,10 +52,12 @@ namespace OpenUtau.App.ViewModels {
         public IReadOnlyList<MenuItemViewModel>? PhonemizerMenuItems { get; set; }
         public ReactiveCommand<PhonemizerFactory, RxVoid> SelectPhonemizerCommand { get; }
         public ReactiveCommand<PhonemizerFactory, RxVoid> AllSetPhonemizerCommand { get; }
+        public IReadOnlyList<MenuItemViewModel>? RenderersMenuItems { get; set; }
+        public ReactiveCommand<string, RxVoid> SelectRendererCommand { get; }
         [Reactive] public partial string TrackName { get; set; } = string.Empty;
-        [Reactive] public partial SolidColorBrush TrackAccentColor { get; set; } = ThemeManager.GetTrackColor("Blue").AccentColor;
+        [Reactive] public partial SolidColorBrush TrackAccentColor { get; set; } = ThemeManager.GetTrackColor("Crimson").AccentColor;
         [Reactive] public partial IBrush TrackNoForeground { get; set; } = Brushes.White;
-        [Reactive] public partial TrackColor TrackColor { get; set; } = ThemeManager.GetTrackColor("Blue");
+        [Reactive] public partial TrackColor TrackColor { get; set; } = ThemeManager.GetTrackColor("Crimson");
         [Reactive] public partial double Volume { get; set; }
         [Reactive] public partial double Pan { get; set; }
         [Reactive] public partial bool Mute { get; set; }
@@ -65,6 +68,7 @@ namespace OpenUtau.App.ViewModels {
         [Reactive] public partial Bitmap? Avatar { get; set; }
         [Reactive] public partial bool IsSingerVisible { get; set; }
         [Reactive] public partial bool IsPhonemizerVisible { get; set; }
+        [Reactive] public partial bool IsRendererVisible { get; set; }
         [Reactive] public partial bool IsTrackSettingsVisible { get; set; }
         [Reactive] public partial bool MixFxEnabled { get; set; }
         [Reactive] public partial IBrush HeaderBorderBrush { get; set; } = ThemeManager.NeutralAccentBrushSemi;
@@ -136,6 +140,7 @@ namespace OpenUtau.App.ViewModels {
             AllSetSingerCommand = ReactiveCommand.Create<USinger?>(_ => { });
             SelectPhonemizerCommand = ReactiveCommand.Create<PhonemizerFactory>(_ => { });
             AllSetPhonemizerCommand = ReactiveCommand.Create<PhonemizerFactory>(_ => { });
+            SelectRendererCommand = ReactiveCommand.Create<string>(_ => { });
             Activator = new ViewModelActivator();
             track = new UTrack(DocManager.Inst.Project);
             SubscribeSelectionStyle();
@@ -156,6 +161,7 @@ namespace OpenUtau.App.ViewModels {
                 }
                 MessageBus.Current.SendMessage(new TracksRefreshEvent());
                 this.RaisePropertyChanged(nameof(Singer));
+                this.RaisePropertyChanged(nameof(Renderer));
                 this.RaisePropertyChanged(nameof(SingerTooltip));
                 this.RaisePropertyChanged(nameof(PhonemizerTooltip));
                 RefreshAvatar();
@@ -174,9 +180,20 @@ namespace OpenUtau.App.ViewModels {
                 MessageBus.Current.SendMessage(new PianorollRefreshEvent("Part"));
                 MessageBus.Current.SendMessage(new TracksRefreshEvent());
                 this.RaisePropertyChanged(nameof(Singer));
+                this.RaisePropertyChanged(nameof(Renderer));
                 this.RaisePropertyChanged(nameof(SingerTooltip));
                 this.RaisePropertyChanged(nameof(PhonemizerTooltip));
                 RefreshAvatar();
+                UpdateTrackSettingsVisibility();
+            });
+            SelectRendererCommand = ReactiveCommand.Create<string>(name => {
+                var settings = new URenderSettings {
+                    renderer = name,
+                };
+                DocManager.Inst.StartUndoGroup("command.track.setting");
+                DocManager.Inst.ExecuteCmd(new TrackChangeRenderSettingCommand(DocManager.Inst.Project, track, settings));
+                DocManager.Inst.EndUndoGroup();
+                this.RaisePropertyChanged(nameof(Renderer));
                 UpdateTrackSettingsVisibility();
             });
             SelectPhonemizerCommand = ReactiveCommand.Create<PhonemizerFactory>(factory => {
@@ -236,10 +253,9 @@ namespace OpenUtau.App.ViewModels {
             Activator = new ViewModelActivator();
 
             TrackName = track.TrackName;
-            TrackAccentColor = ThemeManager.GetTrackColor(track.TrackColor).AccentColor;
-            TrackColor = Preferences.Default.UseTrackColor
-                ? ThemeManager.GetTrackColor(track.TrackColor)
-                : ThemeManager.GetTrackColor("Blue");
+            TrackColor = ThemeManager.GetTrackColor(track.TrackColor);
+            TrackAccentColor = TrackColor.AccentColor;
+            UpdateTrackNoForeground();
             Volume = track.Volume;
             Pan = track.Pan;
             Mute = track.Mute;
@@ -379,11 +395,21 @@ namespace OpenUtau.App.ViewModels {
             if (singer is USinger selectedSinger) {
                 Log.Information($"Loading Singer: {selectedSinger.Name}");
                 DocManager.Inst.ExecuteCmd(new TrackChangeSingerCommand(DocManager.Inst.Project, targetTrack, selectedSinger));
+                bool phonemizerApplied = false;
                 if (!string.IsNullOrEmpty(selectedSinger.Id) &&
                     Preferences.Default.SingerPhonemizers.TryGetValue(selectedSinger.Id, out var phonemizerName) &&
                     TryChangePhonemizer(targetTrack, phonemizerName)) {
-                } else if (!string.IsNullOrEmpty(selectedSinger.DefaultPhonemizer)) {
-                    TryChangePhonemizer(targetTrack, selectedSinger.DefaultPhonemizer);
+                    phonemizerApplied = true;
+                } else if (!string.IsNullOrEmpty(selectedSinger.DefaultPhonemizer) &&
+                           TryChangePhonemizer(targetTrack, selectedSinger.DefaultPhonemizer)) {
+                    phonemizerApplied = true;
+                }
+                if (!phonemizerApplied) {
+                    var autoFactory = AutoPhonemizerSelector.SelectBestPhonemizer(DocManager.Inst.Project, targetTrack, selectedSinger);
+                    if (autoFactory != null) {
+                        Log.Information($"[AutoPhonemizer] Selected {autoFactory.name} for track {targetTrack.TrackNo + 1} based on lyrics.");
+                        TryChangePhonemizer(targetTrack, autoFactory.Id);
+                    }
                 }
                 if (!selectedSinger.Found || selectedSinger.SingerType != targetTrack.RendererSettings.Renderer?.SingerType) {
                     var settings = new URenderSettings();
@@ -656,7 +682,7 @@ namespace OpenUtau.App.ViewModels {
             }
             items.Add(new MenuItemViewModel() {
                 Header = ThemeManager.GetString("tracks.installsinger"),
-                Command = ReactiveCommand.Create(async () => {
+                Command = ReactiveCommand.CreateFromTask(async () => {
                     var mainWindow = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)
                         ?.MainWindow as MainWindow;
                     if (mainWindow == null) {
@@ -824,7 +850,12 @@ namespace OpenUtau.App.ViewModels {
                 items.AddRange(remaining);
                 var allDs = PhonemizerFactory.GetAll().Where(PhonemizerFactory.IsDiffSingerPhonemizer).ToArray();
                 if (allDs.Length > remaining.Length) {
-                    var otherDs = allDs.Where(f => !listed.Contains(f.type) && !remaining.Any(r => Equals(r.CommandParameter, f.name))).ToArray();
+                    var remainingTypes = remaining
+                        .Select(r => r.CommandParameter)
+                        .OfType<PhonemizerFactory>()
+                        .Select(f => f.type)
+                        .ToHashSet();
+                    var otherDs = allDs.Where(f => !listed.Contains(f.type) && !remainingTypes.Contains(f.type)).ToArray();
                     if (otherDs.Length > 0) {
                         items.Add(new MenuItemViewModel() {
                             Header = (ThemeManager.GetString("tracks.all_languages") ?? "All DiffSinger Languages (แสดงทั้งหมด)") + " ...",
@@ -877,6 +908,20 @@ namespace OpenUtau.App.ViewModels {
             }
         }
 
+        public void RefreshRenderers() {
+            var items = new List<MenuItemViewModel>();
+            if (track.Singer != null && track.Singer.Found) {
+                items.AddRange(Core.Render.Renderers.GetSupportedRenderers(track.Singer.SingerType)
+                    .Select(name => new MenuItemViewModel() {
+                        Header = name,
+                        Command = SelectRendererCommand,
+                        CommandParameter = name,
+                    }));
+            }
+            RenderersMenuItems = items.ToArray();
+            this.RaisePropertyChanged(nameof(RenderersMenuItems));
+        }
+
         void UpdateTrackSettingsVisibility() {
             IsTrackSettingsVisible = track.Singer is { Found: true, SingerType: USingerType.Classic };
         }
@@ -889,10 +934,8 @@ namespace OpenUtau.App.ViewModels {
 
         public void ManuallyRaise() {
             TrackName = track.TrackName;
-            TrackAccentColor = ThemeManager.GetTrackColor(track.TrackColor).AccentColor;
-            TrackColor = Preferences.Default.UseTrackColor
-                ? ThemeManager.GetTrackColor(track.TrackColor)
-                : ThemeManager.GetTrackColor("Blue");
+            TrackColor = ThemeManager.GetTrackColor(track.TrackColor);
+            TrackAccentColor = TrackColor.AccentColor;
             Mute = track.Mute;
             Muted = track.Muted;
             Solo = track.Solo;
@@ -907,6 +950,7 @@ namespace OpenUtau.App.ViewModels {
             this.RaisePropertyChanged(nameof(TrackColor));
             this.RaisePropertyChanged(nameof(Phonemizer));
             this.RaisePropertyChanged(nameof(PhonemizerTag));
+            this.RaisePropertyChanged(nameof(Renderer));
             UpdateTrackSettingsVisibility();
             this.RaisePropertyChanged(nameof(Mute));
             this.RaisePropertyChanged(nameof(Muted));
@@ -934,7 +978,7 @@ namespace OpenUtau.App.ViewModels {
         }
 
         public void MoveUp() {
-            if (track == DocManager.Inst.Project.tracks.First()) {
+            if (DocManager.Inst.Project.tracks.Count == 0 || track == DocManager.Inst.Project.tracks.FirstOrDefault()) {
                 return;
             }
             DocManager.Inst.StartUndoGroup("command.track.order");
@@ -957,7 +1001,7 @@ namespace OpenUtau.App.ViewModels {
         }
 
         public void MoveDown() {
-            if (track == DocManager.Inst.Project.tracks.Last()) {
+            if (DocManager.Inst.Project.tracks.Count == 0 || track == DocManager.Inst.Project.tracks.LastOrDefault()) {
                 return;
             }
             DocManager.Inst.StartUndoGroup("command.track.order");
@@ -1008,28 +1052,33 @@ namespace OpenUtau.App.ViewModels {
         }
 
         public async void SelectTrackColor() {
-            var targetTracks = DocManager.Inst.Project.tracks
-                .Where(projectTrack => projectTrack != null)
-                .Where(IsTrackSelected)
-                .ToList();
-            if (targetTracks.Count < 2) {
-                targetTracks = new List<UTrack> { track };
+            try {
+                var targetTracks = DocManager.Inst.Project.tracks
+                    .Where(projectTrack => projectTrack != null)
+                    .Where(IsTrackSelected)
+                    .ToList();
+                if (targetTracks.Count < 2) {
+                    targetTracks = new List<UTrack> { track };
+                }
+                if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop
+                    || desktop.MainWindow == null) {
+                    return;
+                }
+                foreach (var target in targetTracks) {
+                    var dialog = new TrackColorDialog {
+                        DataContext = new TrackColorViewModel(target),
+                    };
+                    await dialog.ShowDialog(desktop.MainWindow);
+                }
+                TrackColor = ThemeManager.GetTrackColor(track.TrackColor);
+                TrackAccentColor = TrackColor.AccentColor;
+                UpdateTrackNoForeground();
+                RefreshSelectionStyle();
+                MessageBus.Current.SendMessage(new TracksRefreshEvent());
+                MessageBus.Current.SendMessage(new PianorollRefreshEvent("TrackColor"));
+            } catch (Exception ex) {
+                Log.Error(ex, "[TrackHeaderViewModel] Failed to select track color.");
             }
-            if (Application.Current?.ApplicationLifetime is not IClassicDesktopStyleApplicationLifetime desktop
-                || desktop.MainWindow == null) {
-                return;
-            }
-            foreach (var target in targetTracks) {
-                var dialog = new TrackColorDialog {
-                    DataContext = new TrackColorViewModel(target),
-                };
-                await dialog.ShowDialog(desktop.MainWindow);
-            }
-            TrackAccentColor = ThemeManager.GetTrackColor(track.TrackColor).AccentColor;
-            TrackColor = Preferences.Default.UseTrackColor
-                ? ThemeManager.GetTrackColor(track.TrackColor)
-                : ThemeManager.GetTrackColor("Blue");
-            RefreshSelectionStyle();
         }
 
         public void Duplicate() {
@@ -1051,7 +1100,7 @@ namespace OpenUtau.App.ViewModels {
                     TrackNo = sourceTrackNo + 1,
                     Singer = source.Singer,
                     Phonemizer = source.Phonemizer,
-                    RendererSettings = source.RendererSettings,
+                    RendererSettings = source.RendererSettings.Clone(),
                     Mute = source.Mute,
                     Muted = source.Muted,
                     Solo = false,
@@ -1090,7 +1139,7 @@ namespace OpenUtau.App.ViewModels {
                     TrackNo = source.TrackNo + 1,
                     Singer = source.Singer,
                     Phonemizer = source.Phonemizer,
-                    RendererSettings = source.RendererSettings,
+                    RendererSettings = source.RendererSettings.Clone(),
                     Mute = source.Mute,
                     Muted = source.Muted,
                     Solo = false,
@@ -1159,6 +1208,9 @@ namespace OpenUtau.App.ViewModels {
                 .ToList();
             if (targetTracks.Count <= 1) {
                 targetTracks = DocManager.Inst.Project.tracks.ToList();
+            }
+            if (targetTracks.Count <= 1) {
+                return;
             }
             var singers = targetTracks
                 .Select(targetTrack => targetTrack.Singer)

@@ -1,13 +1,14 @@
 // ============================================================================
-// 1. Date         : 15/12/2569 (15/12/2026 A.D.)
+// 1. Date         : 27/12/2569 (27/12/2026 A.D.)
 // 2. File Name    : DiffSingerRenderer.cs
-// 3. Version      : 2.4
-// Author Credit   : Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// 3. Version      : 2.5
+// Author Credit   : Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
 // 5. File Location: OpenUtau.Core/DiffSinger/DiffSingerRenderer.cs
 // 6. Changes      :
 //    - v2.0 (10/11/2026): Unlocked global lockObj for parallel DiffSinger rendering with silent fallback error handling.
 //    - v2.2 (29/11/2026): Added atomic Renderers.GetCacheLock(wavPath) for cache read/write safety and expanded GetSuggestedExpressions for DiffSinger variance/keyshift curves.
 //    - v2.4 (15/12/2026): Parallel lock-free WAV cache hits, concurrent CPU rendering via SessionRwLock, ONNX Run disposal (zero native leaks), universal vocoder & keyshift/depth/speaker guards, smooth user expression curves, finite F0 bounds, and click-free soft-limited vocoder polish.
+//    - v2.5 (27/12/2026): Fixed WAV cache validation (> 44 bytes instead of >= 44) so empty header-only WAV files are discarded and regenerated.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -52,6 +53,7 @@ namespace OpenUtau.Core.DiffSinger {
             DiffSingerUtils.VarianceDeltaFunctions;
 
         static readonly object lockObj = new object();
+        static long lastErrorNotifyTicks;
 
         public USingerType SingerType => USingerType.DiffSinger;
 
@@ -134,15 +136,34 @@ namespace OpenUtau.Core.DiffSinger {
                 phrase.AddCacheFile(wavPath);
                 string progressInfo = $"Track {trackNo + 1}: {this} depth={depth:f2} steps={steps} \"{string.Join(" ", phrase.phones.Select(p => p.phoneme))}\"";
 
-                // Fast parallel WAV cache lookup outside any GPU/inference lock.
-                lock (Renderers.GetCacheLock(wavPath)) {
-                    if (FileSystemSafety.IsReadableLocalFile(wavPath) && new FileInfo(wavPath).Length >= 44) {
-                        try {
-                            using (var waveStream = Wave.OpenFile(wavPath)) {
-                                result.samples = Wave.GetSamples(waveStream.ToSampleProvider().ToMono(1, 0));
+                bool hasVoicedPhones = HasVoicedPhonemes(phrase);
+                // Ultra-fast in-memory LRU PCM cache hit (sub-millisecond, skips disk WAV decoding).
+                if (Renderers.TryGetCachedPcm(wavPath, out var memCached) && memCached != null) {
+                    if (!hasVoicedPhones || HasAudibleSignal(memCached)) {
+                        result.samples = memCached;
+                    } else {
+                        Renderers.RemoveCachedPcm(wavPath);
+                    }
+                }
+                // Fast parallel WAV disk cache lookup outside any GPU/inference lock.
+                if (result.samples == null) {
+                    lock (Renderers.GetCacheLock(wavPath)) {
+                        if (FileSystemSafety.IsReadableLocalFile(wavPath) && new FileInfo(wavPath).Length > 44) {
+                            try {
+                                using (var waveStream = Wave.OpenFile(wavPath)) {
+                                    var cachedSamples = Wave.GetSamples(waveStream.ToSampleProvider().ToMono(1, 0));
+                                    if (!hasVoicedPhones || HasAudibleSignal(cachedSamples)) {
+                                        result.samples = cachedSamples;
+                                        Renderers.PutCachedPcm(wavPath, cachedSamples);
+                                    } else {
+                                        Log.Warning("Discarding silent/poisoned DiffSinger WAV cache {WavPath} and re-rendering.", wavPath);
+                                        Renderers.RemoveCachedPcm(wavPath);
+                                        try { File.Delete(wavPath); } catch { }
+                                    }
+                                }
+                            } catch (Exception e) {
+                                Log.Error(e, "Failed to read cached render, re-rendering.");
                             }
-                        } catch (Exception e) {
-                            Log.Error(e, "Failed to read cached render, re-rendering.");
                         }
                     }
                 }
@@ -159,15 +180,31 @@ namespace OpenUtau.Core.DiffSinger {
                         if (cancellation.IsCancellationRequested) {
                             return new RenderResult();
                         }
-                        // Re-check cache after acquiring lock in case another worker finished the same phrase.
-                        lock (Renderers.GetCacheLock(wavPath)) {
-                            if (FileSystemSafety.IsReadableLocalFile(wavPath) && new FileInfo(wavPath).Length >= 44) {
-                                try {
-                                    using (var waveStream = Wave.OpenFile(wavPath)) {
-                                        result.samples = Wave.GetSamples(waveStream.ToSampleProvider().ToMono(1, 0));
+                        // Re-check RAM & disk cache after acquiring lock in case another worker finished the same phrase.
+                        if (Renderers.TryGetCachedPcm(wavPath, out var memCachedAfterLock) && memCachedAfterLock != null) {
+                            if (!hasVoicedPhones || HasAudibleSignal(memCachedAfterLock)) {
+                                result.samples = memCachedAfterLock;
+                            } else {
+                                Renderers.RemoveCachedPcm(wavPath);
+                            }
+                        }
+                        if (result.samples == null) {
+                            lock (Renderers.GetCacheLock(wavPath)) {
+                                if (FileSystemSafety.IsReadableLocalFile(wavPath) && new FileInfo(wavPath).Length > 44) {
+                                    try {
+                                        using (var waveStream = Wave.OpenFile(wavPath)) {
+                                            var cachedSamples = Wave.GetSamples(waveStream.ToSampleProvider().ToMono(1, 0));
+                                            if (!hasVoicedPhones || HasAudibleSignal(cachedSamples)) {
+                                                result.samples = cachedSamples;
+                                                Renderers.PutCachedPcm(wavPath, cachedSamples);
+                                            } else {
+                                                Renderers.RemoveCachedPcm(wavPath);
+                                                try { File.Delete(wavPath); } catch { }
+                                            }
+                                        }
+                                    } catch (Exception e) {
+                                        Log.Error(e, "Failed to read cached render, re-rendering.");
                                     }
-                                } catch (Exception e) {
-                                    Log.Error(e, "Failed to read cached render, re-rendering.");
                                 }
                             }
                         }
@@ -176,12 +213,17 @@ namespace OpenUtau.Core.DiffSinger {
                                 var rendered = InvokeDiffsinger(phrase, depth, steps, cancellation, renderEvents);
                                 if (rendered != null) {
                                     result.samples = rendered;
-                                    lock (Renderers.GetCacheLock(wavPath)) {
-                                        Wave.WriteMono16Wav(wavPath, rendered);
+                                    // Never poison RAM or disk WAV cache with an all-zero silent render for voiced phrases.
+                                    if (!hasVoicedPhones || HasAudibleSignal(rendered)) {
+                                        Renderers.PutCachedPcm(wavPath, rendered);
+                                        lock (Renderers.GetCacheLock(wavPath)) {
+                                            Renderers.WriteWavAtomic(wavPath, rendered);
+                                        }
                                     }
                                 }
                             } catch (Exception ex) when (ex is not MissingPackageException && ex is not OperationCanceledException) {
                                 Log.Error(ex, $"DiffSinger render failed for phrase at {phrase.positionMs}ms: {ex.Message}");
+                                NotifyRenderErrorThrottled(ex.Message);
                                 int sampleCount = Math.Max(1024, (int)(result.estimatedLengthMs * 44.1));
                                 result.samples = new float[sampleCount];
                             }
@@ -529,30 +571,67 @@ namespace OpenUtau.Core.DiffSinger {
                 }
             }
             Onnx.VerifyInputNames(acousticModel, acousticInputs);
+            bool hasVoicedPhones = HasVoicedPhonemes(phrase);
             var acousticCache = Preferences.Default.DiffSingerTensorCache
                 ? new DiffSingerCache(singer.acousticHash, acousticInputs)
                 : null;
             var cachedAcousticOutputs = acousticCache?.Load();
-            Tensor<float> mel;
+            Tensor<float>? mel = null;
             if (cachedAcousticOutputs != null) {
                 var rawMel = cachedAcousticOutputs.First().AsTensor<float>();
-                mel = vocoderMelBase != acousticMelBase ? rawMel.Clone() : rawMel;
-            } else {
+                if (IsTensorFinite(rawMel)) {
+                    mel = vocoderMelBase != acousticMelBase ? rawMel.Clone() : rawMel;
+                } else {
+                    Log.Warning("Cached acoustic mel tensor contains non-finite values; deleting cache and re-running.");
+                    acousticCache?.Delete();
+                }
+            }
+            if (mel == null) {
+                bool retryAcousticOnCpu = false;
                 singer.SessionRwLock.EnterReadLock();
                 try {
                     if (cancellation.IsCancellationRequested) {
                         return null;
                     }
                     using var runResults = acousticModel.Run(acousticInputs);
-                    if (acousticCache != null) {
-                        acousticCache.Save(runResults.Cast<NamedOnnxValue>().ToList());
-                        phrase.AddCacheFile(acousticCache.Filename);
+                    var candidateMel = runResults.First().AsTensor<float>().Clone();
+                    if (!IsTensorFinite(candidateMel) && !Onnx.IsCpuRunner()) {
+                        Log.Warning("DirectML/GPU acoustic model produced NaN/Infinity mel values; falling back to CPU.");
+                        retryAcousticOnCpu = true;
+                    } else {
+                        if (acousticCache != null && IsTensorFinite(candidateMel)) {
+                            acousticCache.Save(runResults.Cast<NamedOnnxValue>().ToList());
+                            phrase.AddCacheFile(acousticCache.Filename);
+                        }
+                        mel = candidateMel;
                     }
-                    // Clone out of the native OrtValue before disposing runResults so no native memory leaks.
-                    mel = runResults.First().AsTensor<float>().Clone();
+                } catch (Exception ex) when (!Onnx.IsCpuRunner() && ex is not OperationCanceledException) {
+                    Log.Warning(ex, "DirectML/GPU acoustic Run() failed; falling back to CPU session.");
+                    retryAcousticOnCpu = true;
                 } finally {
                     singer.SessionRwLock.ExitReadLock();
                 }
+
+                if (retryAcousticOnCpu) {
+                    if (cancellation.IsCancellationRequested) {
+                        return null;
+                    }
+                    acousticModel = singer.RecreateAcousticSessionOnCpu();
+                    singer.SessionRwLock.EnterReadLock();
+                    try {
+                        using var cpuRunResults = acousticModel.Run(acousticInputs);
+                        mel = cpuRunResults.First().AsTensor<float>().Clone();
+                        if (acousticCache != null && IsTensorFinite(mel)) {
+                            acousticCache.Save(cpuRunResults.Cast<NamedOnnxValue>().ToList());
+                            phrase.AddCacheFile(acousticCache.Filename);
+                        }
+                    } finally {
+                        singer.SessionRwLock.ExitReadLock();
+                    }
+                }
+            }
+            if (mel == null) {
+                return null;
             }
             // Mel transforms for different mel base (fast contiguous span scaling).
             if (vocoderMelBase != acousticMelBase) {
@@ -583,15 +662,19 @@ namespace OpenUtau.Core.DiffSinger {
                 ? new DiffSingerCache(vocoder.hash, vocoderInputs)
                 : null;
             var cachedVocoderOutputs = vocoderCache?.Load();
-            float[] samples;
-            int[] expectedShape = new int[] { 1, -1 };
+            float[]? samples = null;
             if (cachedVocoderOutputs != null) {
                 var samplesTensor = cachedVocoderOutputs.First().AsTensor<float>();
-                if (!DiffSingerUtils.ValidateShape(samplesTensor, expectedShape)) {
-                    throw new Exception($"The shape of vocoder output should be (1, length), but the actual shape is {DiffSingerUtils.ShapeString(samplesTensor)}");
+                var cachedSamples = ValidateAndExtractVocoderSamples(samplesTensor);
+                if (!hasVoicedPhones || HasAudibleFiniteSignal(cachedSamples)) {
+                    samples = cachedSamples;
+                } else {
+                    Log.Warning("Cached vocoder output is silent/non-finite; deleting cache and re-running.");
+                    vocoderCache?.Delete();
                 }
-                samples = samplesTensor.ToArray();
-            } else {
+            }
+            if (samples == null) {
+                bool retryVocoderOnCpu = false;
                 singer.SessionRwLock.EnterReadLock();
                 try {
                     if (cancellation.IsCancellationRequested) {
@@ -599,20 +682,142 @@ namespace OpenUtau.Core.DiffSinger {
                     }
                     using var vocoderRunResults = vocoder.session.Run(vocoderInputs);
                     var samplesTensor = vocoderRunResults.First().AsTensor<float>();
-                    if (!DiffSingerUtils.ValidateShape(samplesTensor, expectedShape)) {
-                        throw new Exception($"The shape of vocoder output should be (1, length), but the actual shape is {DiffSingerUtils.ShapeString(samplesTensor)}");
+                    var candidateSamples = ValidateAndExtractVocoderSamples(samplesTensor);
+                    if (hasVoicedPhones && !HasAudibleFiniteSignal(candidateSamples) && !Onnx.IsCpuRunner()) {
+                        Log.Warning("DirectML/GPU vocoder produced silent/NaN waveform; falling back to CPU vocoder.");
+                        retryVocoderOnCpu = true;
+                    } else {
+                        if (vocoderCache != null && (!hasVoicedPhones || HasAudibleFiniteSignal(candidateSamples))) {
+                            vocoderCache.Save(vocoderRunResults.Cast<NamedOnnxValue>().ToList());
+                            phrase.AddCacheFile(vocoderCache.Filename);
+                        }
+                        samples = candidateSamples;
                     }
-                    if (vocoderCache != null) {
-                        vocoderCache.Save(vocoderRunResults.Cast<NamedOnnxValue>().ToList());
-                        phrase.AddCacheFile(vocoderCache.Filename);
-                    }
-                    samples = samplesTensor.ToArray();
+                } catch (Exception ex) when (!Onnx.IsCpuRunner() && ex is not OperationCanceledException) {
+                    Log.Warning(ex, "DirectML/GPU vocoder Run() failed; falling back to CPU vocoder.");
+                    retryVocoderOnCpu = true;
                 } finally {
                     singer.SessionRwLock.ExitReadLock();
                 }
+
+                if (retryVocoderOnCpu) {
+                    if (cancellation.IsCancellationRequested) {
+                        return null;
+                    }
+                    vocoder = singer.RecreateVocoderOnCpu();
+                    singer.SessionRwLock.EnterReadLock();
+                    try {
+                        using var cpuVocoderResults = vocoder.session.Run(vocoderInputs);
+                        var samplesTensor = cpuVocoderResults.First().AsTensor<float>();
+                        samples = ValidateAndExtractVocoderSamples(samplesTensor);
+                        if (vocoderCache != null && (!hasVoicedPhones || HasAudibleFiniteSignal(samples))) {
+                            vocoderCache.Save(cpuVocoderResults.Cast<NamedOnnxValue>().ToList());
+                            phrase.AddCacheFile(vocoderCache.Filename);
+                        }
+                    } finally {
+                        singer.SessionRwLock.ExitReadLock();
+                    }
+                }
+            }
+            if (samples == null) {
+                return null;
             }
             SanitizeAndPolishVocoderOutput(samples, vocoder.sample_rate);
+            if (vocoder.sample_rate != 44100 && vocoder.sample_rate > 0) {
+                samples = ResampleMonoTo44100(samples, vocoder.sample_rate);
+            }
             return samples;
+        }
+
+        static void NotifyRenderErrorThrottled(string errorMessage) {
+            long now = DateTime.UtcNow.Ticks;
+            long prev = Interlocked.Read(ref lastErrorNotifyTicks);
+            if (now - prev > TimeSpan.FromSeconds(5).Ticks &&
+                Interlocked.CompareExchange(ref lastErrorNotifyTicks, now, prev) == prev) {
+                DocManager.Inst.ExecuteCmd(new UserMessageNotification($"⚠️ DiffSinger เรนเดอร์ไม่สำเร็จ: {errorMessage}"));
+            }
+        }
+
+        static bool HasVoicedPhonemes(RenderPhrase phrase) {
+            return phrase.phones != null && phrase.phones.Any(p =>
+                !string.IsNullOrWhiteSpace(p.phoneme) && p.phoneme != "SP");
+        }
+
+        static bool IsTensorFinite(Tensor<float> tensor) {
+            if (tensor is DenseTensor<float> dense) {
+                var span = dense.Buffer.Span;
+                for (int i = 0; i < span.Length; ++i) {
+                    if (!float.IsFinite(span[i])) {
+                        return false;
+                    }
+                }
+                return span.Length > 0;
+            }
+            foreach (var v in tensor) {
+                if (!float.IsFinite(v)) {
+                    return false;
+                }
+            }
+            return tensor.Length > 0;
+        }
+
+        static bool HasAudibleSignal(float[]? samples) {
+            if (samples == null || samples.Length == 0) {
+                return false;
+            }
+            for (int i = 0; i < samples.Length; ++i) {
+                float s = samples[i];
+                if (float.IsFinite(s) && MathF.Abs(s) > 1e-6f) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        static bool HasAudibleFiniteSignal(float[]? samples) {
+            if (samples == null || samples.Length == 0) {
+                return false;
+            }
+            int nonFiniteCount = 0;
+            bool hasSignal = false;
+            for (int i = 0; i < samples.Length; ++i) {
+                float s = samples[i];
+                if (!float.IsFinite(s)) {
+                    nonFiniteCount++;
+                    if (nonFiniteCount > samples.Length / 10) {
+                        return false;
+                    }
+                } else if (!hasSignal && MathF.Abs(s) > 1e-6f) {
+                    hasSignal = true;
+                }
+            }
+            return hasSignal;
+        }
+
+        static float[] ValidateAndExtractVocoderSamples(Tensor<float> samplesTensor) {
+            if (DiffSingerUtils.ValidateShape(samplesTensor, new int[] { 1, -1 }) ||
+                DiffSingerUtils.ValidateShape(samplesTensor, new int[] { 1, 1, -1 }) ||
+                DiffSingerUtils.ValidateShape(samplesTensor, new int[] { -1 })) {
+                return samplesTensor.ToArray();
+            }
+            throw new Exception($"The shape of vocoder output should be (1, length), (1, 1, length), or (length), but the actual shape is {DiffSingerUtils.ShapeString(samplesTensor)}");
+        }
+
+        static float[] ResampleMonoTo44100(float[] input, int srcSampleRate) {
+            if (input.Length == 0 || srcSampleRate == 44100 || srcSampleRate <= 0) {
+                return input;
+            }
+            int outLength = Math.Max(1, (int)Math.Round(input.Length * (44100.0 / srcSampleRate)));
+            var output = new float[outLength];
+            double ratio = (double)(input.Length - 1) / Math.Max(1, outLength - 1);
+            for (int i = 0; i < outLength; ++i) {
+                double srcPos = i * ratio;
+                int idx0 = (int)srcPos;
+                int idx1 = Math.Min(idx0 + 1, input.Length - 1);
+                float frac = (float)(srcPos - idx0);
+                output[i] = input[idx0] + (input[idx1] - input[idx0]) * frac;
+            }
+            return output;
         }
 
         static float SanitizeF0Hz(float hz) {

@@ -554,6 +554,7 @@ Warning: this option removes custom presets.</system:String>
   <system:String x:Key="pianoroll.menu.view.pianoroll.fullscreen">Expand piano roll in window</system:String>
   <system:String x:Key="pianoroll.toggle.fullscreen">Expand piano roll in window</system:String>
   <system:String x:Key="pianoroll.window.detach">Detach to Separate Window</system:String>
+  <system:String x:Key="pianoroll.window.attach">Attach back to Main Window</system:String>
   <system:String x:Key="pianoroll.window.minimize">Minimize Piano Roll</system:String>
   <system:String x:Key="pianoroll.window.close">Close Piano Roll</system:String>
   <system:String x:Key="pianoroll.menu.view.pianoroll.detach">Detach</system:String>
@@ -1205,7 +1206,9 @@ General
   <system:String x:Key="prefs.capture.save">💾 Save Settings</system:String>
   <system:String x:Key="capture.screenshot.tooltip">Capture Piano Roll Screenshot</system:String>
   <system:String x:Key="capture.video.tooltip">Record Piano Roll Video</system:String>
-  <system:String x:Key="capture.video.recording">Recording Video... (Click to stop)</system:String>
+  <system:String x:Key="capture.video.recording">Recording Video... (Click to stop &amp; save)</system:String>
+  <system:String x:Key="capture.video.pause">Pause Recording</system:String>
+  <system:String x:Key="capture.video.resume">Resume Recording</system:String>
   <system:String x:Key="pianoroll.menu.notes.autopitch.thaitone">Thai 5-Tone AutoPitch (Tonal Contour)</system:String>
   <system:String x:Key="pianoroll.menu.lyrics.cleanallsuffixes">Clean All Suffixes</system:String>
   <system:String x:Key="pianoroll.menu.lyrics.plustodash">Replace "+" with "-"</system:String>

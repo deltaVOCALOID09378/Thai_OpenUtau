@@ -1,10 +1,10 @@
 // ============================================================================
-// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 27/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : MainWindowViewModel.cs
-// Version      : 2.0
-// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// Version      : 2.1
+// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
 // File Location: OpenUtau/ViewModels/MainWindowViewModel.cs
-// Description  : MainWindow ViewModel with Version 4.0.0 telemetry, non-blocking async Recent/Template file discovery, and FileSystemSafety cloud-placeholder guards.
+// Description  : MainWindow ViewModel with Version 4.0.x telemetry, live render status indicator (red while rendering / green when ready), non-blocking async Recent/Template file discovery, and FileSystemSafety cloud-placeholder guards.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -13,6 +13,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Threading;
 using DynamicData.Binding;
 using OpenUtau.App;
@@ -121,12 +122,20 @@ namespace OpenUtau.App.ViewModels {
                 var ver = System.Reflection.Assembly.GetEntryAssembly()?.GetName().Version;
                 string verStr = (ver != null && (ver.Major > 0 || ver.Minor > 0 || ver.Build > 0))
                     ? $"{ver.Major}.{ver.Minor}.{Math.Max(0, ver.Build)}"
-                    : "4.0.0";
+                    : "4.0.1";
                 return $"Thai OpenUtau by DELTA SYNTH v{verStr}";
             }
         }
+        private static readonly IBrush RenderBusyBrush = new SolidColorBrush(Color.Parse("#CC2200"));
+        private static readonly IBrush RenderReadyBrush = new SolidColorBrush(Color.Parse("#22CC66"));
+
         [Reactive] public partial double Progress { get; set; }
         [Reactive] public partial string ProgressText { get; set; }
+        [Reactive] public partial bool IsRendering { get; set; }
+        public IBrush RenderStatusBrush => IsRendering ? RenderBusyBrush : RenderReadyBrush;
+        public string RenderStatusToolTip => IsRendering
+            ? $"กำลังเรนเดอร์ ({Progress:0}%) — แกนระบบหลัก (DELTA SYNTH Core)"
+            : "เรนเดอร์เสร็จสมบูรณ์ / พร้อมใช้งาน — แกนระบบหลัก (DELTA SYNTH Core)";
         public string TracksCountText => $"{DocManager.Inst.Project?.tracks?.Count ?? 0} Tracks";
         public string DisplayStatusText => string.IsNullOrWhiteSpace(ProgressText) ? "พร้อมทำงาน (Ready)" : ProgressText;
         [Reactive] public partial bool ShowPianoRoll { get; set; }
@@ -559,6 +568,12 @@ namespace OpenUtau.App.ViewModels {
                 Dispatcher.UIThread.InvokeAsync(() => {
                     Progress = progressBarNotification.Progress;
                     ProgressText = progressBarNotification.Info;
+                    bool nextRendering = Progress > 0 && Progress < 100;
+                    if (IsRendering != nextRendering) {
+                        IsRendering = nextRendering;
+                        this.RaisePropertyChanged(nameof(RenderStatusBrush));
+                    }
+                    this.RaisePropertyChanged(nameof(RenderStatusToolTip));
                     progressTextClearTimer?.Stop();
                     progressTextClearTimer = null;
                     if (progressBarNotification.AutoClearSeconds > 0) {

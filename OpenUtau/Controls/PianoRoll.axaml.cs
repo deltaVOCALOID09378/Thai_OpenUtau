@@ -1,11 +1,13 @@
 // ============================================================================
-// Date         : 10/11/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 27/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : PianoRoll.axaml.cs
-// Version      : 3.5.0
+// Version      : 3.7.1
 // Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors & DELTA SYNTH ]
 // File Location: OpenUtau/Controls/PianoRoll.axaml.cs
 // Description  : Piano Roll controller with resilient shortcut resolution fallback, zero-cooldown tool switching,
-//                instant spacebar playback toggle even without part selection, and enhanced keyboard handling.
+//                instant spacebar playback toggle, wired MoveToNextPartUp/Down track-switching shortcuts,
+//                wired reset.allparameters shortcut, single-pass Tunnel KeyDown routing,
+//                and data-driven shortcut execution matching Preferences.
 // ============================================================================
 using OpenUtau.App.Capture;
 using System;
@@ -107,10 +109,11 @@ namespace OpenUtau.App.Controls {
             DataContext = ViewModel = model;
             ValueTip.IsVisible = false;
             SetPenToolIcon();
-            penTool.AddHandler(PointerPressedEvent, OnToolButtonPointerPressed, RoutingStrategies.Tunnel | RoutingStrategies.Bubble, true);
-            ScreenCaptureService.Inst.OnRecordingStateChanged = isRec => {
-                UpdateCaptureVideoState(isRec);
-            };
+            penTool.AddHandler(PointerPressedEvent, OnToolButtonPointerPressed, RoutingStrategies.Tunnel, true);
+            InitializeCaptureServiceHooks();
+            if (ScreenCaptureService.Inst.IsRecording) {
+                UpdateCaptureVideoState(true, ScreenCaptureService.Inst.IsPaused);
+            }
 
             ViewModel.WhenAnyValue(x => x.ShowAppearancePanel, x => x.ShowDiffSingerPanel)
                 .ObserveOn(RxSchedulers.MainThreadScheduler)
@@ -887,7 +890,7 @@ namespace OpenUtau.App.Controls {
                 EditNoteDefaults();
             });
 
-            AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel | RoutingStrategies.Bubble);
+            AddHandler(KeyDownEvent, OnKeyDown, RoutingStrategies.Tunnel);
             
             this.WhenAnyValue(x => x.ViewModel!.PlaybackViewModel!.PlayPosTick)
                 .Skip(1)
@@ -997,21 +1000,27 @@ namespace OpenUtau.App.Controls {
         }
 
         async void OnMenuSingers(object sender, RoutedEventArgs args) {
-            if (MainWindow != null) {
-                await MainWindow.OpenSingersWindowAsync();
-            }
-            RootWindow.Activate();
             try {
+                if (MainWindow != null) {
+                    await MainWindow.OpenSingersWindowAsync();
+                }
+                RootWindow?.Activate();
                 USinger? singer = null;
                 UOto? oto = null;
-                if (ViewModel.NotesViewModel.Part != null) {
+                if (ViewModel?.NotesViewModel?.Part != null) {
                     singer = ViewModel.NotesViewModel.Project.tracks[ViewModel.NotesViewModel.Part.trackNo].Singer;
-                    if (!ViewModel.NotesViewModel.Selection.IsEmpty && ViewModel.NotesViewModel.Part.phonemes.Count() > 0) {
-                        oto = ViewModel.NotesViewModel.Part.phonemes.First(p => p.Parent == ViewModel.NotesViewModel.Selection.First()).oto;
+                    if (!ViewModel.NotesViewModel.Selection.IsEmpty && ViewModel.NotesViewModel.Part.phonemes.Count > 0) {
+                        var firstSelected = ViewModel.NotesViewModel.Selection.FirstOrDefault();
+                        if (firstSelected != null) {
+                            oto = ViewModel.NotesViewModel.Part.phonemes.FirstOrDefault(p => p.Parent == firstSelected)?.oto;
+                        }
                     }
                 }
                 DocManager.Inst.ExecuteCmd(new GotoOtoNotification(singer, oto));
-            } catch { }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to open Singers from PianoRoll");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
+            }
         }
 
         void OnMenuSearchNote(object sender, RoutedEventArgs args) {
@@ -1036,6 +1045,9 @@ namespace OpenUtau.App.Controls {
         }
 
         void OnMenuHidePianoRoll(object sender, RoutedEventArgs args) {
+            if (ViewModel != null && ViewModel.PianoRollFullscreen) {
+                MainWindow?.SetPianoRollFullscreen(false);
+            }
             if (RootWindow.DataContext is MainWindowViewModel mwvm) {
                 mwvm.ShowPianoRoll = false;
             } else {
@@ -1067,14 +1079,19 @@ namespace OpenUtau.App.Controls {
             if (!props.IsLeftButtonPressed) return;
 
             if (sender is Control control) {
-                _longPressCts = new CancellationTokenSource();
+                _longPressCts?.Cancel();
+                _longPressCts?.Dispose();
+                var cts = new CancellationTokenSource();
+                _longPressCts = cts;
                 try {
-                    await Task.Delay(500, _longPressCts.Token);
-                    if (_longPressCts != null && !_longPressCts.IsCancellationRequested) {
+                    await Task.Delay(500, cts.Token);
+                    if (!cts.IsCancellationRequested && _longPressCts == cts) {
                         FlyoutBase.ShowAttachedFlyout(control);
                     }
-                } catch {
-                    // don't open the flyout
+                } catch (OperationCanceledException) {
+                    // Normal click release before long-press threshold.
+                } catch (ObjectDisposedException) {
+                    // Cancelled and disposed before delay completed.
                 }
             }
         }
@@ -2063,11 +2080,16 @@ namespace OpenUtau.App.Controls {
                         if (Preferences.Default.OtoEditor == 1 && !string.IsNullOrEmpty(Preferences.Default.VLabelerPath)) {
                             Integrations.VLabelerClient.Inst.GotoOto(singer, hitAliasInfo.phoneme.oto);
                         } else {
-                            if (MainWindow != null) {
-                                await MainWindow.OpenSingersWindowAsync();
+                            try {
+                                if (MainWindow != null) {
+                                    await MainWindow.OpenSingersWindowAsync();
+                                }
+                                RootWindow?.Activate();
+                                DocManager.Inst.ExecuteCmd(new GotoOtoNotification(singer, hitAliasInfo.phoneme.oto));
+                            } catch (Exception ex) {
+                                Log.Error(ex, "Failed to jump to Oto from phoneme alias");
+                                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
                             }
-                            RootWindow.Activate();
-                            DocManager.Inst.ExecuteCmd(new GotoOtoNotification(singer, hitAliasInfo.phoneme.oto));
                         }
                         return;
                     }
@@ -2300,6 +2322,9 @@ namespace OpenUtau.App.Controls {
                         }
                     }
                     DocManager.Inst.ExecuteCmd(new ShowPitchNotification());
+                } catch (Exception ex) {
+                    Log.Error(ex, "Failed to apply AutoPitchwriter");
+                    DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
                 } finally {
                     DocManager.Inst.EndUndoGroup();
                 }
@@ -2403,6 +2428,21 @@ namespace OpenUtau.App.Controls {
                 .OrderBy(part => part.trackNo)
                 .ThenBy(part => part.position)
                 .ToArray();
+            // Fallback: if no other voice part overlaps the current viewport center,
+            // switch to the nearest voice part on the previous/next track so PageUp/PageDown always navigate tracks.
+            if (parts.Length <= 1) {
+                var allVoiceParts = notesVm.Project.parts
+                    .OfType<UVoicePart>()
+                    .GroupBy(p => p.trackNo)
+                    .OrderBy(g => g.Key)
+                    .Select(g => g.Contains(notesVm.Part)
+                        ? notesVm.Part
+                        : g.OrderBy(p => Math.Abs((p.position + p.End) / 2 - tick)).First())
+                    .ToArray();
+                if (allVoiceParts.Length > 1) {
+                    parts = allVoiceParts;
+                }
+            }
             if (parts.Length == 0) {
                 return false;
             }
@@ -2413,7 +2453,11 @@ namespace OpenUtau.App.Controls {
             } else if (index < 0) {
                 index = parts.Length - 1;
             }
-            DocManager.Inst.ExecuteCmd(new LoadPartNotification(parts[index], notesVm.Project, tick));
+            var targetPart = parts[index];
+            int targetTick = (targetPart.position <= tick && tick <= targetPart.End)
+                ? tick
+                : targetPart.position;
+            DocManager.Inst.ExecuteCmd(new LoadPartNotification(targetPart, notesVm.Project, targetTick));
             AttachExpressions();
             return true;
         }
@@ -2483,19 +2527,6 @@ namespace OpenUtau.App.Controls {
             }
             if (LyricBox.IsVisible) {
                 args.Handled = false;
-                return;
-            }
-
-            if (args.Key == Key.R && args.KeyModifiers == KeyModifiers.Control) {
-                var project = DocManager.Inst.Project;
-                var part = notesVm.Part;
-                var selectedNotes = notesVm.Selection.ToList();
-
-                if (part != null && selectedNotes.Count > 0) {
-                    noteBatchEditCommand?.Execute(new LoadRenderedPitch()).Subscribe();
-                }
-
-                args.Handled = true;
                 return;
             }
 
@@ -2714,6 +2745,20 @@ namespace OpenUtau.App.Controls {
                     return true;
                 case "SearchNote": SearchNote(); return true;
 
+                // Parts / Track Navigation (Official Upstream PageUp / PageDown)
+                case "MoveToNextPartUp": return MoveToNextPart(false);
+                case "MoveToNextPartDown": return MoveToNextPart(true);
+                case "pianoroll.menu.notes.loadrenderedpitch":
+                    if (notesVm.Part != null && notesVm.Selection.Count > 0) {
+                        noteBatchEditCommand?.Execute(new LoadRenderedPitch()).Subscribe();
+                    }
+                    return true;
+                case "pianoroll.menu.notes.reset.allparameters":
+                    if (notesVm.Part != null) {
+                        noteBatchEditCommand?.Execute(new ResetAll()).Subscribe();
+                    }
+                    return true;
+
                 // others
                 case "Quantize Notes": QuantizeNotes(); return true;
                 case "lyricsreplace.replace": ReplaceLyrics(); return true;
@@ -2793,14 +2838,23 @@ namespace OpenUtau.App.Controls {
                     toolbar.IsVisible = true;
                 }
             };
+            ScreenCaptureService.Inst.OnRecordingStateChanged = isRec => {
+                UpdateCaptureVideoState(isRec, ScreenCaptureService.Inst.IsPaused);
+            };
+            ScreenCaptureService.Inst.OnRecordingPausedChanged = isPaused => {
+                UpdateCaptureVideoState(ScreenCaptureService.Inst.IsRecording, isPaused);
+            };
             ScreenCaptureService.Inst.OnRecordingDurationTick = elapsed => {
                 Dispatcher.UIThread.Post(() => {
+                    var statusPanel = this.FindControl<StackPanel>("CaptureStatusPanel");
+                    if (statusPanel != null && ScreenCaptureService.Inst.IsRecording) {
+                        statusPanel.IsVisible = true;
+                    }
                     var txt = this.FindControl<TextBlock>("CaptureDurationText");
                     if (txt != null) {
-                        txt.Text = string.Format("{0:00}:{1:00}", (int)elapsed.TotalMinutes, elapsed.Seconds);
-                        txt.IsVisible = true;
+                        txt.Text = ScreenCaptureService.FormatElapsed(elapsed);
                     }
-                });
+                }, DispatcherPriority.Background);
             };
         }
 
@@ -2818,33 +2872,75 @@ namespace OpenUtau.App.Controls {
             try {
                 if (ScreenCaptureService.Inst.IsRecording) {
                     await ScreenCaptureService.Inst.StopRecordingAsync();
-                    UpdateCaptureVideoState(false);
+                    UpdateCaptureVideoState(false, false);
                 } else {
                     bool started = ScreenCaptureService.Inst.StartRecording(this);
-                    UpdateCaptureVideoState(started);
+                    UpdateCaptureVideoState(started, false);
                 }
             } catch (Exception ex) {
                 Serilog.Log.Error(ex, "Failed to toggle piano roll video recording");
             }
         }
 
-        private void UpdateCaptureVideoState(bool isRecording) {
+        private void OnCapturePauseResumeClick(object? sender, RoutedEventArgs e) {
+            InitializeCaptureServiceHooks();
+            try {
+                if (ScreenCaptureService.Inst.IsRecording) {
+                    ScreenCaptureService.Inst.TogglePauseRecording();
+                }
+            } catch (Exception ex) {
+                Serilog.Log.Error(ex, "Failed to pause or resume piano roll video recording");
+            }
+        }
+
+        private void UpdateCaptureVideoState(bool isRecording, bool isPaused) {
             Dispatcher.UIThread.Post(() => {
+                var statusPanel = this.FindControl<StackPanel>("CaptureStatusPanel");
+                if (statusPanel != null) {
+                    statusPanel.IsVisible = isRecording;
+                }
                 var dot = this.FindControl<Avalonia.Controls.Shapes.Ellipse>("CaptureRecordingDot");
                 if (dot != null) {
-                    dot.IsVisible = isRecording;
+                    dot.Fill = isPaused
+                        ? Avalonia.Media.Brush.Parse("#FFB300")
+                        : Avalonia.Media.Brush.Parse("#FF3B30");
                 }
                 var durationText = this.FindControl<TextBlock>("CaptureDurationText");
                 if (durationText != null) {
-                    durationText.IsVisible = isRecording;
-                    if (!isRecording) {
-                        durationText.Text = "00:00";
-                    }
+                    durationText.Foreground = isPaused
+                        ? Avalonia.Media.Brush.Parse("#FFD54F")
+                        : Avalonia.Media.Brush.Parse("#F5F5F5");
+                    durationText.Text = isRecording
+                        ? ScreenCaptureService.FormatElapsed(ScreenCaptureService.Inst.ElapsedTime)
+                        : "00:00";
+                }
+                var pauseBtn = this.FindControl<Button>("CapturePauseResumeButton");
+                if (pauseBtn != null) {
+                    pauseBtn.IsVisible = isRecording;
+                    ToolTip.SetTip(pauseBtn, isPaused
+                        ? (ThemeManager.GetString("capture.video.resume") ?? "อัดวิดีโอต่อ (Resume)")
+                        : (ThemeManager.GetString("capture.video.pause") ?? "พักการอัดชั่วคราว (Pause)"));
+                }
+                var pauseIcon = this.FindControl<Avalonia.Controls.Shapes.Path>("CapturePauseIcon");
+                if (pauseIcon != null) {
+                    pauseIcon.IsVisible = !isPaused;
+                }
+                var resumeIcon = this.FindControl<Avalonia.Controls.Shapes.Path>("CaptureResumeIcon");
+                if (resumeIcon != null) {
+                    resumeIcon.IsVisible = isPaused;
+                }
+                var videoIcon = this.FindControl<Avalonia.Controls.Shapes.Path>("CaptureVideoIcon");
+                if (videoIcon != null) {
+                    videoIcon.IsVisible = !isRecording;
+                }
+                var stopIcon = this.FindControl<Avalonia.Controls.Shapes.Path>("CaptureStopIcon");
+                if (stopIcon != null) {
+                    stopIcon.IsVisible = isRecording;
                 }
                 var btn = this.FindControl<Button>("CaptureVideoButton");
                 if (btn != null) {
-                    ToolTip.SetTip(btn, isRecording 
-                        ? (ThemeManager.GetString("capture.video.recording") ?? "กำลังบันทึกวิดีโอ... (คลิกเพื่อหยุด)")
+                    ToolTip.SetTip(btn, isRecording
+                        ? (ThemeManager.GetString("capture.video.recording") ?? "กำลังบันทึกวิดีโอ... (คลิกเพื่อหยุดและบันทึก)")
                         : (ThemeManager.GetString("capture.video.tooltip") ?? "บันทึกวิดีโอหน้าจอ Piano Roll"));
                 }
             });

@@ -587,6 +587,7 @@ OpenUtau คือแพลตฟอร์มเสียงสังเคร�
 <system:String x:Key="pianoroll.menu.view.pianoroll.fullscreen">ขยายเปียโนโรลให้เต็มหน้าต่าง</system:String>
 <system:String x:Key="pianoroll.toggle.fullscreen">เปิดโหมดเปียโนโรลแบบเต็มหน้าต่าง</system:String>
 <system:String x:Key="pianoroll.window.detach">แยกหน้าต่างเปียโนโรล (Detach Window)</system:String>
+<system:String x:Key="pianoroll.window.attach">ดึงหน้าต่างเปียโนโรลกลับ (Attach Window)</system:String>
 <system:String x:Key="pianoroll.window.minimize">ยุบหน้าต่างเปียโนโรล (Minimize)</system:String>
 <system:String x:Key="pianoroll.window.close">ปิดหน้าต่างเปียโนโรล (Close)</system:String>
 <system:String x:Key="pianoroll.menu.view.pianoroll.detach">แยกออกมาเป็นหน้าต่างใหม่</system:String>
@@ -1249,7 +1250,9 @@ Spacebar: สั่งเล่นเพลงหรือหยุดฟัง<
 <system:String x:Key="prefs.capture.save">บันทึกการตั้งค่า</system:String>
 <system:String x:Key="capture.screenshot.tooltip">แคปหน้าจอ Piano Roll (รูปภาพ)</system:String>
 <system:String x:Key="capture.video.tooltip">บันทึกวิดีโอหน้าจอ Piano Roll</system:String>
-<system:String x:Key="capture.video.recording">กำลังบันทึกวิดีโอ... (คลิกเพื่อหยุด)</system:String>
+<system:String x:Key="capture.video.recording">กำลังบันทึกวิดีโอ... (คลิกเพื่อหยุดและบันทึก)</system:String>
+<system:String x:Key="capture.video.pause">พักการอัดชั่วคราว (Pause)</system:String>
+<system:String x:Key="capture.video.resume">อัดวิดีโอต่อ (Resume)</system:String>
   <system:String x:Key="pianoroll.menu.notes.autopitch.thaitone">จูนระดับเสียงตามวรรณยุกต์ไทย 5 เสียง (Thai Tonal AutoPitch)</system:String>
   <system:String x:Key="pianoroll.menu.lyrics.cleanallsuffixes">ล้างคำต่อท้ายทั้งหมด (Clean All Suffixes)</system:String>
   <system:String x:Key="pianoroll.menu.lyrics.plustodash">แทนที่ "+" ด้วย "-"</system:String>
@@ -1546,4 +1549,34 @@ Rename the ignored folder to load it.</system:String>
   <system:String x:Key="yamleditor.value">ค่า: {0}</system:String>
   <system:String x:Key="yamleditor.warnings">คำเตือน: {0}. OpenUtau จะเพิกเฉยต่อส่วนนี้; คุณยังคงสามารถบันทึกได้</system:String>
   <system:String x:Key="yamleditor.wrongtype">ต้องการรูปแบบ {0}</system:String>
+  <system:String x:Key="dialogs.projectimport.caption">นำเข้าโปรเจกต์</system:String>
+  <system:String x:Key="dialogs.projectimport.message">ไฟล์ที่จะนำเข้า:</system:String>
+  <system:String x:Key="dialogs.projectimport.asproject">นำเข้าเป็นโปรเจกต์ใหม่</system:String>
+  <system:String x:Key="dialogs.projectimport.astracks">นำเข้าเป็นแทร็ก</system:String>
+  <system:String x:Key="errors.failed.autosave.isautosavefile">ไม่สามารถบันทึกอัตโนมัติได้ เนื่องจากโปรเจกต์นี้เป็นไฟล์บันทึกอัตโนมัติ</system:String>
+  <system:String x:Key="menu.file.exportmixdownrange">รวมเสียงช่วงที่เลือกเป็นไฟล์ WAV</system:String>
+  <system:String x:Key="menu.file.exportwavrangeto">ส่งออกไฟล์ WAV ของช่วงที่เลือกไปยัง...</system:String>
+  <system:String x:Key="prefs.appearance.uiscale">ขนาดสเกล UI</system:String>
+
+  <!-- AutoPitchwriter (Canon Ver.1.7.0 Thai UI Strings) -->
+  <system:String x:Key="autopitch.err.nonote">ยังไม่ได้เลือกโน้ตในไฟล์ UST กรุณาเลือกโน้ตก่อนเริ่มใช้งาน</system:String>
+  <system:String x:Key="autopitch.err.invalidust">พบข้อมูลผิดปกติในไฟล์ UST</system:String>
+  <system:String x:Key="autopitch.warn.outofbeat">ไฟล์ UST นี้อาจมีตำแหน่งจังหวะคลาดเคลื่อนเล็กน้อย</system:String>
+  <system:String x:Key="autopitch.mergevowel">รวมโน้ตสระเฉพาะให้เป็น 1 พยางค์</system:String>
+  <system:String x:Key="autopitch.mergevowel.only">ทำเฉพาะข้อนี้</system:String>
+  <system:String x:Key="autopitch.beatoffset">เลื่อนตำแหน่งจังหวะไปข้างหลังตามค่า (โน้ตตัวดำ=480)</system:String>
+  <system:String x:Key="autopitch.portamento">พอร์ทาเมนโตพื้นฐาน</system:String>
+  <system:String x:Key="autopitch.portamento.start">เริ่มต้น</system:String>
+  <system:String x:Key="autopitch.portamento.length">ความยาว</system:String>
+  <system:String x:Key="autopitch.vibrato.cycle">คาบลูกคอ (Vibrato)</system:String>
+  <system:String x:Key="autopitch.vibrato.unit">เท่า</system:String>
+  <system:String x:Key="autopitch.vibrato.addmore">เพิ่มลูกคอ (Vibrato) เพิ่มเติม</system:String>
+  <system:String x:Key="autopitch.range">แบ่งช่วงระดับเสียง (C4=60)</system:String>
+  <system:String x:Key="autopitch.range.high">เสียงสูง</system:String>
+  <system:String x:Key="autopitch.range.low">เสียงต่ำ</system:String>
+  <system:String x:Key="autopitch.key.auto">อัตโนมัติ</system:String>
+  <system:String x:Key="autopitch.key.manual">กำหนดเอง</system:String>
+  <system:String x:Key="autopitch.fitscale">ปรับพิตช์ให้ตรงสเกล</system:String>
+  <system:String x:Key="autopitch.run">เริ่มทำงาน</system:String>
+  <system:String x:Key="autopitch.default">ค่าเริ่มต้น</system:String>
 </ResourceDictionary>

@@ -65,15 +65,21 @@ namespace OpenUtau.Core.DiffSinger
             if (dsConfig.linguistic == null) {
                 throw new Exception("Configuration key \"linguistic\" is null.");
             }
-            var linguisticModelPath = Path.Join(rootPath, dsConfig.linguistic);
-            var linguisticModelBytes = File.ReadAllBytes(linguisticModelPath);
-            linguisticHash = XXH64.DigestOf(linguisticModelBytes);
-            linguisticModel = Onnx.getInferenceSession(linguisticModelBytes);
-            var pitchModelPath = Path.Join(rootPath, dsConfig.pitch);
-            pitchModel = Onnx.getInferenceSession(pitchModelPath);
-            frameMs = 1000f * dsConfig.hop_size / dsConfig.sample_rate;
-            //Load g2p
-            g2p = LoadG2p(rootPath);
+            try {
+                var linguisticModelPath = Path.Join(rootPath, dsConfig.linguistic);
+                var linguisticModelBytes = File.ReadAllBytes(linguisticModelPath);
+                linguisticHash = XXH64.DigestOf(linguisticModelBytes);
+                linguisticModel = Onnx.getInferenceSession(linguisticModelBytes);
+                var pitchModelPath = Path.Join(rootPath, dsConfig.pitch);
+                pitchModel = Onnx.getInferenceSession(pitchModelPath);
+                frameMs = 1000f * dsConfig.hop_size / dsConfig.sample_rate;
+                //Load g2p
+                g2p = LoadG2p(rootPath);
+            } catch {
+                linguisticModel?.Dispose();
+                pitchModel?.Dispose();
+                throw;
+            }
         }
 
         protected IG2p LoadG2p(string rootPath) {

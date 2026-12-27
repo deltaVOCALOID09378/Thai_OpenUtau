@@ -1,13 +1,14 @@
 <!--
 ============================================================================
-1. Date         : 29/11/2569 (29/11/2026 A.D.)
+1. Date         : 27/12/2569 (27/12/2026 A.D.)
 2. File Name    : PianoRoll.axaml
-3. Version      : 1.2
+3. Version      : 1.3
 4. Author Credit: Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
 5. File Location: D:\Program Developing\Thai_OpenUtau\OpenUtau\Controls\PianoRoll.axaml
 6. Changes      :
    - v1.0 (baseline): Piano Roll workspace control layout.
    - v1.2 (29/11/2026): Added Detach, Minimize, Fullscreen, and Close window-control buttons in the top-right bar when docked in MainWindow.
+   - v1.3 (27/12/2026): Kept Detach/Attach button visible in both docked and detached modes with dynamic icon and tooltip to match Official Upstream pop-out/dock-back behavior.
 ============================================================================
 -->
 <UserControl xmlns="https://github.com/avaloniaui"
@@ -636,14 +637,23 @@
             </Grid>
           </ToggleButton>
           <Button Name="PianoRollDetachButton" Classes="clear" Width="26" Height="26" Margin="0" Padding="0"
-                  IsVisible="{Binding !PianoRollDetached}"
+                  IsVisible="True"
                   HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                   Click="OnMenuDetachPianoRoll">
             <ToolTip.Tip>
-              <TextBlock Text="{DynamicResource pianoroll.window.detach}" Foreground="{DynamicResource ToolTipForegroundBrush}"/>
+              <Grid>
+                <TextBlock Text="{DynamicResource pianoroll.window.detach}" IsVisible="{Binding !PianoRollDetached}" Foreground="{DynamicResource ToolTipForegroundBrush}"/>
+                <TextBlock Text="{DynamicResource pianoroll.window.attach}" IsVisible="{Binding PianoRollDetached}" Foreground="{DynamicResource ToolTipForegroundBrush}"/>
+              </Grid>
             </ToolTip.Tip>
-            <Path Classes="filled" Width="13" Height="13" Stretch="Uniform"
-                  Data="M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z"/>
+            <Grid>
+              <Path Classes="filled" Width="13" Height="13" Stretch="Uniform"
+                    IsVisible="{Binding !PianoRollDetached}"
+                    Data="M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z"/>
+              <Path Classes="filled" Width="13" Height="13" Stretch="Uniform"
+                    IsVisible="{Binding PianoRollDetached}"
+                    Data="M19,3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V5A2,2 0 0,0 19,3M19,19H5V5H19V19M11,13V17H13V13H16L12,9L8,13H11Z"/>
+            </Grid>
           </Button>
           <Button Name="PianoRollMinimizeButton" Classes="clear" Width="26" Height="26" Margin="0" Padding="0"
                   IsVisible="{Binding !PianoRollDetached}"
@@ -942,19 +952,43 @@
     <Border x:Name="CaptureToolbarBorder" Grid.Column="0" Grid.ColumnSpan="9"
             HorizontalAlignment="Right" VerticalAlignment="Bottom"
             Margin="0,0,24,24" ZIndex="1000"
-            Background="#66202025" CornerRadius="8"
+            Background="#88202025" CornerRadius="8"
             BorderBrush="#40FFFFFF" BorderThickness="1"
             BoxShadow="0 4 12 0 #40000000">
       <StackPanel Orientation="Horizontal" Spacing="4" Margin="6,4">
-        <!-- Duration Display (Visible only when recording, excluded from recorded output) -->
-        <TextBlock x:Name="CaptureDurationText"
-                   VerticalAlignment="Center"
-                   FontFamily="Leelawadee UI, sans-serif"
-                   FontSize="12" FontWeight="SemiBold"
-                   Foreground="#F0F0F0"
-                   Margin="4,0,2,0"
-                   IsVisible="False"
-                   Text="00:00"/>
+        <!-- Live Recording Status & Elapsed Duration (Shown immediately when recording starts) -->
+        <StackPanel x:Name="CaptureStatusPanel" Orientation="Horizontal" Spacing="6"
+                    VerticalAlignment="Center" Margin="6,0,4,0" IsVisible="False">
+          <Ellipse x:Name="CaptureRecordingDot" Width="9" Height="9"
+                   Fill="#FF3B30" VerticalAlignment="Center"/>
+          <TextBlock x:Name="CaptureDurationText"
+                     VerticalAlignment="Center"
+                     FontFamily="Consolas, Leelawadee UI, sans-serif"
+                     FontSize="12" FontWeight="Bold"
+                     Foreground="#F5F5F5"
+                     Text="00:00"/>
+        </StackPanel>
+        <!-- Pause / Resume Video Recording Button (Visible while recording) -->
+        <Button x:Name="CapturePauseResumeButton"
+                Width="34" Height="34" Padding="0"
+                Background="Transparent" BorderThickness="0"
+                IsVisible="False"
+                Click="OnCapturePauseResumeClick"
+                ToolTip.Tip="{DynamicResource capture.video.pause}">
+          <Button.Styles>
+            <Style Selector="Button:pointerover">
+              <Setter Property="Background" Value="#33FFFFFF"/>
+            </Style>
+          </Button.Styles>
+          <Grid>
+            <Path x:Name="CapturePauseIcon" Width="16" Height="16" Stretch="Uniform"
+                  Fill="#FFD54F" IsVisible="True"
+                  Data="M 6 4 L 10 4 L 10 20 L 6 20 Z M 14 4 L 18 4 L 18 20 L 14 20 Z"/>
+            <Path x:Name="CaptureResumeIcon" Width="16" Height="16" Stretch="Uniform"
+                  Fill="#66BB6A" IsVisible="False"
+                  Data="M 7 4 L 19 12 L 7 20 Z"/>
+          </Grid>
+        </Button>
         <!-- Photo / Screenshot Camera Button -->
         <Button x:Name="CapturePhotoButton"
                 Width="36" Height="36" Padding="0"
@@ -970,7 +1004,7 @@
                 Fill="{DynamicResource NeutralAccentBrush}"
                 Data="M 4 8 L 7 8 L 8.5 5.5 L 15.5 5.5 L 17 8 L 20 8 C 21.1 8 22 8.9 22 10 L 22 20 C 22 21.1 21.1 22 20 22 L 4 22 C 2.9 22 2 21.1 2 20 L 2 10 C 2 8.9 2.9 8 4 8 Z M 12 19 C 14.76 19 17 16.76 17 14 C 17 11.24 14.76 9 12 9 C 9.24 9 7 11.24 7 14 C 7 16.76 9.24 19 12 19 Z M 12 17 C 10.34 17 9 15.66 9 14 C 9 12.34 10.34 11 12 11 C 13.66 11 15 12.34 15 14 C 15 15.66 13.66 17 12 17 Z"/>
         </Button>
-        <!-- Video Recording Camera Button -->
+        <!-- Video Recording Start / Stop Button -->
         <Button x:Name="CaptureVideoButton"
                 Width="36" Height="36" Padding="0"
                 Background="Transparent" BorderThickness="0"
@@ -983,11 +1017,11 @@
           </Button.Styles>
           <Grid>
             <Path x:Name="CaptureVideoIcon" Width="20" Height="20" Stretch="Uniform"
-                  Fill="{DynamicResource NeutralAccentBrush}"
+                  Fill="{DynamicResource NeutralAccentBrush}" IsVisible="True"
                   Data="M 3 6 C 1.9 6 1 6.9 1 8 L 1 18 C 1 19.1 1.9 20 3 20 L 15 20 C 16.1 20 17 19.1 17 18 L 17 15.5 L 22.3 19.5 C 22.8 19.9 23.5 19.5 23.5 18.9 L 23.5 7.1 C 23.5 6.5 22.8 6.1 22.3 6.5 L 17 10.5 L 17 8 C 17 6.9 16.1 6 15 6 L 3 6 Z"/>
-            <Ellipse x:Name="CaptureRecordingDot" Width="8" Height="8"
-                     Fill="#FF3B30" HorizontalAlignment="Right" VerticalAlignment="Top"
-                     Margin="0,0,2,2" IsVisible="False"/>
+            <Path x:Name="CaptureStopIcon" Width="15" Height="15" Stretch="Uniform"
+                  Fill="#FF3B30" IsVisible="False"
+                  Data="M 5 5 L 19 5 C 20.1 5 21 5.9 21 7 L 21 17 C 21 18.1 20.1 19 19 19 L 5 19 C 3.9 19 3 18.1 3 17 L 3 7 C 3 5.9 3.9 5 5 5 Z"/>
           </Grid>
         </Button>
       </StackPanel>

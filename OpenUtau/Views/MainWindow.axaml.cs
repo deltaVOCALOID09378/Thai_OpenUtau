@@ -1,10 +1,10 @@
 // ============================================================================
-// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 27/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : MainWindow.axaml.cs
-// Version      : 2.1
-// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// Version      : 2.4
+// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
 // File Location: OpenUtau/Views/MainWindow.axaml.cs
-// Description  : Main application workspace controller with seamless global shortcuts, PianoRoll row collapse, and sub-second instant-hide shutdown teardown.
+// Description  : Main application workspace controller with seamless global shortcuts, PianoRoll row collapse, safe detached-window re-show, top-bar global capture timer/controls, and sub-second instant-hide shutdown teardown.
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -20,6 +20,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
+using OpenUtau.App.Capture;
 using OpenUtau.App.Helpers;
 using OpenUtau.App.Controls;
 using OpenUtau.App.ViewModels;
@@ -61,6 +62,7 @@ namespace OpenUtau.App.Views {
         private bool tikTokStateWasSaved;
 
         private PartEditState? partEditState;
+        private DateTime lastCaptureUiPollUtc;
 
         // Time range selection state
         private bool isSelectingRange;
@@ -112,6 +114,11 @@ namespace OpenUtau.App.Views {
                     viewModel.TracksViewModel.RefreshPlaybackHighlightVisibility();
                     notesVm?.SmoothScrollStepFallback();
                     notesVm?.PitchFollowAnimationStepFallback();
+                    var nowUtc = DateTime.UtcNow;
+                    if ((nowUtc - lastCaptureUiPollUtc).TotalMilliseconds >= 200) {
+                        lastCaptureUiPollUtc = nowUtc;
+                        UpdateMainCaptureToolbarState();
+                    }
                 });
             timer.Start();
 
@@ -308,11 +315,16 @@ namespace OpenUtau.App.Views {
 
         void OnMenuNew(object sender, RoutedEventArgs args) => NewProject();
         async void NewProject() {
-            if (!DocManager.Inst.ChangesSaved && !await AskIfSaveAndContinue()) {
-                return;
+            try {
+                if (!DocManager.Inst.ChangesSaved && !await AskIfSaveAndContinue()) {
+                    return;
+                }
+                viewModel.NewProject();
+                viewModel.Page = 1;
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to create new project");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
-            viewModel.NewProject();
-            viewModel.Page = 1;
         }
 
         void OnMenuOpen(object sender, RoutedEventArgs args) => Open();
@@ -384,7 +396,14 @@ namespace OpenUtau.App.Views {
             }
         }
 
-        async void OnMenuSave(object sender, RoutedEventArgs args) => await Save();
+        async void OnMenuSave(object sender, RoutedEventArgs args) {
+            try {
+                await Save();
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to save project");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
+            }
+        }
         public async Task Save() {
             if (!viewModel.ProjectSaved) {
                 await SaveAs();
@@ -396,7 +415,14 @@ namespace OpenUtau.App.Views {
             }
         }
 
-        async void OnMenuSaveAs(object sender, RoutedEventArgs args) => await SaveAs();
+        async void OnMenuSaveAs(object sender, RoutedEventArgs args) {
+            try {
+                await SaveAs();
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to save project as");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
+            }
+        }
         async Task SaveAs() {
             var file = await FilePicker.SaveFileAboutProject(
                 this, "menu.file.saveas", FilePicker.USTX);
@@ -416,8 +442,14 @@ namespace OpenUtau.App.Views {
                 }
                 file = Path.GetFileNameWithoutExtension(file);
                 file = $"{file}.ustx";
-                file = Path.Combine(PathManager.Inst.TemplatesPath, file);
-                Ustx.Save(file, project.CloneAsTemplate());
+                try {
+                    Directory.CreateDirectory(PathManager.Inst.TemplatesPath);
+                    file = Path.Combine(PathManager.Inst.TemplatesPath, file);
+                    Ustx.Save(file, project.CloneAsTemplate());
+                } catch (Exception ex) {
+                    Log.Error(ex, "Failed to save template");
+                    DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
+                }
             };
             dialog.ShowDialog(this);
         }
@@ -461,111 +493,195 @@ namespace OpenUtau.App.Views {
         }
 
         async void OnMenuExportMixdown(object sender, RoutedEventArgs args) {
-            var project = DocManager.Inst.Project;
-            var file = await FilePicker.SaveFileAboutProject(
-                this, "menu.file.exportmixdown", FilePicker.WAV);
-            if (!string.IsNullOrEmpty(file)) {
-                await PlaybackManager.Inst.RenderMixdown(project, file);
+            try {
+                var project = DocManager.Inst.Project;
+                var file = await FilePicker.SaveFileAboutProject(
+                    this, "menu.file.exportmixdown", FilePicker.WAV);
+                if (!string.IsNullOrEmpty(file)) {
+                    await PlaybackManager.Inst.RenderMixdown(project, file);
+                }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to export mixdown");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
+            }
+        }
+
+        async void OnMenuExportMixdownRange(object sender, RoutedEventArgs args) {
+            try {
+                var project = DocManager.Inst.Project;
+                int startTick = DocManager.Inst.rangeStartTick;
+                int endTick = DocManager.Inst.rangeEndTick;
+                if (endTick <= startTick) {
+                    return;
+                }
+                var file = await FilePicker.SaveFileAboutProject(
+                    this, "menu.file.exportmixdownrange", FilePicker.WAV);
+                if (!string.IsNullOrEmpty(file)) {
+                    await PlaybackManager.Inst.RenderMixdown(project, file, startTick, endTick);
+                }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to export mixdown range");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
+            }
+        }
+
+        async void OnMenuExportWavRangeTo(object sender, RoutedEventArgs args) {
+            try {
+                var project = DocManager.Inst.Project;
+                int startTick = DocManager.Inst.rangeStartTick;
+                int endTick = DocManager.Inst.rangeEndTick;
+                if (endTick <= startTick) {
+                    return;
+                }
+                var file = await FilePicker.SaveFileAboutProject(
+                    this, "menu.file.exportwavrangeto", FilePicker.WAV);
+                if (!string.IsNullOrEmpty(file)) {
+                    await PlaybackManager.Inst.RenderToFiles(project, file, startTick, endTick);
+                }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to export wav range");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
         async void OnMenuExportWav(object sender, RoutedEventArgs args) {
-            var project = DocManager.Inst.Project;
-            if (await WarnToSave(project)) {
-                var name = Path.GetFileNameWithoutExtension(project.FilePath);
-                var path = Path.GetDirectoryName(project.FilePath);
-                path = Path.Combine(path!, "Export", $"{name}.wav");
-                await PlaybackManager.Inst.RenderToFiles(project, path);
+            try {
+                var project = DocManager.Inst.Project;
+                if (await WarnToSave(project)) {
+                    var name = Path.GetFileNameWithoutExtension(project.FilePath);
+                    var dir = Path.GetDirectoryName(project.FilePath);
+                    if (string.IsNullOrEmpty(dir)) {
+                        return;
+                    }
+                    var exportDir = Path.Combine(dir, "Export");
+                    Directory.CreateDirectory(exportDir);
+                    var path = Path.Combine(exportDir, $"{name}.wav");
+                    await PlaybackManager.Inst.RenderToFiles(project, path);
+                }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to export wav");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
         async void OnMenuExportWavTo(object sender, RoutedEventArgs args) {
-            var project = DocManager.Inst.Project;
-            var file = await FilePicker.SaveFileAboutProject(
-                this, "menu.file.exportwavto", FilePicker.WAV);
-            if (!string.IsNullOrEmpty(file)) {
-                await PlaybackManager.Inst.RenderToFiles(project, file);
+            try {
+                var project = DocManager.Inst.Project;
+                var file = await FilePicker.SaveFileAboutProject(
+                    this, "menu.file.exportwavto", FilePicker.WAV);
+                if (!string.IsNullOrEmpty(file)) {
+                    await PlaybackManager.Inst.RenderToFiles(project, file);
+                }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to export wav to path");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
         async void OnMenuExportDsTo(object sender, RoutedEventArgs e) {
-            var project = DocManager.Inst.Project;
-            bool allRendered = project.parts
-                .OfType<UVoicePart>()
-                .All(part => part.renderPhrases.Count > 0 &&
-                    part.renderPhrases.All(phrase => {
-                        var hashStr = $"{phrase.hash:x16}";
-                        return Directory.EnumerateFiles(
-                            PathManager.Inst.CachePath, $"*{hashStr}*.wav").Any();
-                    }));
-            if (!allRendered) {
-                await MessageBox.Show(
-                    this,
-                    ThemeManager.GetString("dialogs.exportds.notrendered"),
-                    ThemeManager.GetString("errors.caption"),
-                    MessageBox.MessageBoxButtons.Ok);
-                return;
-            }
-            var vm = new DsScriptExportViewModel();
-            var dialog = new DsScriptExportDialog { DataContext = vm };
-            await dialog.ShowDialog(this);
-            if (!dialog.Confirmed) {
-                return;
-            }
-            var options = vm.BuildOptions();
-            var file = await FilePicker.SaveFileAboutProject(
-                this, "menu.file.exportds", FilePicker.DS);
-            if (!string.IsNullOrEmpty(file)) {
-                for (var i = 0; i < project.parts.Count; i++) {
-                    var part = project.parts[i];
-                    if (part is UVoicePart voicePart) {
-                        var savePath = PathManager.Inst.GetPartSavePath(file, voicePart.DisplayName, i)[..^4] + ".ds";
-                        DiffSingerScript.SavePart(project, voicePart, savePath, options);
-                        DocManager.Inst.ExecuteCmd(new ProgressBarNotification(0, $"{savePath}."));
+            try {
+                var project = DocManager.Inst.Project;
+                bool cacheExists = Directory.Exists(PathManager.Inst.CachePath);
+                bool allRendered = cacheExists && project.parts
+                    .OfType<UVoicePart>()
+                    .All(part => part.renderPhrases.Count > 0 &&
+                        part.renderPhrases.All(phrase => {
+                            var hashStr = $"{phrase.hash:x16}";
+                            return Directory.EnumerateFiles(
+                                PathManager.Inst.CachePath, $"*{hashStr}*.wav").Any();
+                        }));
+                if (!allRendered) {
+                    await MessageBox.Show(
+                        this,
+                        ThemeManager.GetString("dialogs.exportds.notrendered"),
+                        ThemeManager.GetString("errors.caption"),
+                        MessageBox.MessageBoxButtons.Ok);
+                    return;
+                }
+                var vm = new DsScriptExportViewModel();
+                var dialog = new DsScriptExportDialog { DataContext = vm };
+                await dialog.ShowDialog(this);
+                if (!dialog.Confirmed) {
+                    return;
+                }
+                var options = vm.BuildOptions();
+                var file = await FilePicker.SaveFileAboutProject(
+                    this, "menu.file.exportds", FilePicker.DS);
+                if (!string.IsNullOrEmpty(file)) {
+                    for (var i = 0; i < project.parts.Count; i++) {
+                        var part = project.parts[i];
+                        if (part is UVoicePart voicePart) {
+                            var savePath = PathManager.Inst.GetPartSavePath(file, voicePart.DisplayName, i)[..^4] + ".ds";
+                            DiffSingerScript.SavePart(project, voicePart, savePath, options);
+                            DocManager.Inst.ExecuteCmd(new ProgressBarNotification(0, $"{savePath}."));
+                        }
                     }
                 }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to export DiffSinger script");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
         async void OnMenuExportUst(object sender, RoutedEventArgs e) {
-            var project = DocManager.Inst.Project;
-            if (await WarnToSave(project)) {
-                var name = Path.GetFileNameWithoutExtension(project.FilePath);
-                var path = Path.GetDirectoryName(project.FilePath);
-                path = Path.Combine(path!, "Export", $"{name}.ust");
-                for (var i = 0; i < project.parts.Count; i++) {
-                    var part = project.parts[i];
-                    if (part is UVoicePart voicePart) {
-                        var savePath = PathManager.Inst.GetPartSavePath(path, voicePart.DisplayName, i);
-                        Ust.SavePart(project, voicePart, savePath);
-                        DocManager.Inst.ExecuteCmd(new ProgressBarNotification(0, $"{savePath}."));
+            try {
+                var project = DocManager.Inst.Project;
+                if (await WarnToSave(project)) {
+                    var name = Path.GetFileNameWithoutExtension(project.FilePath);
+                    var dir = Path.GetDirectoryName(project.FilePath);
+                    if (string.IsNullOrEmpty(dir)) {
+                        return;
+                    }
+                    var exportDir = Path.Combine(dir, "Export");
+                    Directory.CreateDirectory(exportDir);
+                    var path = Path.Combine(exportDir, $"{name}.ust");
+                    for (var i = 0; i < project.parts.Count; i++) {
+                        var part = project.parts[i];
+                        if (part is UVoicePart voicePart) {
+                            var savePath = PathManager.Inst.GetPartSavePath(path, voicePart.DisplayName, i);
+                            Ust.SavePart(project, voicePart, savePath);
+                            DocManager.Inst.ExecuteCmd(new ProgressBarNotification(0, $"{savePath}."));
+                        }
                     }
                 }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to export UST");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
         async void OnMenuExportUstTo(object sender, RoutedEventArgs e) {
-            var project = DocManager.Inst.Project;
-            var file = await FilePicker.SaveFileAboutProject(
-                this, "menu.file.exportustto", FilePicker.UST);
-            if (!string.IsNullOrEmpty(file)) {
-                for (var i = 0; i < project.parts.Count; i++) {
-                    var part = project.parts[i];
-                    if (part is UVoicePart voicePart) {
-                        var savePath = PathManager.Inst.GetPartSavePath(file, voicePart.DisplayName, i);
-                        Ust.SavePart(project, voicePart, savePath);
-                        DocManager.Inst.ExecuteCmd(new ProgressBarNotification(0, $"{savePath}."));
+            try {
+                var project = DocManager.Inst.Project;
+                var file = await FilePicker.SaveFileAboutProject(
+                    this, "menu.file.exportustto", FilePicker.UST);
+                if (!string.IsNullOrEmpty(file)) {
+                    for (var i = 0; i < project.parts.Count; i++) {
+                        var part = project.parts[i];
+                        if (part is UVoicePart voicePart) {
+                            var savePath = PathManager.Inst.GetPartSavePath(file, voicePart.DisplayName, i);
+                            Ust.SavePart(project, voicePart, savePath);
+                            DocManager.Inst.ExecuteCmd(new ProgressBarNotification(0, $"{savePath}."));
+                        }
                     }
                 }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to export UST to path");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
         async void OnMenuExportMidi(object sender, RoutedEventArgs e) {
-            var project = DocManager.Inst.Project;
-            var file = await FilePicker.SaveFileAboutProject(
-                this, "menu.file.exportmidi", FilePicker.MIDI);
-            if (!string.IsNullOrEmpty(file)) {
-                MidiWriter.Save(file, project);
+            try {
+                var project = DocManager.Inst.Project;
+                var file = await FilePicker.SaveFileAboutProject(
+                    this, "menu.file.exportmidi", FilePicker.MIDI);
+                if (!string.IsNullOrEmpty(file)) {
+                    MidiWriter.Save(file, project);
+                }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to export MIDI");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
@@ -605,7 +721,12 @@ namespace OpenUtau.App.Views {
         }
 
         async void OnMenuSingers(object sender, RoutedEventArgs args) {
-            await OpenSingersWindowAsync();
+            try {
+                await OpenSingersWindowAsync();
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to open Singers window");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
+            }
         }
 
         async void OnMenuSyncAllPictures(object? sender, RoutedEventArgs args) {
@@ -728,24 +849,29 @@ namespace OpenUtau.App.Views {
         }
 
         async void OnMenuInstallWavtoolResampler(object sender, RoutedEventArgs args) {
-            var filter = OS.IsWindows()
-                ? new[] { FilePicker.EXE }
-                : new[] { FilePicker.EXE, FilePicker.UnixExecutable };
+            try {
+                var filter = OS.IsWindows()
+                    ? new[] { FilePicker.EXE }
+                    : new[] { FilePicker.EXE, FilePicker.UnixExecutable };
 
-            var file = await FilePicker.OpenFile(
-                this, "menu.tools.dependency.install", filter);
-            if (file == null) {
-                return;
-            }
-
-            if (file.EndsWith(".exe")) {
-                var setup = new ExeSetupDialog() {
-                    DataContext = new ExeSetupViewModel(file)
-                };
-                _ = setup.ShowDialog(this);
-                if (setup.Position.Y < 0) {
-                    setup.Position = setup.Position.WithY(0);
+                var file = await FilePicker.OpenFile(
+                    this, "menu.tools.dependency.install", filter);
+                if (string.IsNullOrEmpty(file)) {
+                    return;
                 }
+
+                if (file.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || (!OS.IsWindows() && File.Exists(file))) {
+                    var setup = new ExeSetupDialog() {
+                        DataContext = new ExeSetupViewModel(file)
+                    };
+                    _ = setup.ShowDialog(this);
+                    if (setup.Position.Y < 0) {
+                        setup.Position = setup.Position.WithY(0);
+                    }
+                }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to install wavtool/resampler");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
@@ -781,6 +907,73 @@ namespace OpenUtau.App.Views {
                 PathManager.Inst.ClearCache();
                 DocManager.Inst.ExecuteCmd(new ProgressBarNotification(0, ThemeManager.GetString("progress.cachecleared")));
             });
+        }
+
+        private void UpdateMainCaptureToolbarState() {
+            var capture = ScreenCaptureService.Inst;
+            bool isRecording = capture.IsRecording;
+            bool isPaused = capture.IsPaused;
+
+            if (MainCaptureDot != null) {
+                MainCaptureDot.Background = !isRecording
+                    ? Avalonia.Media.Brush.Parse("#666666")
+                    : (isPaused ? Avalonia.Media.Brush.Parse("#FFD54F") : Avalonia.Media.Brush.Parse("#CC2200"));
+            }
+            if (MainCaptureDurationText != null) {
+                MainCaptureDurationText.Text = isRecording
+                    ? ScreenCaptureService.FormatElapsed(capture.ElapsedTime)
+                    : "00:00";
+                MainCaptureDurationText.Foreground = !isRecording
+                    ? this.FindResource("SystemControlForegroundBaseMediumHighBrush") as Avalonia.Media.IBrush
+                    : (isPaused ? Avalonia.Media.Brush.Parse("#FFD54F") : Avalonia.Media.Brush.Parse("#FF4422"));
+            }
+            if (MainCapturePauseResumeButton != null) {
+                MainCapturePauseResumeButton.IsVisible = isRecording;
+            }
+            if (MainCapturePauseIcon != null) {
+                MainCapturePauseIcon.IsVisible = !isPaused;
+            }
+            if (MainCaptureResumeIcon != null) {
+                MainCaptureResumeIcon.IsVisible = isPaused;
+            }
+            if (MainCaptureVideoIcon != null) {
+                MainCaptureVideoIcon.IsVisible = !isRecording;
+            }
+            if (MainCaptureStopIcon != null) {
+                MainCaptureStopIcon.IsVisible = isRecording;
+            }
+        }
+
+        private async void OnMainCapturePhotoClick(object? sender, RoutedEventArgs e) {
+            try {
+                await ScreenCaptureService.Inst.CapturePictureAsync(this);
+            } catch (Exception ex) {
+                Log.Error(ex, "[MainWindow] Failed to capture screenshot.");
+            }
+        }
+
+        private async void OnMainCaptureVideoClick(object? sender, RoutedEventArgs e) {
+            try {
+                if (ScreenCaptureService.Inst.IsRecording) {
+                    await ScreenCaptureService.Inst.StopRecordingAsync();
+                } else {
+                    ScreenCaptureService.Inst.StartRecording(this);
+                }
+                UpdateMainCaptureToolbarState();
+            } catch (Exception ex) {
+                Log.Error(ex, "[MainWindow] Failed to toggle video recording.");
+            }
+        }
+
+        private void OnMainCapturePauseResumeClick(object? sender, RoutedEventArgs e) {
+            try {
+                if (ScreenCaptureService.Inst.IsRecording) {
+                    ScreenCaptureService.Inst.TogglePauseRecording();
+                    UpdateMainCaptureToolbarState();
+                }
+            } catch (Exception ex) {
+                Log.Error(ex, "[MainWindow] Failed to pause/resume video recording.");
+            }
         }
 
         void OnMenuDeveloperWindow(object sender, RoutedEventArgs args) {
@@ -1537,6 +1730,9 @@ namespace OpenUtau.App.Views {
                 if (pianoRollWindow == null) {
                     pianoRollWindow = new(pianoRoll);
                     pianoRollWindow.Show();
+                } else {
+                    pianoRollWindow.Show();
+                    pianoRollWindow.Activate();
                 }
                 Preferences.Default.DetachPianoRoll = true;
             }
@@ -2077,33 +2273,49 @@ namespace OpenUtau.App.Views {
             DocManager.Inst.EndUndoGroup();
         }
         public async void OnWelcomeRecent(object sender, PointerPressedEventArgs args) {
-            if (sender is StackPanel panel &&
-                panel.DataContext is RecentFileInfo fileInfo) {
-                if (!DocManager.Inst.ChangesSaved && !await AskIfSaveAndContinue()) {
-                    return;
+            try {
+                if (sender is StackPanel panel &&
+                    panel.DataContext is RecentFileInfo fileInfo) {
+                    if (!DocManager.Inst.ChangesSaved && !await AskIfSaveAndContinue()) {
+                        return;
+                    }
+                    viewModel.OpenRecent(fileInfo.PathName);
                 }
-                viewModel.OpenRecent(fileInfo.PathName);
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to open recent project");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
         public async void OnWelcomeTemplate(object sender, PointerPressedEventArgs args) {
-            if (sender is StackPanel panel &&
-                panel.DataContext is RecentFileInfo fileInfo) {
-                if (!DocManager.Inst.ChangesSaved && !await AskIfSaveAndContinue()) {
-                    return;
+            try {
+                if (sender is StackPanel panel &&
+                    panel.DataContext is RecentFileInfo fileInfo) {
+                    if (!DocManager.Inst.ChangesSaved && !await AskIfSaveAndContinue()) {
+                        return;
+                    }
+                    viewModel.OpenTemplate(fileInfo.PathName);
                 }
-                viewModel.OpenTemplate(fileInfo.PathName);
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to open template");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
         async void ValidateTracksVoiceColor() {
             DocManager.Inst.StartUndoGroup("command.track.remapvc");
-            foreach (var track in DocManager.Inst.Project.tracks) {
-                if (track.ValidateVoiceColor(out var oldColors, out var newColors)) {
-                    await VoiceColorRemappingAsync(track, oldColors, newColors);
+            try {
+                foreach (var track in DocManager.Inst.Project.tracks) {
+                    if (track.ValidateVoiceColor(out var oldColors, out var newColors)) {
+                        await VoiceColorRemappingAsync(track, oldColors, newColors);
+                    }
                 }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to validate tracks voice color");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
+            } finally {
+                DocManager.Inst.EndUndoGroup();
             }
-            DocManager.Inst.EndUndoGroup();
         }
         async Task VoiceColorRemappingAsync(UTrack track, string[] oldColors, string[] newColors) {
             var parts = DocManager.Inst.Project.parts

@@ -1,8 +1,8 @@
 <!--
 ============================================================================
-Date         : 15/12/2569 (15/12/2026 A.D.)
+Date         : 25/12/2569 (25/12/2026 A.D.)
 File Name    : MainWindow.axaml
-Version      : 1.7
+Version      : 1.8
 Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
 File Location: OpenUtau/Views/MainWindow.axaml
 Description  : Main application workspace UI layout, implementing DELTA SYNTH
@@ -62,7 +62,8 @@ Changes      :
     <Style Selector="Border.transportStripCell">
       <Setter Property="Padding" Value="9,4"/>
     </Style>
-    <Style Selector="Button.transportChip">
+    <Style Selector="Button.transportChip, ToggleButton.transportChip">
+      <Setter Property="MinHeight" Value="0"/>
       <Setter Property="Height" Value="28"/>
       <Setter Property="MinWidth" Value="28"/>
       <Setter Property="Margin" Value="0"/>
@@ -71,8 +72,14 @@ Changes      :
       <Setter Property="Background" Value="{DynamicResource WorkspaceElevatedSurfaceBrush}"/>
       <Setter Property="Foreground" Value="{DynamicResource SystemControlForegroundBaseHighBrush}"/>
     </Style>
-    <Style Selector="Button.transportChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Style Selector="Button.transportChip:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.transportChip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource AppTopBarTransportHoverBrush}"/>
+    </Style>
+    <Style Selector="ToggleButton.transportChip:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#CC2200"/>
+    </Style>
+    <Style Selector="ToggleButton.transportChip:checked Path.filled">
+      <Setter Property="Fill" Value="#FFFFFF"/>
     </Style>
     
     <!-- [DELTA SYNTH] Fix Transport Control Icons Visibility & Hit-Box -->
@@ -164,7 +171,9 @@ Changes      :
             <MenuItem Header="{DynamicResource menu.file.exportaudio}">
               <MenuItem Header="{DynamicResource menu.file.exportwav}" Click="OnMenuExportWav"/>
               <MenuItem Header="{DynamicResource menu.file.exportwavto}" Click="OnMenuExportWavTo"/>
+              <MenuItem Header="{DynamicResource menu.file.exportwavrangeto}" Click="OnMenuExportWavRangeTo"/>
               <MenuItem Header="{DynamicResource menu.file.exportmixdown}" Click="OnMenuExportMixdown"/>
+              <MenuItem Header="{DynamicResource menu.file.exportmixdownrange}" Click="OnMenuExportMixdownRange"/>
             </MenuItem>
             <MenuItem Header="{DynamicResource menu.file.exportproject}">
               <MenuItem Header="{DynamicResource menu.file.exportust}" Click="OnMenuExportUst"/>
@@ -311,16 +320,63 @@ Changes      :
           </Border>
           <Border Grid.Column="2" Classes="appTopBarChrome" HorizontalAlignment="Right" Margin="0,0,8,0" VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Margin="6,2">
-              <Border Width="8" Height="8" CornerRadius="4" Background="#CC2200" VerticalAlignment="Center"/>
-              <TextBlock Text="แกนระบบหลัก (DELTA SYNTH Core)"
-                         FontFamily="Leelawadee UI, Segoe UI, sans-serif"
-                         FontSize="11" FontWeight="SemiBold"
-                         Foreground="{DynamicResource SystemControlForegroundBaseMediumHighBrush}"
-                         VerticalAlignment="Center"/>
+              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center"
+                          ToolTip.Tip="{Binding RenderStatusToolTip}">
+                <Border Name="RenderStatusDot" Width="8" Height="8" CornerRadius="4"
+                        Background="{Binding RenderStatusBrush}" VerticalAlignment="Center"/>
+                <TextBlock Text="แกนระบบหลัก (DELTA SYNTH Core)"
+                           FontFamily="Leelawadee UI, Segoe UI, sans-serif"
+                           FontSize="11" FontWeight="SemiBold"
+                           Foreground="{DynamicResource SystemControlForegroundBaseMediumHighBrush}"
+                           VerticalAlignment="Center"/>
+              </StackPanel>
               <Border Width="1" Height="14" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Margin="2,0"/>
               <Button Classes="transportChip" Padding="6,2" Click="OnMenuClearCache" ToolTip.Tip="ล้างไฟล์แคชและข้อมูลขยะ (Clear Cache)">
                 <TextBlock Text="🧹 ล้างแคช (Clear Cache)" FontFamily="Leelawadee UI, Segoe UI, sans-serif" FontSize="10"/>
               </Button>
+              <Border Width="1" Height="14" Background="{DynamicResource SystemControlForegroundBaseLowBrush}" Margin="2,0"/>
+              <StackPanel Name="MainCaptureToolbarPanel" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                <Border Name="MainCaptureDot" Width="8" Height="8" CornerRadius="4"
+                        Background="#666666" VerticalAlignment="Center"
+                        ToolTip.Tip="สถานะการอัดคลิปวิดีโอ (Recording Status)"/>
+                <TextBlock Name="MainCaptureDurationText" Text="00:00"
+                           FontFamily="Consolas, Leelawadee UI, sans-serif"
+                           FontSize="11" FontWeight="Bold" MinWidth="36" TextAlignment="Center"
+                           Foreground="{DynamicResource SystemControlForegroundBaseMediumHighBrush}"
+                           VerticalAlignment="Center"
+                           ToolTip.Tip="ระยะเวลาที่กำลังอัดคลิปวิดีโอ (Recording Duration)"/>
+                <Button Name="MainCapturePauseResumeButton" Classes="transportChip" Padding="4,2"
+                        IsVisible="False" Click="OnMainCapturePauseResumeClick"
+                        ToolTip.Tip="พัก / อัดวิดีโอต่อ (Pause / Resume Recording)">
+                  <Grid>
+                    <Path Name="MainCapturePauseIcon" Width="10" Height="10" Stretch="Uniform"
+                          Fill="#FFD54F" IsVisible="True"
+                          Data="M 6 4 L 10 4 L 10 20 L 6 20 Z M 14 4 L 18 4 L 18 20 L 14 20 Z"/>
+                    <Path Name="MainCaptureResumeIcon" Width="10" Height="10" Stretch="Uniform"
+                          Fill="#22CC66" IsVisible="False"
+                          Data="M 7 4 L 19 12 L 7 20 Z"/>
+                  </Grid>
+                </Button>
+                <Button Name="MainCapturePhotoButton" Classes="transportChip" Padding="4,2"
+                        Click="OnMainCapturePhotoClick"
+                        ToolTip.Tip="ถ่ายภาพหน้าจอโปรแกรม (Screenshot)">
+                  <Path Width="12" Height="12" Stretch="Uniform"
+                        Fill="{DynamicResource SystemControlForegroundBaseMediumHighBrush}"
+                        Data="M 4 8 L 7 8 L 8.5 5.5 L 15.5 5.5 L 17 8 L 20 8 C 21.1 8 22 8.9 22 10 L 22 20 C 22 21.1 21.1 22 20 22 L 4 22 C 2.9 22 2 21.1 2 20 L 2 10 C 2 8.9 2.9 8 4 8 Z M 12 19 C 14.76 19 17 16.76 17 14 C 17 11.24 14.76 9 12 9 C 9.24 9 7 11.24 7 14 C 7 16.76 9.24 19 12 19 Z M 12 17 C 10.34 17 9 15.66 9 14 C 9 12.34 10.34 11 12 11 C 13.66 11 15 12.34 15 14 C 15 15.66 13.66 17 12 17 Z"/>
+                </Button>
+                <Button Name="MainCaptureVideoButton" Classes="transportChip" Padding="4,2"
+                        Click="OnMainCaptureVideoClick"
+                        ToolTip.Tip="เริ่ม / หยุดอัดคลิปวิดีโอ (Start / Stop Recording)">
+                  <Grid>
+                    <Path Name="MainCaptureVideoIcon" Width="12" Height="12" Stretch="Uniform"
+                          Fill="{DynamicResource SystemControlForegroundBaseMediumHighBrush}" IsVisible="True"
+                          Data="M 3 6 C 1.9 6 1 6.9 1 8 L 1 18 C 1 19.1 1.9 20 3 20 L 15 20 C 16.1 20 17 19.1 17 18 L 17 15.5 L 22.3 19.5 C 22.8 19.9 23.5 19.5 23.5 18.9 L 23.5 7.1 C 23.5 6.5 22.8 6.1 22.3 6.5 L 17 10.5 L 17 8 C 17 6.9 16.1 6 15 6 L 3 6 Z"/>
+                    <Path Name="MainCaptureStopIcon" Width="10" Height="10" Stretch="Uniform"
+                          Fill="#CC2200" IsVisible="False"
+                          Data="M 5 5 L 19 5 C 20.1 5 21 5.9 21 7 L 21 17 C 21 18.1 20.1 19 19 19 L 5 19 C 3.9 19 3 18.1 3 17 L 3 7 C 3 5.9 3.9 5 5 5 Z"/>
+                  </Grid>
+                </Button>
+              </StackPanel>
             </StackPanel>
           </Border>
         </Grid>
