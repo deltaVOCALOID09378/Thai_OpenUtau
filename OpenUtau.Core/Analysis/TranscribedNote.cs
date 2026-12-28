@@ -1,4 +1,4 @@
-﻿namespace OpenUtau.Core.Analysis;
+namespace OpenUtau.Core.Analysis;
 
 public class TranscribedNote {
     /// <summary>Duration of the note in seconds.</summary>

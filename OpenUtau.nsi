@@ -4,13 +4,13 @@
 ; Version      : 2.0
 ; Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by UTAU THAILAND, stakira, Ferina and Printmov ]
 ; File Location: OpenUtau.nsi
-; Description  : Professional NSIS installer configuration aligned to v4.0.0 with Registry checks, MUI_ICON, and clean Uninstaller shortcuts.
+; Description  : Professional NSIS installer configuration aligned to v4.0.1 with Registry checks, MUI_ICON, and clean Uninstaller shortcuts.
 ; ============================================================================
 
 ManifestDPIAware true
 
 !ifndef PRODUCT_VERSION
-  !define PRODUCT_VERSION "4.0.0"
+  !define PRODUCT_VERSION "4.0.1"
 !endif
 !ifndef ARCH
   !define ARCH "x64"

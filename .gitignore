@@ -1,5 +1,5 @@
 # Made And Checked By DELTA SYNTH & All Code Agentic AI Engine
-# สำหรับโปรเจกต์ Thai OpenUtau (.NET 8 C# / Avalonia / C++ DSP)
+# สำหรับโปรเจกต์ Thai OpenUtau (.NET 10.0 C# / Avalonia / C++ DSP)
 
 # ===================================================
 # 1. ไบนารีและผลลัพธ์การคอมไพล์ (Compiled Binaries & Libraries)
@@ -112,10 +112,15 @@ OpenUtau.Test/Usts/*
 # ===================================================
 *.dmg
 *.pkg
+*.msi
+*.msm
 *.tar.gz
 *.zip
+*.rar
+*.7z
 # ข้อยกเว้น: อนุญาตไฟล์ ZIP พจนานุกรม G2P ที่จำเป็นสำหรับ Core Engine
 !OpenUtau.Core/G2p/Data/*.zip
+!*.msi$  # Allow only msi files in OpenUtau.Core/G2p/Data/ or Published/ folders
 appcast.*.xml
 
 # ===================================================
@@ -145,9 +150,6 @@ __pycache__/
 !GEMINI.md
 !Optimize for this plan.md
 !All UI interface.md
-*.zip
-*.rar
-*.7z
 # ===================================================
 # 11. โฟลเดอร์และไฟล์ทดสอบชั่วคราว
 # ===================================================
@@ -157,8 +159,6 @@ test.cs
 test.csproj
 PianoRoll_backup.cs
 Program_backup.cs
-*.zip
-*.rar
 # ===================================================
 # 12. Google Drive Sync Conflict & Pointer Files
 # ===================================================
@@ -178,3 +178,4 @@ Program_backup.cs
 .github/
 */refs/*
 desktop.ini
+_snapshots/

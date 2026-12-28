@@ -4,7 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:controls="clr-namespace:OpenUtau.App.Controls"
              xmlns:vm="using:OpenUtau.App.ViewModels"
-             mc:Ignorable="d" d:DesignWidth="340" d:DesignHeight="84"
+             mc:Ignorable="d" d:DesignWidth="340" d:DesignHeight="104"
              x:DataType="vm:TrackHeaderViewModel"
              x:Class="OpenUtau.App.Controls.TrackHeader" MinWidth="320" UseLayoutRounding="True" TrackNo="{Binding TrackNo}">
   <Design.DataContext>
@@ -114,7 +114,13 @@
       <Setter Property="Background" Value="Transparent"/>
     </Style>
         <!-- Track Header Chips (Mute, Solo, Fx, Settings) -->
+    <Style Selector="Button.trackHeaderTextButton, Button#MoreButton">
+      <Setter Property="MinHeight" Value="0"/>
+      <Setter Property="MinWidth" Value="0"/>
+    </Style>
     <Style Selector=":is(Button).trackChip, :is(ToggleButton).trackChip">
+      <Setter Property="MinWidth" Value="0"/>
+      <Setter Property="MinHeight" Value="0"/>
       <Setter Property="Width" Value="20"/>
       <Setter Property="Height" Value="18"/>
       <Setter Property="CornerRadius" Value="3"/>
@@ -202,6 +208,18 @@
     </Style>
   </UserControl.Styles>
   <UserControl.Resources>
+    <ContextMenu x:Key="RenderersMenuRes" Classes="context" Name="RenderersMenu" Placement="BottomEdgeAlignedLeft"
+                 HorizontalOffset="-3" ItemsSource="{Binding RenderersMenuItems}">
+      <ContextMenu.Styles>
+        <Style Selector="MenuItem" x:DataType="vm:MenuItemViewModel">
+          <Setter Property="Header" Value="{Binding Header}"/>
+          <Setter Property="Command" Value="{Binding Command}"/>
+          <Setter Property="CommandParameter" Value="{Binding CommandParameter}"/>
+          <Setter Property="ItemsSource" Value="{Binding Items}"/>
+          <Setter Property="Height" Value="{Binding Height}"/>
+        </Style>
+      </ContextMenu.Styles>
+    </ContextMenu>
     <ContextMenu x:Key="PhonemizersMenuRes" Classes="context" Name="PhonemizersMenu" Placement="BottomEdgeAlignedLeft"
                  HorizontalOffset="-3" ItemsSource="{Binding PhonemizerMenuItems}">
       <ContextMenu.Styles>
@@ -277,21 +295,25 @@
       <Grid x:Name="ContentHost" Grid.Column="2">
         <Grid ColumnDefinitions="*,auto" RowDefinitions="auto,auto">
         <StackPanel Grid.Column="0" Grid.Row="0">
-          <Button Classes="clear trackHeaderTextButton" Classes.muted="{Binding Muted}" Grid.Row="0" Grid.Column="2" Grid.ColumnSpan="2" Margin="1" Padding="2,1,0,0" Height="17"
+          <Button Classes="clear trackHeaderTextButton" Classes.muted="{Binding Muted}" Margin="1" Padding="2,0,0,0" Height="18"
                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Focusable="False"
                   Content="{Binding TrackName}" Click="TrackNameButtonClicked"/>
           <StackPanel x:Name="SingerPhonemizerPanel">
-          <Button Name="SingerButton" Classes="clear trackHeaderTextButton" Classes.muted="{Binding Muted}" Margin="1" Padding="2,1,0,0" Height="17" IsVisible="{Binding IsSingerVisible}"
+          <Button Name="SingerButton" Classes="clear trackHeaderTextButton" Classes.muted="{Binding Muted}" Margin="1" Padding="2,0,0,0" Height="18" IsVisible="{Binding IsSingerVisible}"
                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Focusable="False"
                   Content="{Binding Singer, TargetNullValue={StaticResource tracks.selectsinger}}" Click="SingerButtonClicked"
                   ContextRequested="SingerButtonContextRequested" ToolTip.Tip="{Binding SingerTooltip}" ContextMenu="{StaticResource SingersMenuRes}"/>
-          <Button Classes="clear trackHeaderTextButton" Classes.muted="{Binding Muted}" Margin="1" Padding="2,1,0,0" Height="17" IsVisible="{Binding IsPhonemizerVisible}"
+          <Button Classes="clear trackHeaderTextButton" Classes.muted="{Binding Muted}" Margin="1" Padding="2,0,0,0" Height="18" IsVisible="{Binding IsPhonemizerVisible}"
                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Focusable="False"
                   Content="{Binding PhonemizerTag}" Click="PhonemizerButtonClicked" ContextRequested="PhonemizerButtonContextRequested"
                   ToolTip.Tip="{Binding PhonemizerTooltip}" ContextMenu="{StaticResource PhonemizersMenuRes}"/>
+          <Button Name="RendererButton" Classes="clear trackHeaderTextButton" Classes.muted="{Binding Muted}" Margin="1" Padding="2,0,0,0" Height="18" IsVisible="{Binding IsRendererVisible}"
+                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Focusable="False"
+                  Content="{Binding Renderer}" Click="RendererButtonClicked" ContextRequested="RendererButtonContextRequested"
+                  ToolTip.Tip="{DynamicResource tracks.selectrenderer}" ContextMenu="{StaticResource RenderersMenuRes}"/>
           </StackPanel>
         </StackPanel>
-        <Grid Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="3,2*,4,32,8,*,4,28">
+        <Grid Height="18" Margin="0,1,0,0" Grid.Column="0" Grid.Row="1" Grid.ColumnSpan="2" ColumnDefinitions="3,2*,4,32,8,*,4,28">
           <Grid.Styles>
             <Style Selector="Slider, TextBlock, TextBox">
               <Setter Property="VerticalAlignment" Value="Center"/>
@@ -335,8 +357,8 @@
                   TextAlignment="Left" FontSize="9"
                   FontFamily="monospace" KeyDown="VolumeOrPanTextBoxKeyDown" LostFocus="VolumeOrPanTextBoxLostFocus"/>
         </Grid>
-        <Button x:Name="MoreButton" Grid.Column="1" Grid.Row="0" Classes="clear" Height="17" Width="17" Margin="1" Padding="0"
-                VerticalAlignment="Center" Content="⋯" IsVisible="{Binding !IsPhonemizerVisible}">
+        <Button x:Name="MoreButton" Grid.Column="1" Grid.Row="0" Classes="clear" Height="18" Width="18" Margin="1" Padding="0"
+                VerticalAlignment="Top" Content="⋯" IsVisible="{Binding !IsRendererVisible}">
           <Button.Flyout>
             <Flyout>
               <StackPanel Spacing="2">
@@ -348,6 +370,17 @@
                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Focusable="False"
                         Content="{Binding PhonemizerTag}" Click="PhonemizerButtonClicked" ContextRequested="PhonemizerButtonContextRequested"
                         ToolTip.Tip="{Binding PhonemizerTooltip}" ContextMenu="{StaticResource PhonemizersMenuRes}"/>
+                <Grid ColumnDefinitions="*,auto" IsVisible="{Binding !IsRendererVisible}">
+                  <Button Grid.Column="0" Classes="clear trackHeaderTextButton" Classes.muted="{Binding Muted}" Margin="1" Height="18"
+                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Focusable="False"
+                          Content="{Binding Renderer}" Click="RendererButtonClicked" ContextRequested="RendererButtonContextRequested"
+                          ToolTip.Tip="{DynamicResource tracks.selectrenderer}" ContextMenu="{StaticResource RenderersMenuRes}"/>
+                  <Button Grid.Column="1" Classes="trackChip trackSettingsChip" Margin="2,1,1,1" Padding="0" Width="18" Height="18"
+                          Click="TrackSettingsButtonClicked" ToolTip.Tip="{DynamicResource tracks.tracksettings}">
+                    <Path Classes="filled" Width="12" Height="12" Stretch="Uniform"
+                          Data="M12,15.5A3.5,3.5 0 0,1 8.5,12A3.5,3.5 0 0,1 12,8.5A3.5,3.5 0 0,1 15.5,12A3.5,3.5 0 0,1 12,15.5M19.43,12.97C19.47,12.65 19.5,12.33 19.5,12C19.5,11.67 19.47,11.34 19.43,11L21.54,9.37C21.73,9.22 21.78,8.95 21.66,8.73L19.66,5.27C19.54,5.05 19.27,4.96 19.05,5.05L16.56,6.05C16.04,5.66 15.5,5.32 14.87,5.07L14.5,2.42C14.46,2.18 14.25,2 14,2H10C9.75,2 9.54,2.18 9.5,2.42L9.13,5.07C8.5,5.32 7.96,5.66 7.44,6.05L4.95,5.05C4.73,4.96 4.46,5.05 4.34,5.27L2.34,8.73C2.21,8.95 2.27,9.22 2.46,9.37L4.57,11C4.53,11.34 4.5,11.67 4.5,12C4.5,12.33 4.53,12.65 4.57,12.97L2.46,14.63C2.27,14.78 2.21,15.05 2.34,15.27L4.34,18.73C4.46,18.95 4.73,19.03 4.95,18.95L7.44,17.94C7.96,18.34 8.5,18.68 9.13,18.93L9.5,21.58C9.54,21.82 9.75,22 10,22H14C14.25,22 14.46,21.82 14.5,21.58L14.87,18.93C15.5,18.67 16.04,18.34 16.56,17.94L19.05,18.95C19.27,19.03 19.54,18.95 19.66,18.73L21.66,15.27C21.78,15.05 21.73,14.78 21.54,14.63L19.43,12.97Z"/>
+                  </Button>
+                </Grid>
               </StackPanel>
             </Flyout>
           </Button.Flyout>
@@ -415,6 +448,8 @@
           <MenuItem Classes="context" Header="{DynamicResource tracks.phonemetiming}" Command="{Binding OpenPhonemeTiming}"/>
           <MenuItem Classes="context" Header="{DynamicResource tracks.rotateselectedtracksingers}" Command="{Binding RotateSelectedTrackSingers}"/>
           <MenuItem Classes="context" Header="{DynamicResource dialogs.voicecolorremapping}" Command="{Binding VoiceColorRemapping}"/>
+          <Separator/>
+          <MenuItem Classes="context" Header="{DynamicResource tracks.mixfx}" Command="{Binding OpenMixFxDialog}"/>
         </ContextMenu>
       </Grid.ContextMenu>
     </Grid>

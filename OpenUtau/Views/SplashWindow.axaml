@@ -11,7 +11,7 @@
         xmlns:views="using:OpenUtau.App.Views"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" Width="520" Height="290"
+        mc:Ignorable="d" Width="520" Height="310"
         x:DataType="views:SplashWindow"
         x:Class="OpenUtau.App.Views.SplashWindow"
         Title="Thai OpenUtau by DELTA SYNTH"
@@ -30,15 +30,15 @@
           ClipToBounds="True">
     <Grid RowDefinitions="*,Auto,Auto,Auto" Margin="28,22,28,18">
       <!-- ส่วนแสดงอัตลักษณ์แบรนด์: โลโก้และ Logotype จัดวางกึ่งกลางอย่างสง่างาม -->
-      <StackPanel Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
-        <Image Width="92" Height="92" HorizontalAlignment="Center"
+      <StackPanel Grid.Row="0" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+        <Image Width="84" Height="84" HorizontalAlignment="Center"
                Source="/Assets/Thai OpenUtau Logo.png"
                RenderOptions.BitmapInterpolationMode="HighQuality"/>
         <Panel HorizontalAlignment="Center">
-          <Image x:Name="LogoTypeDark" Height="52"
+          <Image x:Name="LogoTypeDark" Height="76"
                  Source="/Assets/logotype-w.png" IsVisible="{Binding IsDarkMode}"
                  RenderOptions.BitmapInterpolationMode="HighQuality"/>
-          <Image x:Name="LogoTypeLight" Height="52"
+          <Image x:Name="LogoTypeLight" Height="76"
                  Source="/Assets/logotype.png" IsVisible="{Binding !IsDarkMode}"
                  RenderOptions.BitmapInterpolationMode="HighQuality"/>
         </Panel>

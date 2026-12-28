@@ -1,8 +1,8 @@
 # Security Policy & Security Requirements Specification (SRS)
 ## Thai OpenUtau (DELTA SYNTH Edition)
 
-> **Date**: 28/10/2026 (B.E. 2569 / A.D. 2026)  
-> **Version**: 38.3.11  
+> **Date**: 18/12/2026 (B.E. 2569 / A.D. 2026)  
+> **Version**: 4.0.1  
 > **Author Credit**: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]  
 > **Classification**: Security Policy & Threat-Derived Security Requirements (`/security-requirement-extraction`)
 
@@ -12,8 +12,8 @@
 
 | Version | Branch / Distribution | Supported | Security Verification |
 | ------- | --------------------- | --------- | --------------------- |
-| `38.3.x` | `Publish` / `D:\Program Files\Thai_OpenUtau` | :white_check_mark: Active | Ed25519 Strict Update Verification, Zip-Slip Protection, Safe URI Validation |
-| `< 38.3.11` | Legacy Builds | :x: Deprecated | Upgrade to `>= 38.3.11` immediately |
+| `4.0.x` | `Main` / `Publish` / `Published\Version no. 4.0.0` | :white_check_mark: Active | Ed25519 Strict Update Verification, Zip-Slip Protection, Safe URI Validation |
+| `< 4.0.0` | Legacy Builds | :x: Deprecated | Upgrade to `>= 4.0.0` immediately |
 
 ---
 

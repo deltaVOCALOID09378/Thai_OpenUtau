@@ -1,0 +1,57 @@
+0x004ae0c0 (0x0ac0c0): gtYebAPu
+0x004ae1b0 (0x0ac1b0): @set temp=
+0x004ae2b4 (0x0ac2b4): output-sampling-rate
+0x004ae2e0 (0x0ac2e0): output-bit-depth
+0x004ae304 (0x0ac304): resampler-compatibility
+0x004ae33a (0x0ac33a): dump-log-file
+0x004ae390 (0x0ac390): multithread-synthesis
+0x004ae3bc (0x0ac3bc): full
+0x004ae3c8 (0x0ac3c8): auto-update-llsm-mrq
+0x004ae3f2 (0x0ac3f2): meta-flag-
+0x004ae430 (0x0ac430): voiced
+0x004ae440 (0x0ac440): synthesis-loudness-preservation
+0x004ae480 (0x0ac480): synthesis-duration-extension-method
+0x004ae4c8 (0x0ac4c8): auto
+0x004ae4d2 (0x0ac4d2): stretch
+0x004ae4e2 (0x0ac4e2): load-frq
+0x004ae4f4 (0x0ac4f4): strict
+0x004ae504 (0x0ac504): analysis-noise-reduction
+0x004ae538 (0x0ac538): analysis-anti-distortion
+0x004ae56c (0x0ac56c): analysis-suppress-subharmonics
+0x004ae5ac (0x0ac5ac): analysis-biased-f0-estimation
+0x004ae5e8 (0x0ac5e8): analysis-f0-range-from-path
+0x004ae620 (0x0ac620): analysis-f0-min
+0x004ae640 (0x0ac640): analysis-f0-max
+0x004ae660 (0x0ac660): analysis-llsm-max-voiced-frequency
+0x004ae6a8 (0x0ac6a8): analysis-llsm-max-noise-frequency
+0x004ae6ec (0x0ac6ec): analysis-llsm-mbn-band0
+0x004ae71c (0x0ac71c): analysis-llsm-mbn-band1
+0x004ae74c (0x0ac74c): analysis-llsm-mbn-band2
+0x004ae77c (0x0ac77c): analysis-llsm-max-num-harmonics
+0x004ae7bc (0x0ac7bc): analysis-llsm-energy-envelope-num-harmonics
+0x004ae814 (0x0ac814): synthesis-utau-style-normalization
+0x004aec44 (0x0acc44): .wav
+0x004aec4e (0x0acc4e): .aif
+0x004aec58 (0x0acc58): .aiff
+0x004aec64 (0x0acc64): .aifc
+0x004aef30 (0x0acf30): .llsm
+0x004aef3c (0x0acf3c): desc.mrq
+0x004af530 (0x0ad530): .frq
+0x004afc1c (0x0adc1c): .llsm.tmp
+0x004aff9e (0x0adf9e): moreconfig.txt
+0x004b044c (0x0ae44c): \temp.bat
+0x004b0590 (0x0ae590): R.wav
+0x004b08f2 (0x0ae8f2): oto.ini
+0x004b0e86 (0x0aee86): index.csv
+0x004bb584 (0x0b9584): .wav
+0x004c0a88 (0x0bea88): sil1
+0x004c0aba (0x0beaba): sil2
+0x004ddd20 (0x0dbd20): <unknown>
+0x004ddd38 (0x0dbd38): Assertion failed!
+0x004ddd5e (0x0dbd5e): Program: %ws
+0x004ddd78 (0x0dbd78): File: %ws, Line %u
+0x004ddda0 (0x0dbda0): Expression: %ws
+0x004dddcc (0x0dbdcc): MinGW Runtime Assertion
+0x004de01c (0x0dc01c): f(null)
+0x004de380 (0x0dc380): msvcrt.dll
+0x004de3ba (0x0dc3ba): tmsvcrt.dll

@@ -1,12 +1,12 @@
 #nullable enable
 // ============================================================================
-// 1. วัน/เดือน/ปี: 10 พฤศจิกายน พ.ศ. 2569 / 10 November 2026
+// 1. วัน/เดือน/ปี: 27 ธันวาคม พ.ศ. 2569 / 27 December 2026
 // 2. ชื่อไฟล์ที่ทำ: KhmerVCCVPhonemizer.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 17.4
-// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & Gemini AI [ Original by Patiphat Wongyai (Delta) ]
+// 3. ลำดับเวอร์ชันของไฟล์: 17.6
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by Patiphat Wongyai (Delta) ]
 // 5. ตำแหน่งที่จัดวางของไฟล์: OpenUtau.Plugin.Builtin/KhmerVCCVPhonemizer.cs
-// 6. รายละเอียดการแก้ไขงาน: ปรับปรุงการหั่นเสียงตัวสะกด [v c] ให้กว้างขึ้นเป็น 30-40% ทศนิยมยืดหยุ่นตามความยาวโน้ต
-//                       และพยัญชนะต้นไม่เกิน 5-7% ปลดล็อกค่าคงที่ ticks ให้สอดคล้องกับทุกตัวโน้ต
+// 6. รายละเอียดการแก้ไขงาน: ผสานกฏพื้นที่ "+" / "+~" / "+*" ตามโปรแกรมตัวทางการผ่าน ThaiPlusExtensionHelper
+//                       ควบคู่สัดส่วนเวลา About_Project.md ข้อ M2 (CCV <= 5%, VC 30-40%, C- = 10%, V- = 20-30%)
 // ============================================================================
 
 using System;
@@ -192,42 +192,18 @@ namespace OpenUtau.Plugin.Builtin {
             var prevSyllables = WordToPhonemes(prevTempNote);
             var prevThLast = ParseInput(prevSyllables.Length > 0 ? prevSyllables.Last() : "");
 
-            int totalNotesDuration = notes.Sum(n => n.duration);
-            int currentNoteIndex = 0;
-            int currentTickPosition = 0;
+            var syllableSpans = ThaiPlusExtensionHelper.ResolveSyllableSpans(notes, syllables.Length);
 
             for (int sIdx = 0; sIdx < syllables.Length; sIdx++) {
                 string syllable = syllables[sIdx];
                 var noteTh = ParseInput(syllable);
 
-                Note currentNote = notes[currentNoteIndex];
-                int noteStartPos = currentNote.position - firstNote.position;
-                int noteEndPos = noteStartPos + currentNote.duration;
-
-                // Move to next note if this is not the first syllable and there is a + note available
-                if (sIdx > 0 && currentNoteIndex < notes.Length - 1) {
-                    currentNoteIndex++;
-                    currentNote = notes[currentNoteIndex];
-                    noteStartPos = currentNote.position - firstNote.position;
-                    noteEndPos = noteStartPos + currentNote.duration;
-                }
-                
-                int noteDuration = currentNote.duration;
-                // If multiple syllables on the same note, calculate equal durations
-                int remainingSyllablesOnNote = 1;
-                for (int nextSIdx = sIdx + 1; nextSIdx < syllables.Length; nextSIdx++) {
-                    if (nextSIdx > 0 && currentNoteIndex < notes.Length - 1) break; // It will move to next note
-                    remainingSyllablesOnNote++;
-                }
-                
-                // Effective duration for this syllable
-                int sylDuration = noteDuration / remainingSyllablesOnNote;
-                if (sIdx > 0 && currentNoteIndex == 0) {
-                    // Spread within a single note
-                    noteStartPos = currentTickPosition;
-                    noteEndPos = noteStartPos + sylDuration;
-                    noteDuration = sylDuration;
-                }
+                var span = syllableSpans[sIdx];
+                Note currentNote = span.TargetNote;
+                int noteStartPos = span.StartPos;
+                int noteEndPos = span.EndPos;
+                int currentNoteIndex = span.LastNoteIndex;
+                int noteDuration = Math.Max(10, noteEndPos - noteStartPos);
 
                 Note? nextSylNeighbour = null;
                 if (sIdx == syllables.Length - 1) {
@@ -322,8 +298,9 @@ namespace OpenUtau.Plugin.Builtin {
 
                     for (int i = 0; i < tests.Count; i++) {
                         int position = 0;
-                        double consRatio = Math.Clamp(0.05 + 0.02 * Math.Min(1.0, (double)noteDuration / 480.0), 0.05, 0.07);
-                        double vcRatio = Math.Clamp(0.33 + 0.05 * Math.Min(1.0, (double)noteDuration / 480.0), 0.30, 0.40);
+                        // [DELTA SYNTH M2] CCV <= 5% (1-3%), VC = 30-40%, C- = 10%, V- = 20-30%
+                        double consRatio = Math.Clamp(0.01 + 0.02 * Math.Min(1.0, (double)noteDuration / 480.0), 0.01, 0.03);
+                        double vcRatio = Math.Clamp(0.30 + 0.05 * Math.Min(1.0, (double)noteDuration / 480.0), 0.30, 0.40);
                         int vcPosition = (int)Math.Round(noteDuration * (1.0 - vcRatio));
 
                         if (nextSylNeighbour != null && tests[i].Contains(" ")) {
@@ -347,14 +324,15 @@ namespace OpenUtau.Plugin.Builtin {
                             position = 0;
                         } else {
                             if (tests[i].EndsWith("-") && tests.Count > 1) {
-                                position = (int)Math.Round(noteDuration * 0.95);
+                                double tailRatio = !string.IsNullOrEmpty(noteTh.EndingConsonant) ? 0.90 : 0.75;
+                                position = (int)Math.Round(noteDuration * tailRatio);
                             } else if (noteTh.EndingConsonant != null && i == tests.Count - 1) {
                                 // ตัวสะกดท้าย [v c] ขยายพื้นที่กว้างขึ้นเป็น 30-40% แบบยืดหยุ่นตามความยาวโน้ต
                                 position = vcPosition;
                             } else {
                                 position = vcPosition;
                                 if (tests.Count > 2 && i == tests.Count - 2 && tests[tests.Count - 1].EndsWith("-")) {
-                                    position = (int)Math.Round(noteDuration * Math.Max(0.60, 1.0 - vcRatio - 0.05));
+                                    position = (int)Math.Round(noteDuration * Math.Max(0.50, 1.0 - vcRatio - 0.10));
                                 }
                             }
                         }
@@ -367,7 +345,6 @@ namespace OpenUtau.Plugin.Builtin {
                         absolutePosition = Math.Min(absolutePosition, noteEndPos - 10);
 
                         phonemes.Add(new Phoneme { phoneme = tests[i], position = absolutePosition });
-                        currentTickPosition = absolutePosition;
                     }
                 }
             }

@@ -1,12 +1,12 @@
 #nullable enable
 // ============================================================================
-// Date         : 10/11/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 27/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : ThaiArpasingPhonemizer.cs
-// Version      : 5.2
-// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by Patiphat Wongyai (Delta) ]
+// Version      : 5.4
+// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by Patiphat Wongyai (Delta) ]
 // File Location: OpenUtau.Plugin.Builtin/ThaiArpasingPhonemizer.cs
-// Description  : ผสานสระ a/ah และพจนานุกรมเรียลไทม์ พร้อมปรับปรุงการหั่นเสียงตัวสะกด [v c] ให้กว้างขึ้นเป็น 30-40%
-//                ทศนิยมยืดหยุ่นตามความยาวโน้ต และพยัญชนะต้นไม่เกิน 5-7% ปลดล็อกค่าคงที่ ticks อย่างสมบูรณ์
+// Description  : ผสานกฏพื้นที่ "+" / "+~" / "+*" ตามโปรแกรมตัวทางการผ่าน ThaiPlusExtensionHelper
+//                ควบคู่สัดส่วนเวลา About_Project.md ข้อ M2 (CCV <= 5%, VC 30-40%, C- = 10%, V- = 20-30%)
 // ============================================================================
 
 using System;
@@ -179,38 +179,17 @@ namespace OpenUtau.Plugin.Builtin {
                 prevPhoneme = prevTh.EndingConsonant ?? prevTh.Vowel ?? "-";
             }
 
+            var syllableSpans = ThaiPlusExtensionHelper.ResolveSyllableSpans(notes, syllables.Length);
+
             for (int sIdx = 0; sIdx < syllables.Length; sIdx++) {
                 string syllable = syllables[sIdx];
                 List<string> aliases = new List<string>();
 
-                // คำนวณช่วงเวลาของพยางค์บนตัวโน้ตอย่างเที่ยงตรง ป้องกันการล้นขอบเขตโน้ต (Safe Sub-Interval Division)
-                int targetNoteIdx;
-                int sylStartPos;
-                int sylEndPos;
-                Note currentNote;
-
-                if (syllables.Length <= notes.Length) {
-                    targetNoteIdx = sIdx;
-                    currentNote = notes[targetNoteIdx];
-                    sylStartPos = currentNote.position - firstNote.position;
-                    sylEndPos = sylStartPos + currentNote.duration;
-                } else {
-                    if (sIdx < notes.Length - 1) {
-                        targetNoteIdx = sIdx;
-                        currentNote = notes[targetNoteIdx];
-                        sylStartPos = currentNote.position - firstNote.position;
-                        sylEndPos = sylStartPos + currentNote.duration;
-                    } else {
-                        targetNoteIdx = notes.Length - 1;
-                        currentNote = notes[targetNoteIdx];
-                        int sharedCount = syllables.Length - (notes.Length - 1);
-                        int subIdx = sIdx - (notes.Length - 1);
-                        int baseStart = currentNote.position - firstNote.position;
-                        int dur = currentNote.duration / sharedCount;
-                        sylStartPos = baseStart + subIdx * dur;
-                        sylEndPos = (subIdx == sharedCount - 1) ? (baseStart + currentNote.duration) : (sylStartPos + dur);
-                    }
-                }
+                // คำนวณช่วงเวลาของพยางค์ตามกฏพื้นที่ "+" / "+~" / "+*" ของโปรแกรมตัวทางการ
+                var span = syllableSpans[sIdx];
+                Note currentNote = span.TargetNote;
+                int sylStartPos = span.StartPos;
+                int sylEndPos = span.EndPos;
                 int noteDuration = Math.Max(10, sylEndPos - sylStartPos);
 
                 bool forceClose = false;
@@ -269,8 +248,9 @@ namespace OpenUtau.Plugin.Builtin {
                     }
 
                     int position = 0;
-                    double consRatio = Math.Clamp(0.05 + 0.02 * Math.Min(1.0, (double)noteDuration / 480.0), 0.05, 0.07);
-                    double vcRatio = Math.Clamp(0.33 + 0.05 * Math.Min(1.0, (double)noteDuration / 480.0), 0.30, 0.40);
+                    // [DELTA SYNTH M2] CCV <= 5% (1-3%), VC = 30-40%, C- = 10%, V- = 20-30%
+                    double consRatio = Math.Clamp(0.01 + 0.02 * Math.Min(1.0, (double)noteDuration / 480.0), 0.01, 0.03);
+                    double vcRatio = Math.Clamp(0.30 + 0.05 * Math.Min(1.0, (double)noteDuration / 480.0), 0.30, 0.40);
 
                     if (i == 0) {
                         if (sIdx == 0) {
@@ -279,10 +259,11 @@ namespace OpenUtau.Plugin.Builtin {
                             position = 0;
                         }
                     } else if (alias.EndsWith("-")) {
-                        position = (int)Math.Round(noteDuration * 0.95); 
+                        double tailRatio = !string.IsNullOrEmpty(X) ? 0.90 : 0.75;
+                        position = (int)Math.Round(noteDuration * tailRatio);
                     } else if (X != null && alias == $"{V} {X}") {
                         // ตัวสะกดท้าย [v c] ขยายพื้นที่กว้างขึ้นเป็น 30-40% แบบยืดหยุ่นตามความยาวโน้ต
-                        position = (int)Math.Round(noteDuration * (1.0 - vcRatio)); 
+                        position = (int)Math.Round(noteDuration * (1.0 - vcRatio));
                     } else if (Dip != null && i == 1) {
                         position = (int)Math.Round(noteDuration * (consRatio * 0.5));
                     } else if (Dip != null && i == 2) {
@@ -292,7 +273,7 @@ namespace OpenUtau.Plugin.Builtin {
                     } else if (i == 1) {
                         position = (int)Math.Round(noteDuration * consRatio);
                     } else {
-                        position = (int)Math.Round(noteDuration * Math.Min(0.20, consRatio * 2.0));
+                        position = (int)Math.Round(noteDuration * Math.Min(0.40, consRatio * 2.0));
                     }
 
                     int absolutePosition = position + sylStartPos;

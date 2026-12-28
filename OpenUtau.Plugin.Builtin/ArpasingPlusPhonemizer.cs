@@ -1602,8 +1602,11 @@ namespace OpenUtau.Plugin.Builtin {
             return null;
         }
 
-        // Endings has 50 ticks gap
+        // Endings has 50 ticks gap ([About_Project.md M2] CV/V >= 60%, VC = 30-40%, CCV/C_C <= 5%, V- = 20-30%)
         protected override bool NoGap => true;
+        protected override double ConsonantWidthMultiplier => 1.0;
+        protected override double VcWidthMultiplier => 1.0;
+        protected override bool ProtectVcWidthFromAdjacentGroups => true;
         protected override double GetTransitionBasicLengthMs(string alias, int tone, PhonemeAttributes attr) {
             double otoLength = GetTransitionBasicLengthMsByOto(alias, tone, attr);
 

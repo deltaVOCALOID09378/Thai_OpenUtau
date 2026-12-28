@@ -1,12 +1,13 @@
 // ============================================================================
-// Date         : 21/10/2026 (B.E. 2569 / A.D. 2026)
-// File Name    : MiniAudioOutput.cs
-// Version      : 1.4
-// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
-// File Location: OpenUtau.Core/Audio/MiniAudioOutput.cs
-// Description  : Enhanced audio output routing with independent Speaker/Headphone device selection and hot-swap.
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 20 ธันวาคม 2569 / 20 December 2026
+// 2. ชื่อไฟล์: MiniAudioOutput.cs
+// 3. ลำดับเวอร์ชัน: 1.5
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/Audio/MiniAudioOutput.cs
+// 6. รายละเอียดการแก้ไขงาน: ลบอักขระ BOM กลางไฟล์ ป้องกันข้อยกเว้นใน DataCallback และตรวจสภาพ nativeContext/sampleProvider เพื่อป้องกันเสียงเงียบหรือหยุดเล่นทันที
 // ============================================================================
-﻿using System;
+
+using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 using NAudio.Wave;
@@ -23,7 +24,7 @@ namespace OpenUtau.Audio {
         public int DeviceNumber { get; private set; }
 
 
-        private ISampleProvider? sampleProvider;
+        private volatile ISampleProvider? sampleProvider;
         private double currentTimeMs;
         private bool eof;
 
@@ -117,10 +118,17 @@ namespace OpenUtau.Audio {
         }
 
         public void Play() {
+            if (nativeContext == IntPtr.Zero) {
+                nativeContext = ou_init_audio_device_auto(callbackPtr);
+                if (nativeContext == IntPtr.Zero) {
+                    Log.Error("MiniAudioOutput.Play(): audio device context is not initialized.");
+                    return;
+                }
+            }
             if (PlaybackState != PlaybackState.Playing) {
                 CheckError(ou_audio_device_start(nativeContext));
             }
-            if (PlaybackState != PlaybackState.Paused) { 
+            if (PlaybackState != PlaybackState.Paused) {
                 currentTimeMs = 0;
             }
             PlaybackState = PlaybackState.Playing;
@@ -128,14 +136,14 @@ namespace OpenUtau.Audio {
         }
 
         public void Pause() {
-            if (PlaybackState == PlaybackState.Playing) {
+            if (nativeContext != IntPtr.Zero && PlaybackState == PlaybackState.Playing) {
                 CheckError(ou_audio_device_stop(nativeContext));
             }
             PlaybackState = PlaybackState.Paused;
         }
 
         public void Stop() {
-            if (PlaybackState == PlaybackState.Playing) {
+            if (nativeContext != IntPtr.Zero && PlaybackState == PlaybackState.Playing) {
                 CheckError(ou_audio_device_stop(nativeContext));
             }
             PlaybackState = PlaybackState.Stopped;
@@ -144,21 +152,37 @@ namespace OpenUtau.Audio {
         float[] temp = new float[0];
         private unsafe void DataCallback(float* buffer, uint channels, uint frame_count) {
             int samples = (int)(channels * frame_count);
+            if (samples <= 0) {
+                return;
+            }
             if (temp.Length < samples) {
                 temp = new float[samples];
             }
             int n = 0;
-            if (sampleProvider != null) {
-                n = sampleProvider.Read(temp, 0, samples);
+            var provider = sampleProvider;
+            if (provider != null) {
+                try {
+                    n = provider.Read(temp, 0, samples);
+                } catch (Exception ex) {
+                    Log.Error(ex, "MiniAudioOutput DataCallback read error.");
+                    n = 0;
+                }
+            }
+            if (n < 0) {
+                n = 0;
+            } else if (n > samples) {
+                n = samples;
             }
             if (n < samples) {
                 Array.Fill(temp, 0, n, samples - n);
             }
-            if (n == 0) {
+            if (provider != null && n == 0) {
                 eof = true;
             }
             Marshal.Copy(temp, 0, (IntPtr)buffer, samples);
-            currentTimeMs += n / channels * 1000.0 / sampleRate;
+            if (channels > 0) {
+                currentTimeMs += (double)n / channels * 1000.0 / sampleRate;
+            }
         }
 
         public long GetPosition() {

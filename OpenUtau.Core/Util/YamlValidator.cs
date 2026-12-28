@@ -1,3 +1,12 @@
+// ============================================================================
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 22 ธันวาคม 2569 / 22 December 2026
+// 2. ชื่อไฟล์: YamlValidator.cs
+// 3. ลำดับเวอร์ชัน: 1.0
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/Util/YamlValidator.cs
+// 6. รายละเอียดการแก้ไขงาน: รองรับชนิดข้อมูล long ของ Mark.Line/Mark.Column ใน YamlDotNet 18.1.2 ภายใน Contains โดยไม่เปลี่ยน Public API
+// ============================================================================
+
 using System;
 using System.Collections;
 using System.Collections.Concurrent;
@@ -404,8 +413,11 @@ namespace OpenUtau.Core {
         }
 
         // Only scalars have a full range: YamlDotNet ends a mapping or sequence at its first token.
-        static bool Contains(YamlNode node, (int line, int column) at) =>
-            (node.Start.Line, node.Start.Column).CompareTo(at) <= 0 && at.CompareTo((node.End.Line, node.End.Column)) < 0;
+        static bool Contains(YamlNode node, (int line, int column) at) {
+            (long line, long column) target = (at.line, at.column);
+            return (node.Start.Line, node.Start.Column).CompareTo(target) <= 0
+                && target.CompareTo((node.End.Line, node.End.Column)) < 0;
+        }
 
         // Checks every key, since sections can't be ruled out by their range; the files are small.
         static YamlKeyInfo? FindKey(YamlNode node, Type type, (int line, int column) at) {

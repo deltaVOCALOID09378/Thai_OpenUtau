@@ -1,16 +1,16 @@
 ; ============================================================================
-; 1. Date          : 04/12/2026 (B.E. 2569 / A.D. 2026)
+; 1. Date          : 20/12/2026 (B.E. 2569 / A.D. 2026)
 ; 2. File Name     : AutoPitchwriter.hsp
-; 3. Version       : 1.0
+; 3. Version       : 1.1
 ; 4. Credits       : Made And Checked By DELTA SYNTH & All Code Agentic AI Engine
 ;                    [ Original by Canon (カノン) - Auto Pitch Writer Ver.1.7.0 ]
 ; 5. Location      : Plugins/AutoPitchwriter/AutoPitchwriter.hsp
-; 6. Description   : Decompiled original HSP3 source code recovered from
-;                    AutoPitchwriter.exe (DPMX -> start.ax -> HSP3 bytecode).
+; 6. Description   : Thai UI localization for AutoPitchwriter Ver.1.7.0 (Leelawadee UI).
+;                    Preserves 100% of original UST phonetic/kana/pitch logic intact.
 ; ============================================================================
 
 
-	title "AutoPitchwriter Ver.1.7.0"
+	title "Auto Pitch Writer Edited by DELTA SYNTH Ver.2.0.0"
 	goto *L000
 *L001
 	return p_0 129 >= p_0 159 <= & p_0 224 >= p_0 252 <= & |
@@ -43,13 +43,13 @@
 	if v_4 "" !=
 	noteload v_4
 	else
-	dialog "ノート選択されてなくね？"
+	dialog "ยังไม่ได้เลือกโน้ตในไฟล์ UST กรุณาเลือกโน้ตก่อนเริ่มใช้งาน"
 	stop
 	if instr /*MARK:0x28*/ v_5, 0, "[#SETTING]" /*MARK:0x29*/ -1 =
-	dialog "なんかへん"
+	dialog "พบข้อมูลผิดปกติในไฟล์ UST"
 	stop
 	if instr /*MARK:0x28*/ v_5, 0, "Length=" /*MARK:0x29*/ -1 =
-	dialog "ノート選択されてなくね？"
+	dialog "ยังไม่ได้เลือกโน้ตในไฟล์ UST กรุณาเลือกโน้ตก่อนเริ่มใช้งาน"
 	stop
 	noteload v_4
 	if instr /*MARK:0x28*/ v_5, 0, "[#VERSION]" /*MARK:0x29*/ 0 !=
@@ -160,9 +160,9 @@
 	v_41 = 0
 	syscolor 15
 	boxf
-	width 370, 285
+	width 390, 285
 	syscolor 8
-	font "MS UI Gothic", 12, 0
+	font "Leelawadee UI", 12, 0
 	v_42 = 30
 	v_43 = 60
 	v_44 = 0
@@ -184,51 +184,51 @@
 	pos v_42, v_43 30 -
 	mes ""
 	pos v_42 20 -, v_43 36 -
-	objsize 180
-	chkbox " ★特定の母音を1音節化する", v_44
+	objsize 195
+	chkbox " ★รวมโน้ตสระเฉพาะให้เป็น 1 พยางค์", v_44
 	pos v_42 257 +, v_43 35 -
-	objsize 64, 24
-	button gosub "単独で", *L017
+	objsize 78, 24
+	button gosub "ทำเฉพาะข้อนี้", *L017
 	pos v_42 170 +, v_43 34 -
 	input v_47, 50, 20
 	pos v_42, v_43
-	mes "■拍の位置を数値分後ろにずらす（4分音符=480）"
+	mes "■เลื่อนตำแหน่งจังหวะไปข้างหลังตามค่า (โน้ตตัวดำ=480)"
 	pos v_42 270 +, v_43 4 -
 	input v_39, 50, 20
 	pos v_42, v_43 25 +
-	mes "■基本ポルタメント"
+	mes "■พอร์ทาเมนโตพื้นฐาน"
 	pos v_42 140 +, v_43 25 +
-	mes "開始"
+	mes "เริ่มต้น"
 	pos v_42 170 +, v_43 21 +
 	input v_45, 50, 20
 	pos v_42 240 +, v_43 25 +
-	mes "長さ"
+	mes "ความยาว"
 	pos v_42 270 +, v_43 21 +
 	input v_46, 50, 20
 	pos v_42, v_43 50 +
-	mes "■ビブラート周期"
+	mes "■คาบลูกคอ (Vibrato)"
 	pos v_42 225 +, v_43 50 +
-	mes "倍"
+	mes "เท่า"
 	pos v_42 170 +, v_43 46 +
 	input v_48, 50, 20
 	pos v_42 20 -, v_43 69 +
-	objsize 150
-	chkbox " ■ビブラートをさらに追加", v_56
+	objsize 175
+	chkbox " ■เพิ่มลูกคอ (Vibrato) เพิ่มเติม", v_56
 	pos v_42 20 -, v_43 69 + 23 +
-	objsize 150
-	chkbox " ■音域区切り   (C4=60)", v_51
+	objsize 175
+	chkbox " ■แบ่งช่วงระดับเสียง   (C4=60)", v_51
 	pos v_42 140 +, v_43 75 + 23 +
-	mes "高音"
+	mes "เสียงสูง"
 	pos v_42 170 +, v_43 71 + 23 +
 	input v_49, 50, 20
 	pos v_42 240 +, v_43 75 + 23 +
-	mes "低音"
+	mes "เสียงต่ำ"
 	pos v_42 270 +, v_43 71 + 23 +
 	input v_50, 50, 20
 	oncmd gosub *L018, 273
 	pos v_42, v_43 119 + 23 +
-	objsize 70
-	combox v_57, 70, "自動\n手動\nC\nC#/Db\nD\nD#/Eb\nE\nF\nF#/Gb\nG\nG#/Ab\nA\nA#/Bb\nB\n"
+	objsize 85
+	combox v_57, 85, "อัตโนมัติ\nกำหนดเอง\nC\nC#/Db\nD\nD#/Eb\nE\nF\nF#/Gb\nG\nG#/Ab\nA\nA#/Bb\nB\n"
 	v_58 = objinfo /*MARK:0x28*/ stat , 2 /*MARK:0x29*/
 	gosub *L019
 	if v_59 0 =
@@ -269,8 +269,8 @@
 	objsize 35
 	chkbox "B", v_71
 	pos v_42 20 -, v_43 94 + 23 +
-	objsize 125
-	chkbox " ■スケールに合わせる", v_72
+	objsize 145
+	chkbox " ■ปรับพิตช์ให้ตรงสเกล", v_72
 	objsize 64, 24
 	pos v_42 20 -, v_43 160 + 23 +
 	chkbox "CVVC", v_54
@@ -280,10 +280,10 @@
 	chkbox "debug2", v_73
 	pos v_42 220 +, v_43 160 + 23 +
 	objsize 100
-	button gosub "いくぜ", *L020
+	button gosub "เริ่มทำงาน", *L020
 	pos v_42 120 +, v_43 160 + 23 +
-	objsize 70
-	button "デフォルト値", *L021
+	objsize 80
+	button "ค่าเริ่มต้น", *L021
 	pos 0, 0
 	objsize 50
 	button gosub "English", *L022
@@ -420,8 +420,8 @@
 	objsize 70
 	button "Default", *L021
 	pos 0, 0
-	objsize 50
-	button gosub "日本語", *L014
+	objsize 64
+	button gosub "ภาษาไทย", *L014
 *L025
 	newmod
 	goto *L025
@@ -2022,7 +2022,7 @@
 	v_177 = v_175 v_176 +
 	v_178 = v_176 100 * v_177 /
 	if v_178 40 >
-	dialog "このust、なんかずれてない？\nThis ust seems to be slipped out of beat a bit maybe?"
+	dialog "ไฟล์ UST นี้อาจมีตำแหน่งจังหวะคลาดเคลื่อนเล็กน้อย\nThis ust seems to be slipped out of beat a bit maybe?"
 	return
 *L017
 	v_97 = 1

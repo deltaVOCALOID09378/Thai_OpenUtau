@@ -273,6 +273,7 @@ namespace OpenUtau.Plugin.Builtin {
                 };
             } else if (noteStart != "" && noteEnd != "") {
                 int totalDuration = notes.Sum(n => n.duration);
+                // [About_Project.md M2] CV/V >= 60%, VC = 30-40%, C_C <= 5%, V- = 20-30%
                 int lastLengthFromOto = 120;
                 double isCVCoeff = 1;
                 if (phonemesCurrent.hasConsonantAfterVowel())
@@ -291,7 +292,8 @@ namespace OpenUtau.Plugin.Builtin {
                 }
                 // vcLength depends on the Vel of the note
                 var attr1 = note.phonemeAttributes?.FirstOrDefault(attr => attr.index == 1) ?? default; // current last (noteEnd)
-                var vcLength = Convert.ToInt32(Math.Min(totalDuration / (2 * isEndCoeff), lastLengthFromOto * isCVCoeff * (attr1.consonantStretchRatio ?? GetParentConsonantStretchRatio())));
+                double maxVcRatio = isEndCoeff > 1 ? 0.30 : 0.40;
+                var vcLength = Convert.ToInt32(Math.Min(totalDuration * maxVcRatio, lastLengthFromOto * isCVCoeff * (attr1.consonantStretchRatio ?? GetParentConsonantStretchRatio())));
 
                 if (noteEndCC == "") {
                     return new Result {
@@ -318,8 +320,8 @@ namespace OpenUtau.Plugin.Builtin {
                             }
                         }
                     }
-                    vcLength = Convert.ToInt32(Math.Min(totalDuration / 3, ccLengthFromOto * (attr1.consonantStretchRatio ?? GetParentConsonantStretchRatio())));
-                    var ccLength = Convert.ToInt32(Math.Min(totalDuration / 3, lastLengthFromOto * (attr2.consonantStretchRatio ?? GetParentConsonantStretchRatio())));
+                    vcLength = Convert.ToInt32(Math.Min(totalDuration * 0.35, ccLengthFromOto * (attr1.consonantStretchRatio ?? GetParentConsonantStretchRatio())));
+                    var ccLength = Convert.ToInt32(Math.Min(Math.Max(10.0, totalDuration * 0.05), lastLengthFromOto * (attr2.consonantStretchRatio ?? GetParentConsonantStretchRatio())));
 
                     List<PhonemeExpression> exp = new List<PhonemeExpression>();
                     PhonemeExpression e = new PhonemeExpression() { abbr = Core.Format.Ustx.VOL, value = 70 };

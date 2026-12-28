@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -33,6 +34,11 @@ namespace OpenUtau.UiTest {
                 return;
             }
             coreInitialized = true;
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OPENUTAU_DATA_PATH"))) {
+                string isolatedDataDir = Path.Combine(Path.GetTempPath(), "OpenUtau.UiTest.Data." + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(isolatedDataDir);
+                Environment.SetEnvironmentVariable("OPENUTAU_DATA_PATH", isolatedDataDir);
+            }
             UpdaterDialog.CheckForUpdateEnabled = false;
             ToolsManager.Inst.Initialize();
             SingerManager.Inst.Initialize();

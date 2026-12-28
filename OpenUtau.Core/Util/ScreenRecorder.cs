@@ -1,11 +1,11 @@
 // ========================================================================
-// Date: 11/11/2569 (BE) / 11/11/2026 (CE)
+// Date: 22/12/2569 (BE) / 22/12/2026 (CE)
 // File: ScreenRecorder.cs
-// Version: 1.1.0
+// Version: 1.2.0
 // Made And Checked By DELTA SYNTH [Patiphat Wongyai] & All Code Agentic AI Engine
 // [ Original by "OpenUtau Authors" ]
 // Location: OpenUtau.Core/Util/ScreenRecorder.cs
-// Description: Background full-screen recorder utility using FFmpeg with Windows h264_mf hardware encoder support.
+// Description: Background full-screen recorder utility using FFmpeg with resolution-calibrated Windows h264_mf / libx264 quality profiles and Lanczos scaling.
 // ========================================================================
 
 using System;
@@ -39,36 +39,74 @@ namespace OpenUtau.Core.Util {
             if (!string.IsNullOrEmpty(PathManager.Inst.RootPath)) {
                 string rootExe = Path.Combine(PathManager.Inst.RootPath, exe);
                 if (File.Exists(rootExe)) return rootExe;
+
+                string nativeExe = Path.Combine(PathManager.Inst.RootPath, "runtimes", RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "win-x64" : "linux-x64", "native", exe);
+                if (File.Exists(nativeExe)) return nativeExe;
+
+                string toolsExe = Path.Combine(PathManager.Inst.RootPath, "Tools", exe);
+                if (File.Exists(toolsExe)) return toolsExe;
             }
 
-            string standalonePath = Path.Combine(@"A:\Program Files\Thai_OpenUtau_v3.9.4_Standalone", exe);
-            if (File.Exists(standalonePath)) return standalonePath;
-
             return exe;
+        }
+
+        private static (int targetHeight, int bitrateKbps, int maxrateKbps, int mfQuality, int x264Crf, string x264Preset) ResolveCaptureQuality() {
+            string preset = Preferences.Default.CaptureResolutionPreset?.ToLowerInvariant().Trim() ?? string.Empty;
+            int targetHeight = preset switch {
+                "240" => 240,
+                "480" => 480,
+                "720" => 720,
+                "1080" => 1080,
+                "2k" or "1440" => 1440,
+                "2160" or "4k" => 2160,
+                _ => Preferences.Default.CaptureResolution switch {
+                    240 => 240,
+                    480 => 480,
+                    720 => 720,
+                    1080 => 1080,
+                    1440 or 2048 => 1440,
+                    2160 or 4096 => 2160,
+                    _ => 1080
+                }
+            };
+
+            return targetHeight switch {
+                <= 240 => (240, 1500, 2200, 76, 22, "veryfast"),
+                <= 480 => (480, 3500, 5000, 82, 20, "veryfast"),
+                <= 720 => (720, 8000, 12000, 86, 18, "veryfast"),
+                <= 1080 => (1080, 14000, 20000, 90, 17, "veryfast"),
+                <= 1440 => (1440, 24000, 34000, 93, 16, "veryfast"),
+                _ => (2160, 42000, 58000, 95, 15, "superfast")
+            };
         }
 
         public void StartRecord(string outputFilePath) {
             if (IsRecording) return;
             outputPath = outputFilePath;
 
+            var (targetHeight, bitrateKbps, maxrateKbps, mfQuality, x264Crf, x264Preset) = ResolveCaptureQuality();
+            string scaleFilter = $"scale=-2:{targetHeight}:flags=lanczos";
+
             process = new Process();
             process.StartInfo.FileName = ResolveFfmpegPath();
             
             if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows)) {
-                process.StartInfo.Arguments = $"-y -f gdigrab -framerate 30 -i desktop -vf scale=1920:-2 -c:v h264_mf -pix_fmt yuv420p \"{outputPath}\"";
+                process.StartInfo.Arguments = $"-y -f gdigrab -framerate 30 -i desktop -vf \"{scaleFilter}\" -c:v h264_mf -rate_control quality -quality {mfQuality} -scenario archive -b:v {bitrateKbps}k -maxrate {maxrateKbps}k -pix_fmt yuv420p -movflags +faststart \"{outputPath}\"";
             } else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX)) {
-                process.StartInfo.Arguments = $"-y -f avfoundation -framerate 30 -i \"1\" -vf scale=1920:-2 -c:v libx264 -preset ultrafast -crf 18 \"{outputPath}\"";
+                process.StartInfo.Arguments = $"-y -f avfoundation -framerate 30 -i \"1\" -vf \"{scaleFilter}\" -c:v libx264 -preset {x264Preset} -crf {x264Crf} -maxrate {maxrateKbps}k -bufsize {maxrateKbps * 2}k -pix_fmt yuv420p -movflags +faststart \"{outputPath}\"";
             } else {
-                process.StartInfo.Arguments = $"-y -f x11grab -framerate 30 -i :0.0 -vf scale=1920:-2 -c:v libx264 -preset ultrafast -crf 18 \"{outputPath}\"";
+                process.StartInfo.Arguments = $"-y -f x11grab -framerate 30 -i :0.0 -vf \"{scaleFilter}\" -c:v libx264 -preset {x264Preset} -crf {x264Crf} -maxrate {maxrateKbps}k -bufsize {maxrateKbps * 2}k -pix_fmt yuv420p -movflags +faststart \"{outputPath}\"";
             }
 
             process.StartInfo.UseShellExecute = false;
             process.StartInfo.CreateNoWindow = true;
             process.StartInfo.RedirectStandardInput = true;
             process.StartInfo.RedirectStandardError = true;
+            process.ErrorDataReceived += (_, _) => { };
             
             try {
                 process.Start();
+                process.BeginErrorReadLine();
                 IsRecording = true;
                 IsPaused = false;
                 DocManager.Inst.ExecuteCmd(new ProgressBarNotification(0, "Recording started..."));

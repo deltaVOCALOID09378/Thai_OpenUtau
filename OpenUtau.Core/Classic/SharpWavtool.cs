@@ -1,8 +1,11 @@
-/*
- * Made And Checked By DELTA SYNTH & Gemini AI
- * Original by OpenUtau Contributors
- * Version: 2.0 (Resilient Wavtool Concatenation Engine with Failure Isolation)
- */
+// ============================================================================
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 20 ธันวาคม 2569 / 20 December 2026
+// 2. ชื่อไฟล์: SharpWavtool.cs
+// 3. ลำดับเวอร์ชัน: 2.1
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/Classic/SharpWavtool.cs
+// 6. รายละเอียดการแก้ไขงาน: จองหน่วยความจำ phraseSamples ครั้งเดียวแทน Array.Resize ในลูป, เปลี่ยนการตัด Window จาก LINQ เป็น Array.Copy เพื่อความเร็วสูงสุด, ป้องกัน NaN/Infinity และเพิ่ม Edge Micro-fade ลดเสียงแป๊ะ/คลิกให้เสียง UTAU สมจริง
+// ============================================================================
 
 using System;
 using System.Collections.Generic;
@@ -146,20 +149,40 @@ namespace OpenUtau.Classic {
                 }
             }
 
-            var phraseSamples = new float[0];
+            int maxPhraseLength = 0;
             foreach (var segment in segments) {
                 if (segment.samples == null || segment.samples.Length == 0) continue;
                 int targetSize = segment.posSamples + segment.correction + segment.samples.Length - segment.skipSamples;
-                int safeNewSize = Math.Max(phraseSamples.Length, Math.Max(0, targetSize));
-                if (safeNewSize > phraseSamples.Length) {
-                    Array.Resize(ref phraseSamples, safeNewSize);
+                if (targetSize > maxPhraseLength) {
+                    maxPhraseLength = targetSize;
                 }
-                for (int i = Math.Max(0, -segment.skipSamples); i < segment.samples.Length - segment.skipSamples; i++) {
+            }
+            if (maxPhraseLength <= 0) {
+                return Array.Empty<float>();
+            }
+            var phraseSamples = new float[maxPhraseLength];
+            foreach (var segment in segments) {
+                if (segment.samples == null || segment.samples.Length == 0) continue;
+                int start = Math.Max(0, -segment.skipSamples);
+                int end = segment.samples.Length - segment.skipSamples;
+                for (int i = start; i < end; i++) {
                     int writeIndex = segment.posSamples + segment.correction + i;
                     int readIndex = segment.skipSamples + i;
                     if (writeIndex >= 0 && writeIndex < phraseSamples.Length && readIndex >= 0 && readIndex < segment.samples.Length) {
-                        phraseSamples[writeIndex] += segment.samples[readIndex];
+                        float sample = segment.samples[readIndex];
+                        if (float.IsFinite(sample)) {
+                            phraseSamples[writeIndex] += sample;
+                        }
                     }
+                }
+            }
+            // Apply gentle 1.5ms (64-sample) edge micro-fade to eliminate boundary clicks/pops.
+            int fadeLen = Math.Min(64, phraseSamples.Length / 2);
+            if (fadeLen > 1) {
+                for (int i = 0; i < fadeLen; i++) {
+                    float gain = (float)i / fadeLen;
+                    phraseSamples[i] *= gain;
+                    phraseSamples[phraseSamples.Length - 1 - i] *= gain;
                 }
             }
             return phraseSamples;
@@ -168,26 +191,39 @@ namespace OpenUtau.Classic {
         private float[] GetHeadWindow(float[] samples, IList<Vector2> envelope, out int windowStart) {
             if (samples == null || samples.Length == 0 || envelope == null || envelope.Count < 2) {
                 windowStart = 0;
-                return new float[0];
+                return Array.Empty<float>();
             }
             var windowCenter = (envelope[0] + envelope[1]) * 0.5f;
             windowStart = Math.Max((int)windowCenter.X - 440, 0);
             int windowLength = Math.Min(880, Math.Max(0, samples.Length - windowStart));
-            return samples.Skip(windowStart).Take(windowLength).ToArray();
+            if (windowLength <= 0) {
+                return Array.Empty<float>();
+            }
+            var window = new float[windowLength];
+            Array.Copy(samples, windowStart, window, 0, windowLength);
+            return window;
         }
 
         private float[] GetTailWindow(float[] samples, IList<Vector2> envelope, out int windowStart) {
             if (samples == null || samples.Length == 0 || envelope == null || envelope.Count < 2) {
                 windowStart = 0;
-                return new float[0];
+                return Array.Empty<float>();
             }
             var windowCenter = (envelope[envelope.Count - 1] + envelope[envelope.Count - 2]) * 0.5f;
             windowStart = Math.Max((int)windowCenter.X - 440, 0);
             int windowLength = Math.Min(880, Math.Max(0, samples.Length - windowStart));
-            return samples.Skip(windowStart).Take(windowLength).ToArray();
+            if (windowLength <= 0) {
+                return Array.Empty<float>();
+            }
+            var window = new float[windowLength];
+            Array.Copy(samples, windowStart, window, 0, windowLength);
+            return window;
         }
 
         private double GetF0AtSample(RenderPhrase phrase, float sampleIndex) {
+            if (phrase.pitches == null || phrase.pitches.Length == 0) {
+                return 0;
+            }
             float sampleMs = sampleIndex / 44100f * 1000f;
             int sampleTick = phrase.timeAxis.MsPosToTickPos(phrase.positionMs - phrase.leadingMs + sampleMs);
             int pitchIndex = (int)Math.Round((double)(sampleTick - (phrase.position - phrase.leading)) / 5.0);

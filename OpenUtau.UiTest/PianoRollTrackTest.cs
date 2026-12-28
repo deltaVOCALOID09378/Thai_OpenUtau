@@ -166,6 +166,9 @@ namespace OpenUtau.UiTest {
             Assert.Equal(other.position - 240, notesVm.TickOffset, 3);
 
             // The notes of the other part show, fainter than notes of the open part.
+            // Pin a bright track color so visibility does not depend on the user's default track color.
+            notesVm.Project!.tracks[open.trackNo].TrackColor = "Sky";
+            HeadlessUi.Flush();
             var otherNote = other.notes.First();
             int Brightness(Color color) => color.R + color.G + color.B;
             int Distance(Color a, Color b) => Math.Abs(a.R - b.R) + Math.Abs(a.G - b.G) + Math.Abs(a.B - b.B);

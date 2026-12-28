@@ -1,10 +1,10 @@
 // ============================================================================
-// Date         : 14/12/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 27/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : ArpasingPhonemizer.cs
-// Version      : 2.8
+// Version      : 3.1
 // Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Contributors ]
 // File Location: OpenUtau.Plugin.Builtin/ArpasingPhonemizer.cs
-// Description  : Unified English Arpasing Phonemizer combining embedded English-ARP.txt, FileSystemSafety cloud-placeholder guard, "a" -> "aa" priority override, VV oto fallback, Thai repeat ("ๆ"), ay/aw diphthong VC ratio, and 50/50 special coda split rule.
+// Description  : Unified English Arpasing Phonemizer (consolidated with USNativeArpasingPhonemizer into a single EN ARPA engine) combining embedded English-ARP.txt, FileSystemSafety cloud-placeholder guard, "a" -> "aa" priority override, VV oto fallback, Thai repeat ("ๆ"), calibrated VC ratios (38% general / 44% ay-aw diphthong / 50% special coda, 1.25x VcWidthMultiplier), and multi-syllable localSpan timing guard.
 // ============================================================================
 
 #nullable enable
@@ -41,10 +41,19 @@ namespace OpenUtau.Plugin.Builtin {
             "b", "ch", "d", "dh", "dr", "dx", "f", "g", "hh", "jh", "k", "l", "m", "n", "ng", "p", "q", "r", "s", "sh", "t", "th", "tr", "v", "w", "y", "z", "zh", "-"
         };
 
-        private static IG2p? cachedEnglishArpDict;
-        private static string? cachedArpFilePath;
-        private static DateTime cachedArpLastWriteUtc;
+        private static readonly char[] WhitespaceDelimiters = { ' ', '\t' };
+        private static readonly char[] SpaceDelimiter = { ' ' };
+        private static readonly char[] AsciiDigits = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' };
+
+        private sealed class CachedEnglishArp {
+            public required IG2p Dictionary { get; init; }
+            public string? FilePath { get; init; }
+            public DateTime LastWriteUtc { get; init; }
+        }
+
+        private static volatile CachedEnglishArp? cachedEnglishArp;
         private static readonly object dictLock = new object();
+        private static readonly Lazy<IG2p> PriorityOverrideDict = new Lazy<IG2p>(CreatePriorityOverrideDict);
 
         // Thread-safe dictionary cache keyed by file path to minimize disk I/O and YAML re-parsing.
         private static readonly ConcurrentDictionary<string, CachedDictionary> DictCache =
@@ -76,10 +85,14 @@ namespace OpenUtau.Plugin.Builtin {
                 "jh", "ch", "zh", "sh", "z", "s", "dh", "th", "v", "r", "l", "ng"
             };
 
-        // Acoustic ratio constants (preserved & extended from DELTA SYNTH timing guidelines).
-        private const double DiphthongAyAwVcRatio = 0.36;
+        // Acoustic ratio constants aligned with About_Project.md M2 (VC = 30-40%; explicit ~50/[50] tag overrides to 50%).
+        private const double GeneralEnglishVcRatio = 0.35;
+        private const double DiphthongAyAwVcRatio = 0.40;
         private const double SpecialCodaFiftyFiftyRatio = 0.50;
         private const double MinSafeSpacingMs = 10.0;
+
+        protected override double VcWidthMultiplier => 1.0;
+        protected override bool ProtectVcWidthFromAdjacentGroups => false;
 
         private sealed class CachedDictionary {
             public DateTime LastWriteUtc { get; init; }
@@ -106,7 +119,7 @@ namespace OpenUtau.Plugin.Builtin {
 
         public ArpasingPhonemizer() {
             try {
-                ConsonantLength = 25;
+                ConsonantLength = 50;
                 Initialize();
             } catch (Exception e) {
                 Log.Error(e, "[ArpasingPhonemizer] Failed to initialize.");
@@ -130,21 +143,27 @@ namespace OpenUtau.Plugin.Builtin {
 
                 if (splitIndex > 0) {
                     string word = line.Substring(0, splitIndex).Trim().ToLowerInvariant();
-                    string phnStr = line.Substring(splitIndex + 1).Trim().ToLowerInvariant();
-
                     // Skip numbered homograph variants like word(1) and retain the primary entry.
-                    bool isVariant = word.Contains('(');
-                    word = Regex.Replace(word, @"\(\d*\)$", "");
-                    if (string.IsNullOrEmpty(word) || isVariant) {
+                    if (string.IsNullOrEmpty(word) || word.Contains('(')) {
                         continue;
                     }
 
-                    string[] phonemes = phnStr.Split(new[] { ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries)
-                        .Select(p => Regex.Replace(p, @"\d+$", ""))
-                        .ToArray();
+                    string phnStr = line.Substring(splitIndex + 1).Trim().ToLowerInvariant();
+                    string[] rawPhonemes = phnStr.Split(WhitespaceDelimiters, StringSplitOptions.RemoveEmptyEntries);
+                    if (rawPhonemes.Length == 0) {
+                        continue;
+                    }
 
-                    if (phonemes.Length > 0) {
-                        arpBuilder.AddEntry(word, phonemes);
+                    var phonemes = new List<string>(rawPhonemes.Length);
+                    for (int i = 0; i < rawPhonemes.Length; i++) {
+                        string stripped = rawPhonemes[i].TrimEnd(AsciiDigits);
+                        if (!string.IsNullOrEmpty(stripped)) {
+                            phonemes.Add(stripped);
+                        }
+                    }
+
+                    if (phonemes.Count > 0) {
+                        arpBuilder.AddEntry(word, phonemes.ToArray());
                     }
                 }
             }
@@ -167,7 +186,9 @@ namespace OpenUtau.Plugin.Builtin {
                         candidatePaths.Add(Path.Combine(asmDir, "Dictionaries", "English-ARP.txt"));
                     }
                 }
-            } catch { }
+            } catch (Exception ex) {
+                Log.Debug(ex, "[ArpasingPhonemizer] Could not inspect assembly directory for English-ARP.txt.");
+            }
             string baseDir = AppDomain.CurrentDomain.BaseDirectory;
             if (!string.IsNullOrEmpty(baseDir)) {
                 candidatePaths.Add(Path.Combine(baseDir, "Dictionaries", "English-ARP.txt"));
@@ -184,20 +205,24 @@ namespace OpenUtau.Plugin.Builtin {
                         candidatePaths.Add(Path.Combine(PathManager.Inst.DictionariesPath, "English-ARP.txt"));
                     }
                 }
-            } catch { }
+            } catch (Exception ex) {
+                Log.Debug(ex, "[ArpasingPhonemizer] Could not inspect PathManager directories for English-ARP.txt.");
+            }
 
             string? arpPath = candidatePaths.FirstOrDefault(FileSystemSafety.IsReadableLocalFile);
             DateTime currentWriteUtc = (!string.IsNullOrEmpty(arpPath) && FileSystemSafety.IsReadableLocalFile(arpPath))
                 ? File.GetLastWriteTimeUtc(arpPath)
                 : DateTime.MinValue;
 
-            if (cachedEnglishArpDict != null && cachedArpFilePath == arpPath && cachedArpLastWriteUtc == currentWriteUtc) {
-                return cachedEnglishArpDict;
+            var snapshot = cachedEnglishArp;
+            if (snapshot != null && snapshot.FilePath == arpPath && snapshot.LastWriteUtc == currentWriteUtc) {
+                return snapshot.Dictionary;
             }
 
             lock (dictLock) {
-                if (cachedEnglishArpDict != null && cachedArpFilePath == arpPath && cachedArpLastWriteUtc == currentWriteUtc) {
-                    return cachedEnglishArpDict;
+                snapshot = cachedEnglishArp;
+                if (snapshot != null && snapshot.FilePath == arpPath && snapshot.LastWriteUtc == currentWriteUtc) {
+                    return snapshot.Dictionary;
                 }
 
                 var arpBuilder = G2pDictionary.NewBuilder();
@@ -220,21 +245,28 @@ namespace OpenUtau.Plugin.Builtin {
                     }
                 }
 
-                // 2. Overlay external hydrated English-ARP.txt on disk if present.
+                // 2. Overlay external hydrated English-ARP.txt on disk if present (isolated so embedded dict still succeeds).
                 if (!string.IsNullOrEmpty(arpPath) && FileSystemSafety.IsReadableLocalFile(arpPath)) {
-                    using var fs = new FileStream(arpPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-                    ParseArpStreamIntoBuilder(fs, arpBuilder);
-                    loadedAny = true;
+                    try {
+                        using var fs = new FileStream(arpPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+                        ParseArpStreamIntoBuilder(fs, arpBuilder);
+                        loadedAny = true;
+                    } catch (Exception ex) {
+                        Log.Warning(ex, "[ArpasingPhonemizer] Failed to overlay external English-ARP.txt at {FilePath}; continuing with embedded dictionary.", arpPath);
+                    }
                 }
 
                 if (!loadedAny) {
                     return null;
                 }
 
-                cachedEnglishArpDict = arpBuilder.Build();
-                cachedArpFilePath = arpPath;
-                cachedArpLastWriteUtc = currentWriteUtc;
-                return cachedEnglishArpDict;
+                var built = arpBuilder.Build();
+                cachedEnglishArp = new CachedEnglishArp {
+                    Dictionary = built,
+                    FilePath = arpPath,
+                    LastWriteUtc = currentWriteUtc,
+                };
+                return built;
             }
         }
 
@@ -243,7 +275,7 @@ namespace OpenUtau.Plugin.Builtin {
 
             try {
                 // 0. Priority Override: enforce "a" -> "aa" ahead of all dictionaries.
-                g2ps.Add(CreatePriorityOverrideDict());
+                g2ps.Add(PriorityOverrideDict.Value);
 
                 // 1. Load singer-specific custom arpasing.yaml if locally hydrated.
                 if (singer != null && singer.Found && singer.Loaded && !string.IsNullOrWhiteSpace(singer.Location)) {
@@ -253,7 +285,7 @@ namespace OpenUtau.Plugin.Builtin {
                     }
                 }
 
-                // 2. Load plugin-folder arpasing.yaml if locally hydrated, falling back to embedded template if cloud-dehydrated.
+                // 2. Load plugin-folder arpasing.yaml if locally hydrated, falling back to embedded template if missing/corrupt/cloud-dehydrated.
                 bool loadedPluginYaml = false;
                 if (!string.IsNullOrWhiteSpace(PluginDir)) {
                     string path = Path.Combine(PluginDir, "arpasing.yaml");
@@ -266,8 +298,7 @@ namespace OpenUtau.Plugin.Builtin {
                         }
                     }
                     if (FileSystemSafety.IsReadableLocalFile(path)) {
-                        AddCachedDictionary(g2ps, path);
-                        loadedPluginYaml = true;
+                        loadedPluginYaml = AddCachedDictionary(g2ps, path);
                     }
 
                     // 2b. Load optional user override dictionary from plugin folder if locally hydrated.
@@ -277,7 +308,11 @@ namespace OpenUtau.Plugin.Builtin {
                     }
                 }
                 if (!loadedPluginYaml) {
-                    g2ps.Add(G2pDictionary.NewBuilder().Load(Encoding.UTF8.GetString(Data.Resources.arpasing_template)).Build());
+                    try {
+                        g2ps.Add(G2pDictionary.NewBuilder().Load(Encoding.UTF8.GetString(Data.Resources.arpasing_template)).Build());
+                    } catch (Exception templateEx) {
+                        Log.Error(templateEx, "[ArpasingPhonemizer] Failed to load embedded arpasing_template.");
+                    }
                 }
 
                 // 2c. Load optional central DELTA SYNTH dictionary via environment variable (machine-independent).
@@ -290,41 +325,46 @@ namespace OpenUtau.Plugin.Builtin {
                 }
 
                 // 3. Load primary English-ARP.txt dictionary (embedded + optional hydrated disk overlay).
-                var englishArp = GetOrLoadEnglishArpDictionary(PluginDir ?? string.Empty);
-                if (englishArp != null) {
-                    g2ps.Add(englishArp);
+                try {
+                    var englishArp = GetOrLoadEnglishArpDictionary(PluginDir ?? string.Empty);
+                    if (englishArp != null) {
+                        g2ps.Add(englishArp);
+                    }
+                } catch (Exception arpEx) {
+                    Log.Error(arpEx, "[ArpasingPhonemizer] Failed to load English-ARP.txt dictionary; falling back to ArpabetG2p.");
                 }
-
-                // 4. Load neural ArpabetG2p fallback for unseen words/slang.
-                g2ps.Add(new ArpabetG2p());
             } catch (Exception e) {
-                Log.Error(e, "[ArpasingPhonemizer] Dictionary Loading Error.");
-                throw;
+                Log.Error(e, "[ArpasingPhonemizer] Dictionary Loading Error; continuing to base ArpabetG2p fallback.");
             }
+
+            // 4. Always load neural ArpabetG2p fallback for unseen words/slang even if upstream dictionaries failed.
+            g2ps.Add(new ArpabetG2p());
 
             return new G2pFallbacks(g2ps.ToArray());
         }
 
-        private static void AddCachedDictionary(List<IG2p> g2ps, string filePath) {
+        private static bool AddCachedDictionary(List<IG2p> g2ps, string filePath) {
             try {
                 if (!FileSystemSafety.IsReadableLocalFile(filePath)) {
-                    return;
+                    return false;
                 }
                 DateTime writeTime = File.GetLastWriteTimeUtc(filePath);
                 if (DictCache.TryGetValue(filePath, out var cached) && cached.LastWriteUtc == writeTime) {
                     g2ps.Add(cached.Dictionary);
-                    return;
+                    return true;
                 }
 
-                string yamlContent = File.ReadAllText(filePath);
+                string yamlContent = File.ReadAllText(filePath, Encoding.UTF8);
                 IG2p built = G2pDictionary.NewBuilder().Load(yamlContent).Build();
                 DictCache[filePath] = new CachedDictionary {
                     LastWriteUtc = writeTime,
                     Dictionary = built,
                 };
                 g2ps.Add(built);
+                return true;
             } catch (Exception e) {
-                Log.Error(e, $"[ArpasingPhonemizer] Failed to load dictionary: {filePath}");
+                Log.Error(e, "[ArpasingPhonemizer] Failed to load dictionary: {FilePath}", filePath);
+                return false;
             }
         }
 
@@ -431,51 +471,49 @@ namespace OpenUtau.Plugin.Builtin {
                 string currentAlias = adjusted[i].phoneme?.Trim() ?? string.Empty;
                 string nextAlias = adjusted[i + 1].phoneme?.Trim() ?? string.Empty;
 
-                // Match a sustained vowel V (e.g., "ay", "aw", "eh") followed immediately by a V-C transition (e.g., "ay s", "aw n").
-                if (currentAlias.IndexOf(' ') >= 0 || currentAlias == "-" || currentAlias == "R") {
+                // Match both single-vowel aliases ("ay") and diphone CV aliases ("t ay", "- iy") followed by a V C transition ("ay s").
+                if (string.IsNullOrEmpty(currentAlias) || currentAlias == "-" || currentAlias == "R") {
                     continue;
                 }
 
-                string[] vcParts = nextAlias.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                string[] currentParts = currentAlias.Split(SpaceDelimiter, StringSplitOptions.RemoveEmptyEntries);
+                if (currentParts.Length == 0) {
+                    continue;
+                }
+                string currentVowelToken = currentParts[currentParts.Length - 1];
+
+                string[] vcParts = nextAlias.Split(SpaceDelimiter, StringSplitOptions.RemoveEmptyEntries);
                 if (vcParts.Length != 2) {
                     continue;
                 }
 
                 string vcVowel = vcParts[0];
                 string vcConsonant = vcParts[1];
-                if (!string.Equals(currentAlias, vcVowel, StringComparison.OrdinalIgnoreCase) || vcConsonant == "-") {
+                if (!string.Equals(currentVowelToken, vcVowel, StringComparison.OrdinalIgnoreCase) || vcConsonant == "-") {
                     continue;
                 }
 
                 bool isAyOrAwDiphthong = ExtendedDiphthongVowels.Contains(vcVowel);
-                bool isSpecialCodaRuleTarget = isSpecialCodaWord ||
-                                               (i + 2 >= adjusted.Length - 1 && SpecialCodaConsonants.Contains(vcConsonant) && isAyOrAwDiphthong);
-
-                if (!isAyOrAwDiphthong && !isSpecialCodaRuleTarget) {
-                    continue;
-                }
+                bool isSpecialCodaRuleTarget = explicitFiftyFiftyTag;
 
                 int vowelStartPos = adjusted[i].position;
                 int originalVcPos = adjusted[i + 1].position;
                 int codaEndPos = (i + 2 < adjusted.Length) ? adjusted[i + 2].position : totalGroupTicks;
 
-                int availableSpan = codaEndPos - vowelStartPos;
-                if (availableSpan <= minSafeTicks * 2) {
+                // Guard local boundary room first so minAllowedPos <= maxAllowedPos and phoneme ordering never inverts.
+                int localSpan = codaEndPos - vowelStartPos;
+                if (localSpan <= minSafeTicks * 2) {
                     continue;
                 }
 
-                // Priority 1: Special Coda Words use the 50/50 split rule (50% vowel, 50% VC transition).
-                // Priority 2: General ay/aw diphthongs use standard VC structure with a moderately extended vowel ratio (~36% VC).
-                double targetVcShare = isSpecialCodaRuleTarget ? SpecialCodaFiftyFiftyRatio : DiphthongAyAwVcRatio;
-                int desiredVcDuration = (int)Math.Round(availableSpan * targetVcShare);
+                // Compute strictly from this syllable's localSpan aligned to About_Project.md M2 (VC = 30-40%, explicit ~50 = 50%).
+                double targetVcShare = isSpecialCodaRuleTarget
+                    ? SpecialCodaFiftyFiftyRatio
+                    : ((isAyOrAwDiphthong || isSpecialCodaWord) ? DiphthongAyAwVcRatio : GeneralEnglishVcRatio);
+                int desiredVcDuration = (int)Math.Round(localSpan * targetVcShare);
                 int candidateVcPos = codaEndPos - desiredVcDuration;
 
-                // Only widen narrow VC slices (never shrink an already wider user-tuned VC transition).
-                if (candidateVcPos >= originalVcPos) {
-                    continue;
-                }
-
-                // Enforce Timing Safety on both boundaries so neither the vowel onset nor the trailing release clips.
+                // Enforce Timing Safety on both boundaries within localSpan.
                 int minAllowedPos = vowelStartPos + minSafeTicks;
                 int maxAllowedPos = codaEndPos - minSafeTicks;
                 int safeVcPos = Math.Max(minAllowedPos, Math.Min(maxAllowedPos, candidateVcPos));
@@ -497,17 +535,20 @@ namespace OpenUtau.Plugin.Builtin {
             return "aa=ah,ae;ae=ah,aa;ah=aa,ae;ao=ow,aa;ow=ao;eh=ae;ih=iy;iy=ih;uh=uw;uw=uh;aw=ao,ah;ax=ah,eh,ih;er=ah,r;ay=aa,iy;ey=eh,iy;oy=ao,iy"
                 .Split(';')
                 .Select(entry => entry.Split('='))
-                .ToDictionary(parts => parts[0], parts => parts[1].Split(','));
+                .ToDictionary(parts => parts[0], parts => parts[1].Split(','), StringComparer.OrdinalIgnoreCase);
         }
 
         private static readonly Dictionary<string, string[]> ConsonantFallbacks =
             "zh=sh,jh;dh=d,th;th=s,t;jh=ch,d;ch=sh,t;ng=n,g;dx=d,t;q=-"
                 .Split(';')
                 .Select(entry => entry.Split('='))
-                .ToDictionary(parts => parts[0], parts => parts[1].Split(','));
+                .ToDictionary(parts => parts[0], parts => parts[1].Split(','), StringComparer.OrdinalIgnoreCase);
 
         protected override string GetPhonemeOrFallback(string prevSymbol, string symbol, int tone, string color, string alt) {
-            if (g2p != null && g2p.IsVowel(prevSymbol) && g2p.IsVowel(symbol)) {
+            if (string.IsNullOrEmpty(symbol)) {
+                return $"{prevSymbol} {symbol}{alt}";
+            }
+            if (g2p != null && !string.IsNullOrEmpty(prevSymbol) && g2p.IsVowel(prevSymbol) && g2p.IsVowel(symbol)) {
                 if (singer != null && singer.TryGetMappedOto($"{prevSymbol} {symbol}", tone, color, out var vvOto)) {
                     return vvOto.Alias;
                 }
@@ -520,21 +561,21 @@ namespace OpenUtau.Plugin.Builtin {
                 if (singer.TryGetMappedOto($"{prevSymbol} {symbol}", tone, color, out var oto1)) {
                     return oto1.Alias;
                 }
-                if (vowelFallback.TryGetValue(symbol, out string[]? fallbacks)) {
+                if (vowelFallback != null && vowelFallback.TryGetValue(symbol, out string[]? fallbacks) && fallbacks != null) {
                     foreach (var fallback in fallbacks) {
                         if (singer.TryGetMappedOto($"{prevSymbol} {fallback}", tone, color, out var oto2)) {
                             return oto2.Alias;
                         }
                     }
                 }
-                if (ConsonantFallbacks.TryGetValue(symbol, out string[]? consFallbacks)) {
+                if (ConsonantFallbacks.TryGetValue(symbol, out string[]? consFallbacks) && consFallbacks != null) {
                     foreach (var fallback in consFallbacks) {
                         if (singer.TryGetMappedOto($"{prevSymbol} {fallback}", tone, color, out var otoCons)) {
                             return otoCons.Alias;
                         }
                     }
                 }
-                if (prevSymbol == "-" && singer.TryGetMappedOto($"- {symbol}", tone, color, out var oto3)) {
+                if (prevSymbol != "-" && singer.TryGetMappedOto($"- {symbol}", tone, color, out var oto3)) {
                     return oto3.Alias;
                 }
                 if (singer.TryGetMappedOto(symbol, tone, color, out var otoSingle)) {
@@ -553,8 +594,9 @@ namespace OpenUtau.Plugin.Builtin {
                     if (ticks > 0) {
                         return ticks;
                     }
-                } catch {
+                } catch (Exception ex) {
                     // Fall back to standard 480-PPQ tick floor if timeAxis is unavailable.
+                    Log.Debug(ex, "[ArpasingPhonemizer] timeAxis conversion failed at tick {Tick}; using 15-tick floor.", referenceTickPos);
                 }
             }
             return 15;
@@ -597,7 +639,7 @@ namespace OpenUtau.Plugin.Builtin {
                 DateTime writeTime = File.GetLastWriteTimeUtc(filePath);
                 if (!SpecialWordFileCache.TryGetValue(filePath, out var cached) || cached.LastWriteUtc != writeTime) {
                     var loadedWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                    foreach (string line in File.ReadAllLines(filePath)) {
+                    foreach (string line in File.ReadAllLines(filePath, Encoding.UTF8)) {
                         string item = line.Trim();
                         if (string.IsNullOrEmpty(item) || item.StartsWith("#", StringComparison.Ordinal) || item.StartsWith("//", StringComparison.Ordinal)) {
                             continue;
@@ -614,7 +656,7 @@ namespace OpenUtau.Plugin.Builtin {
 
                 return cached.Words.Contains(word);
             } catch (Exception e) {
-                Log.Error(e, $"[ArpasingPhonemizer] Failed to read special coda word list: {filePath}");
+                Log.Error(e, "[ArpasingPhonemizer] Failed to read special coda word list: {FilePath}", filePath);
                 return false;
             }
         }

@@ -1,7 +1,7 @@
 // ==========================================
-// วัน/เดือน/ปี: 29/10/2026
+// วัน/เดือน/ปี: 20/12/2026 (2569)
 // ชื่อไฟล์: AutoPitchRandomizerBatchEdit.cs
-// ลำดับเวอร์ชัน: 1.4
+// ลำดับเวอร์ชัน: 1.5
 // เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine
 // [ Original by DELTA ]
 // ตำแหน่งที่จัดวางไฟล์: OpenUtau.Core/Editing/AutoPitchRandomizerBatchEdit.cs
@@ -16,7 +16,7 @@ using OpenUtau.Core.Ustx;
 namespace OpenUtau.Core.Editing {
     public class AutoPitchRandomizerBatchEdit : BatchEdit {
         public const int RandomPattern = -1;
-        public const int PatternCount = 6;
+        public const int PatternCount = 10;
 
         private const double PointSpacingMs = 125.0;
         private const int MaximumSegments = 20;
@@ -42,7 +42,8 @@ namespace OpenUtau.Core.Editing {
             : "pianoroll.menu.notes.autopitchrandomizer";
 
         public void Run(UProject project, UVoicePart part, List<UNote> selectedNotes, DocManager docManager) {
-            var notes = selectedNotes.Count > 0 ? selectedNotes : part.notes.ToList();
+            if (project == null || part == null || docManager == null) return;
+            var notes = (selectedNotes != null && selectedNotes.Count > 0) ? selectedNotes : part.notes.ToList();
             if (notes.Count == 0) {
                 return;
             }
@@ -69,9 +70,10 @@ namespace OpenUtau.Core.Editing {
                         index++;
                     }
 
-                    // ลบจุดพิตช์ดั้งเดิม 2 จุดที่มาพร้อมกับการ Reset เพื่อให้ได้ทรงกราฟที่วาดใหม่อย่างสมบูรณ์
-                    docManager.ExecuteCmd(new DeletePitchPointCommand(part, note, index));
-                    docManager.ExecuteCmd(new DeletePitchPointCommand(part, note, index));
+                    // ลบจุดพิตช์ดั้งเดิมที่มาพร้อมกับการ Reset อย่างปลอดภัยโดยไม่เสี่ยง index เกินขอบเขต
+                    while (note.pitch.data.Count > index) {
+                        docManager.ExecuteCmd(new DeletePitchPointCommand(part, note, index));
+                    }
                 }
                 docManager.ExecuteCmd(new ShowPitchNotification());
             } finally {
@@ -156,11 +158,29 @@ namespace OpenUtau.Core.Editing {
                             : maxDeviation * (1 - progress) * 2;
                         shape = PitchPointShape.l;
                         break;
-                    default: // Jitter
+                    case 5: // Jitter
                         y = i == 0 || i == segments
                             ? 0
                             : (float)(random.NextDouble() * 2 - 1) * maxDeviation;
                         shape = PitchPointShape.l;
+                        break;
+                    case 6: // Scoop-In (ช้อนเสียงขึ้นต้นโน้ต)
+                        y = progress < 0.3f ? -maxDeviation * (1f - progress / 0.3f) : 0f;
+                        shape = PitchPointShape.io;
+                        break;
+                    case 7: // Fall-Off (ทอดเสียงลงท้ายโน้ต)
+                        y = progress > 0.65f ? -maxDeviation * ((progress - 0.65f) / 0.35f) : 0f;
+                        shape = PitchPointShape.o;
+                        break;
+                    case 8: // S-Curve Expressive (โค้งตัว S นุ่มนวล)
+                        y = (float)Math.Sin(progress * Math.PI * 2.0) * maxDeviation * 0.85f;
+                        shape = PitchPointShape.io;
+                        break;
+                    default: // 9: Thai Melisma Vibrato-Wave (คลื่นเอื้อนธรรมชาติ)
+                        y = (i == 0 || i == segments)
+                            ? 0f
+                            : (float)(Math.Sin(progress * Math.PI * 3.0) * Math.Sin(progress * Math.PI)) * maxDeviation;
+                        shape = PitchPointShape.io;
                         break;
                 }
 

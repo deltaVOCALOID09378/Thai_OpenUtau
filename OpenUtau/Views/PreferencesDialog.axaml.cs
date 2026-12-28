@@ -1,7 +1,7 @@
 // ============================================================================
-// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 20/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : PreferencesDialog.axaml.cs
-// Version      : 1.4
+// Version      : 1.5
 // Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau/Views/PreferencesDialog.axaml.cs
 // Description  : Preferences dialog controller with non-blocking async singer reload and non-blocking preference flush on close.
@@ -16,6 +16,7 @@ using Avalonia.Platform.Storage;
 using OpenUtau.App.ViewModels;
 using OpenUtau.Colors;
 using OpenUtau.Core;
+using Serilog;
 using Avalonia.Input;
 
 namespace OpenUtau.App.Views {
@@ -76,28 +77,39 @@ namespace OpenUtau.App.Views {
         }
 
         async void SelectUserDataPath(object sender, RoutedEventArgs e) {
-            var path = await FilePicker.OpenFolder(this, "prefs.paths.data", viewModel?.UserDataPath);
-            if (string.IsNullOrEmpty(path)) {
-                return;
-            }
-            if (Directory.Exists(path)) {
-                viewModel?.SetUserDataPath(path);
+            try {
+                var path = await FilePicker.OpenFolder(this, "prefs.paths.data", viewModel?.UserDataPath);
+                if (string.IsNullOrEmpty(path)) {
+                    return;
+                }
+                if (Directory.Exists(path)) {
+                    viewModel?.SetUserDataPath(path);
+                }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to select user data path");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
         void OpenSingersFolder(object sender, RoutedEventArgs e) {
+            if (viewModel == null || string.IsNullOrWhiteSpace(viewModel.SingerPath)) {
+                return;
+            }
             try {
-                Directory.CreateDirectory(viewModel!.SingerPath);
-                OS.OpenFolder(viewModel!.SingerPath);
+                Directory.CreateDirectory(viewModel.SingerPath);
+                OS.OpenFolder(viewModel.SingerPath);
             } catch (Exception ex) {
                 DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
         void OpenAddlSingersFolder(object sender, RoutedEventArgs e) {
+            if (viewModel == null || string.IsNullOrWhiteSpace(viewModel.AdditionalSingersPath)) {
+                return;
+            }
             try {
-                if (Directory.Exists(viewModel!.AdditionalSingersPath)) {
-                    OS.OpenFolder(viewModel!.AdditionalSingersPath);
+                if (Directory.Exists(viewModel.AdditionalSingersPath)) {
+                    OS.OpenFolder(viewModel.AdditionalSingersPath);
                 }
             } catch (Exception ex) {
                 DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
@@ -105,16 +117,21 @@ namespace OpenUtau.App.Views {
         }
 
         void ResetAddlSingersPath(object sender, RoutedEventArgs e) {
-            viewModel!.SetAddlSingersPath(string.Empty);
+            viewModel?.SetAddlSingersPath(string.Empty);
         }
 
         async void SelectAddlSingersPath(object sender, RoutedEventArgs e) {
-            var path = await FilePicker.OpenFolderAboutSinger(this, "prefs.paths.addlsinger");
-            if (string.IsNullOrEmpty(path)) {
-                return;
-            }
-            if (Directory.Exists(path)) {
-                viewModel!.SetAddlSingersPath(path);
+            try {
+                var path = await FilePicker.OpenFolderAboutSinger(this, "prefs.paths.addlsinger");
+                if (string.IsNullOrEmpty(path)) {
+                    return;
+                }
+                if (Directory.Exists(path)) {
+                    viewModel?.SetAddlSingersPath(path);
+                }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to select additional singers path");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
@@ -124,75 +141,104 @@ namespace OpenUtau.App.Views {
             try {
                 TrackHeaderViewModel.ClearAvatarCache();
                 await SingerManager.Inst.SearchAllSingersAsync();
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to reload singers");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             } finally {
                 LoadingWindow.EndLoading();
             }
         }
 
         void ResetVLabelerPath(object sender, RoutedEventArgs e) {
-            viewModel!.SetVLabelerPath(string.Empty);
+            viewModel?.SetVLabelerPath(string.Empty);
         }
 
         async void SelectVLabelerPath(object sender, RoutedEventArgs e) {
-            var type = OS.IsWindows() ? FilePicker.EXE : OS.IsMacOS() ? FilePicker.APP : FilePickerFileTypes.All;
-            var path = await FilePicker.OpenFile(this, "prefs.advanced.vlabelerpath", type);
-            if (string.IsNullOrEmpty(path)) {
-                return;
-            }
-            if (OS.AppExists(path)) {
-                viewModel!.SetVLabelerPath(path);
+            try {
+                var type = OS.IsWindows() ? FilePicker.EXE : OS.IsMacOS() ? FilePicker.APP : FilePickerFileTypes.All;
+                var path = await FilePicker.OpenFile(this, "prefs.advanced.vlabelerpath", type);
+                if (string.IsNullOrEmpty(path)) {
+                    return;
+                }
+                if (OS.AppExists(path)) {
+                    viewModel?.SetVLabelerPath(path);
+                }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to select vLabeler path");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
         void ResetSetParamPath(object sender, RoutedEventArgs e) {
-            viewModel!.SetSetParamPath(string.Empty);
+            viewModel?.SetSetParamPath(string.Empty);
         }
 
         async void SelectSetParamPath(object sender, RoutedEventArgs e) {
-            var path = await FilePicker.OpenFile(this, "prefs.otoeditor.setparampath", FilePicker.EXE);
-            if (string.IsNullOrEmpty(path)) {
-                return;
-            }
-            if (File.Exists(path)) {
-                viewModel!.SetSetParamPath(path);
+            try {
+                var path = await FilePicker.OpenFile(this, "prefs.otoeditor.setparampath", FilePicker.EXE);
+                if (string.IsNullOrEmpty(path)) {
+                    return;
+                }
+                if (File.Exists(path)) {
+                    viewModel?.SetSetParamPath(path);
+                }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to select setParam path");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
         void ResetWinePath(object sender, RoutedEventArgs e) {
-            ((PreferencesViewModel)DataContext!).SetWinePath(string.Empty);
+            viewModel?.SetWinePath(string.Empty);
         }
 
         async void SelectWinePath(object sender, RoutedEventArgs e) {
-            var path = await FilePicker.OpenFile(this, "prefs.advanced.winepath", FilePicker.UnixExecutable);
-            if (string.IsNullOrEmpty(path)) {
-                return;
-            }
-            if (File.Exists(path)) {
-                ((PreferencesViewModel)DataContext!).SetWinePath(path);
+            try {
+                var path = await FilePicker.OpenFile(this, "prefs.advanced.winepath", FilePicker.UnixExecutable);
+                if (string.IsNullOrEmpty(path)) {
+                    return;
+                }
+                if (File.Exists(path)) {
+                    viewModel?.SetWinePath(path);
+                }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to select Wine path");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
         void DetectWinePath(object sender, RoutedEventArgs e) {
-            string[] wineNames = { "wine", "wine64", "wine32", "wine32on64" };
-            string? winePath = string.Empty;
+            try {
+                string[] wineNames = { "wine", "wine64", "wine32", "wine32on64" };
+                string? winePath = string.Empty;
 
-            foreach (string wineName in wineNames) {
-                winePath = OS.WhereIs(wineName);
-                if (!string.IsNullOrEmpty(winePath)) {
-                    break;
+                foreach (string wineName in wineNames) {
+                    winePath = OS.WhereIs(wineName);
+                    if (!string.IsNullOrEmpty(winePath)) {
+                        break;
+                    }
                 }
-            }
 
-            if (string.IsNullOrEmpty(winePath)) {
-                return;
-            }
+                if (string.IsNullOrEmpty(winePath)) {
+                    return;
+                }
 
-            ((PreferencesViewModel)DataContext!).SetWinePath(winePath);
+                viewModel?.SetWinePath(winePath);
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to detect Wine path");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
+            }
         }
+
         async void SelectScreenshotPath(object sender, RoutedEventArgs e) {
-            var path = await FilePicker.OpenFolder(this, "prefs.capture.screenshotpath", viewModel?.CaptureScreenshotPath);
-            if (!string.IsNullOrEmpty(path)) {
-                viewModel?.SetScreenshotPath(path);
+            try {
+                var path = await FilePicker.OpenFolder(this, "prefs.capture.screenshotpath", viewModel?.CaptureScreenshotPath);
+                if (!string.IsNullOrEmpty(path)) {
+                    viewModel?.SetScreenshotPath(path);
+                }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to select screenshot path");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
@@ -201,9 +247,14 @@ namespace OpenUtau.App.Views {
         }
 
         async void SelectVideoRenderPath(object sender, RoutedEventArgs e) {
-            var path = await FilePicker.OpenFolder(this, "prefs.capture.videopath", viewModel?.CaptureVideoRenderPath);
-            if (!string.IsNullOrEmpty(path)) {
-                viewModel?.SetVideoRenderPath(path);
+            try {
+                var path = await FilePicker.OpenFolder(this, "prefs.capture.videopath", viewModel?.CaptureVideoRenderPath);
+                if (!string.IsNullOrEmpty(path)) {
+                    viewModel?.SetVideoRenderPath(path);
+                }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to select video render path");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 

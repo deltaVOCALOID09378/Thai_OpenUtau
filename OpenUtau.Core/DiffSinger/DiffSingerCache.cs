@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using K4os.Hash.xxHash;
 using Microsoft.ML.OnnxRuntime;
 using Microsoft.ML.OnnxRuntime.Tensors;
@@ -21,15 +22,20 @@ namespace OpenUtau.Core.DiffSinger {
         public string Filename => filename;
 
         public DiffSingerCache(ulong identifier, ICollection<NamedOnnxValue> inputs) {
-            using var stream = new MemoryStream();
-            using (var writer = new BinaryWriter(stream)) {
+            using var stream = new MemoryStream(4096);
+            using (var writer = new BinaryWriter(stream, System.Text.Encoding.UTF8, leaveOpen: true)) {
                 writer.Write(identifier);
                 foreach (var onnxValue in inputs.OrderBy(v => v.Name, StringComparer.InvariantCulture)) {
                     SerializeNamedOnnxValue(writer, onnxValue);
                 }
+                writer.Flush();
             }
 
-            hash = XXH64.DigestOf(stream.ToArray());
+            if (stream.TryGetBuffer(out ArraySegment<byte> buffer) && buffer.Array != null) {
+                hash = XXH64.DigestOf(buffer.Array, buffer.Offset, buffer.Count);
+            } else {
+                hash = XXH64.DigestOf(stream.ToArray());
+            }
             filename = $"ds-{hash:x16}.tensorcache";
         }
 
@@ -40,7 +46,7 @@ namespace OpenUtau.Core.DiffSinger {
 
                 var result = new List<NamedOnnxValue>();
                 try {
-                    using var stream = new FileStream(cachePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    using var stream = new FileStream(cachePath, FileMode.Open, FileAccess.Read, FileShare.Read, bufferSize: 65536, FileOptions.SequentialScan);
                     using var reader = new BinaryReader(stream);
                     if (reader.ReadString() != FormatHeader) {
                         throw new InvalidDataException($"[TensorCache] Unexpected file header in {filename}.");
@@ -88,7 +94,7 @@ namespace OpenUtau.Core.DiffSinger {
                     if (!string.IsNullOrEmpty(dir)) {
                         Directory.CreateDirectory(dir);
                     }
-                    using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
+                    using (var stream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, bufferSize: 65536))
                     using (var writer = new BinaryWriter(stream)) {
                         writer.Write(FormatHeader);
                         writer.Write(outputs.Count);
@@ -214,12 +220,36 @@ namespace OpenUtau.Core.DiffSinger {
                 foreach (var element in tensor.ToArray()) {
                     writer.Write(element?.ToString() ?? string.Empty);
                 }
-            } else {
-                // numeric tensor
-                // data
-                var data = new byte[size * tensor.GetTypeInfo().TypeSize];
-                Buffer.BlockCopy(tensor.ToArray(), 0, data, 0, data.Length);
-                writer.Write(data);
+            } else if (size > 0) {
+                // Zero-copy fast path for common DenseTensor numeric types (avoids tensor.ToArray() + byte[] double allocation).
+                if (tensor is DenseTensor<float> df) {
+                    writer.Write(MemoryMarshal.AsBytes(df.Buffer.Span));
+                } else if (tensor is DenseTensor<long> dl) {
+                    writer.Write(MemoryMarshal.AsBytes(dl.Buffer.Span));
+                } else if (tensor is DenseTensor<int> di) {
+                    writer.Write(MemoryMarshal.AsBytes(di.Buffer.Span));
+                } else if (tensor is DenseTensor<double> dd) {
+                    writer.Write(MemoryMarshal.AsBytes(dd.Buffer.Span));
+                } else if (tensor is DenseTensor<bool> db) {
+                    writer.Write(MemoryMarshal.AsBytes(db.Buffer.Span));
+                } else if (tensor is DenseTensor<byte> du8) {
+                    writer.Write(du8.Buffer.Span);
+                } else if (tensor is DenseTensor<sbyte> di8) {
+                    writer.Write(MemoryMarshal.AsBytes(di8.Buffer.Span));
+                } else if (tensor is DenseTensor<short> di16) {
+                    writer.Write(MemoryMarshal.AsBytes(di16.Buffer.Span));
+                } else if (tensor is DenseTensor<ushort> du16) {
+                    writer.Write(MemoryMarshal.AsBytes(du16.Buffer.Span));
+                } else if (tensor is DenseTensor<uint> du32) {
+                    writer.Write(MemoryMarshal.AsBytes(du32.Buffer.Span));
+                } else if (tensor is DenseTensor<ulong> du64) {
+                    writer.Write(MemoryMarshal.AsBytes(du64.Buffer.Span));
+                } else {
+                    // Fallback for exotic element types (e.g., Float16, BFloat16) or non-dense tensors.
+                    var data = new byte[size * tensor.GetTypeInfo().TypeSize];
+                    Buffer.BlockCopy(tensor.ToArray(), 0, data, 0, data.Length);
+                    writer.Write(data);
+                }
             }
         }
 

@@ -1,11 +1,11 @@
 <!--
   ============================================================================
-  1. วัน/เดือน/ปี (Date)        : 11 พฤศจิกายน พ.ศ. 2569 / 11 November 2026 (B.E. 2569 / A.D. 2026)
-  2. ชื่อไฟล์ (File Name)       : Readme.md
-  3. ลำดับเวอร์ชัน (Version)    : v3.9.5 (Release 2.0)
+  1. วัน/เดือน/ปี (Date)        : 18 ธันวาคม พ.ศ. 2569 / 18 December 2026 (B.E. 2569 / A.D. 2026)
+  2. ชื่อไฟล์ (File Name)       : README.md
+  3. ลำดับเวอร์ชัน (Version)    : v4.0.1 (Release 2.2)
   4. รายชื่อเครดิต (Credit)     : Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Contributors & DELTA SYNTH ]
-  5. ตำแหน่งที่จัดวาง (Path)    : d:\Program Developing\Thai_OpenUtau\Readme.md
-  6. รายละเอียดการแก้ไข (Summary): ปรับปรุงเอกสารรายงานวิจัยและพัฒนาสถาปัตยกรรมระบบรูปภาพนักร้อง DELTA SYNTH (แยกขาด Full-Body และ Profile Icon), ระบบบันทึกหน้าจอ Hardware Accelerated h264_mf, แผนผัง My Mapping และประวัติเวอร์ชัน v3.9.5
+  5. ตำแหน่งที่จัดวาง (Path)    : D:\Program Developing\Thai_OpenUtau\README.md
+  6. รายละเอียดการแก้ไข (Summary): อัปเดตเป็น v4.0.1 รวมครบทุกการแก้ไข: หัวแทร็กนักร้อง 5 บรรทัด, อัดวิดีโอหน้าจอ v3.0.0 Zero-Lag (Pause/Resume/Stop อิสระ), แก้ DiffSinger เสียงไม่ออก + DirectML 1.23.0, ขยาย English Arpasing V C +45% (ไม่ถูกหักพื้นที่) และขยายพยัญชนะ 2 เท่าทุกภาษา VCCV/CVVC/Arpasing
   ============================================================================
 -->
 
@@ -36,10 +36,11 @@
 
 ## การเริ่มต้นใช้งาน (Getting Started)
 
-ชุดโปรแกรม Thai OpenUtau Standalone พร้อมรันไทม์ .NET 8 ในตัว สามารถเปิดใช้งานได้ทันทีโดยไม่ต้องติดตั้งซอฟต์แวร์เสริม:
+ชุดโปรแกรม Thai OpenUtau Standalone พร้อมรันไทม์ .NET 10.0 ในตัว สามารถเปิดใช้งานได้ทันทีโดยไม่ต้องติดตั้งซอฟต์แวร์เสริม:
 
-* **ชุดติดตั้งอัตโนมัติ (Standalone SFX Installer):** `Thai_OpenUtau_Installer_v3.9.5.exe`
-* **ชุดพกพาไม่ต้องติดตั้ง (Standalone ZIP Package):** `Thai_OpenUtau_v3.9.5_Standalone.zip`
+* **ชุดติดตั้งอัตโนมัติ (Standalone SFX Installer):** `Thai_OpenUtau_Installer_v4.0.1.exe`
+* **ชุดติดตั้ง Windows MSI:** `Thai_OpenUtau_v4.0.1_x64.msi`
+* **ชุดพกพาไม่ต้องติดตั้ง (Standalone ZIP Package):** `Thai_OpenUtau_v4.0.1_Standalone.zip`
 * **การเปิดโปรแกรม:** ดับเบิลคลิกที่ `Start-The-Program.bat` หรือ `OpenUtau.exe`
 
 > **ข้อแนะนำสำคัญ:** เพื่อการใช้งานที่สมบูรณ์แบบที่สุด ขอแนะนำให้อ่านคู่มือผ่าน [Github Wiki](https://github.com/stakira/OpenUtau/wiki) โดยเฉพาะหัวใจหลักอย่าง **Phonemizers** (ระบบถอดรหัสเสียงวรรณยุกต์ภาษาไทย) และ **Resamplers** (เช่น WORLDLINE-R, Moresampler)

@@ -165,12 +165,13 @@ namespace OpenUtau.Plugin.Builtin {
                 }
 
                 int totalDuration = notes.Sum(n => n.duration);
+                // [About_Project.md M2] CV/V >= 60%, VC = 30-40% (cap VC at 40% of note)
                 int vcLength = 120;
                 var nextAttr = nextNeighbour.Value.phonemeAttributes?.FirstOrDefault(attr => attr.index == 0) ?? default;
                 if (singer.TryGetMappedOto(nextLyric, nextNeighbour.Value.tone + (nextAttr.toneShift ?? GetParentToneShift()), nextAttr.voiceColor ?? GetParentVoiceColor(), out var oto)) {
                     vcLength = timeAxis.MsPosToTickPos(oto.Preutter);
                 }
-                vcLength = Math.Min(totalDuration / 2, vcLength);
+                vcLength = Math.Min((int)Math.Round(totalDuration * 0.40), vcLength);
 
                 return new Result {
                     phonemes = new Phoneme[] {

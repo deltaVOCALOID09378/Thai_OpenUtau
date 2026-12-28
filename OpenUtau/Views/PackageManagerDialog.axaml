@@ -15,7 +15,7 @@
         mc:Ignorable="d"
         x:Class="OpenUtau.App.Views.PackageManagerDialog"
         Icon="/Assets/Thai OpenUtau Logo.ico"
-        Title="{DynamicResource packages.caption}" Width="900" Height="600" WindowStartupLocation="CenterScreen"
+        Title="{DynamicResource packages.caption}" Width="900" Height="600" MinWidth="680" MinHeight="460" WindowStartupLocation="CenterScreen"
         FontFamily="Leelawadee UI, sans-serif"
         Background="#1A1A1A" Foreground="#F0F0F0">
   <Design.DataContext>

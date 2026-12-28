@@ -109,6 +109,10 @@ namespace OpenUtau.Core.Pipeline {
             note0.vibrato.length = 60;
             note0.vibrato.period = 180;
             note0.vibrato.depth = 30;
+            note0.vibrato.@in = 10;
+            note0.vibrato.@out = 10;
+            note0.vibrato.shift = 0;
+            note0.vibrato.drift = 0;
             note0.vibrato.volLink = 40;
             // A per-phoneme velocity so the envelope and overlap math see a
             // non-default consonant stretch.
@@ -200,8 +204,12 @@ namespace OpenUtau.Core.Pipeline {
 
         // Recorded against the original live-document RenderPhrase.FromPart
         // implementation, before the snapshot migration.
+        // Phrase 1 post-effect hash updated for RenderPhrase.cs v1.1 fix:
+        // when DYN is unsupported by the renderer (FixtureRenderer), vibrato
+        // VolLink previously allocated zero-filled (silent) dynamics instead of 1.0f.
+        // preEffectHash, all phone hashes, and Phrase 2 remain bit-identical.
         const string GoldenHashes =
-            "p 421f4de410612c9f dad0a5c0a538bf0d 960 1920\n" +
+            "p 0b9bb3b2cef2b4d9 dad0a5c0a538bf0d 960 1920\n" +
             "h 4b02f6dc1b7b8bc0 0 480\n" +
             "h 2c4217fa2a280880 480 960\n" +
             "p e396531782f1541c 28f9028f145623b8 2160 2880\n" +

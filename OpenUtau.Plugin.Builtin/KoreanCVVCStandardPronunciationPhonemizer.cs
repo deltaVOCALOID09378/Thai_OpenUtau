@@ -216,6 +216,7 @@ namespace OpenUtau.Plugin.Builtin {
             }
         
 
+            // [About_Project.md M2] CV/V >= 60%, VC = 30-40% (1/3 = 33%), V- = 20-30% (1/4 = 25%), CC <= 5% (1/20 = 5%)
             if (thisLyric[2] == " " && isItNeedsVC) { // no batchim, needs VC
                 if (isItNeedsFrontCV){
                     return GenerateResult(FindInOto(frontCV, note), FindInOto(VC, note), totalDuration, 120, 3);
@@ -233,11 +234,11 @@ namespace OpenUtau.Plugin.Builtin {
             if (thisLyric[2] == " ") { // no batchim, doesn't need VC
                 if (isItNeedsFrontCV){
                     return isItNeedsEndSound ? 
-                    GenerateResult(FindInOto(frontCV, note), FindInOto(endSound, note), totalDuration, 8)
+                    GenerateResult(FindInOto(frontCV, note), FindInOto(endSound, note), totalDuration, 4)
                     : GenerateResult(FindInOto(frontCV, note));
                 }
                 return isItNeedsEndSound ? 
-                    GenerateResult(FindInOto(CV, note), FindInOto(endSound, note), totalDuration, 8)
+                    GenerateResult(FindInOto(CV, note), FindInOto(endSound, note), totalDuration, 4)
                     : GenerateResult(FindInOto(CV, note));
             }
             
@@ -249,9 +250,9 @@ namespace OpenUtau.Plugin.Builtin {
 
             if (nextLyric[0] == "null" || nextLyric[0] == "ㅇ") { // batchim, doesn't need CC
                 if (isItNeedsFrontCV ){
-                    return GenerateResult(FindInOto(frontCV, note), FindInOto(batchim, note), totalDuration, 8);
+                    return GenerateResult(FindInOto(frontCV, note), FindInOto(batchim, note), totalDuration, 3);
                 }
-                return GenerateResult(FindInOto(CV, note), FindInOto(batchim, note), totalDuration, 8);
+                return GenerateResult(FindInOto(CV, note), FindInOto(batchim, note), totalDuration, 3);
             }
             CC = $"{LAST_CONSONANTS[thisLyric[2]][0]} {FIRST_CONSONANTS[nextLyric[0]]}{MIDDLE_VOWELS[nextLyric[1]][1]}";
             
@@ -263,15 +264,15 @@ namespace OpenUtau.Plugin.Builtin {
 
             if (FindInOto(CC, note, true) != null) { // batchim + CC
                 if (isItNeedsFrontCV){
-                    return GenerateResult(FindInOto(frontCV, note), FindInOto(batchim, note), FindInOto(CC, note), totalDuration, 120, 2, 3);
+                    return GenerateResult(FindInOto(frontCV, note), FindInOto(batchim, note), FindInOto(CC, note), totalDuration, 120, 3, 20);
                 }
-                return GenerateResult(FindInOto(CV, note), FindInOto(batchim, note), FindInOto(CC, note), totalDuration, 120, 2, 3);
+                return GenerateResult(FindInOto(CV, note), FindInOto(batchim, note), FindInOto(CC, note), totalDuration, 120, 3, 20);
             }
             else { // batchim + no CC
                 if (isItNeedsFrontCV){
-                    GenerateResult(FindInOto(frontCV, note), FindInOto(batchim, note), totalDuration, 120, 5);
+                    return GenerateResult(FindInOto(frontCV, note), FindInOto(batchim, note), totalDuration, 120, 3);
                 }
-                return GenerateResult(FindInOto(CV, note), FindInOto(batchim, note), totalDuration, 120, 5);
+                return GenerateResult(FindInOto(CV, note), FindInOto(batchim, note), totalDuration, 120, 3);
             }
             
         }

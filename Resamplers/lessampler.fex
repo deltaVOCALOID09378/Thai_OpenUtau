@@ -1,0 +1,64 @@
+;
+;============ Gobal Settings ===========
+;<mandatory>
+[config]
+;<mandatory, single>
+;<default value: "1fbd082">
+version = 1fbd082
+;<mandatory, single>
+;<default value: "0">
+debug = 0
+;
+;========= Audio Model Settings ========
+;Note: modifying any of the parameters here will require remodeling the voice db
+;<mandatory>
+[audio_model]
+;<mandatory, single>
+;<default value: "5.804989">
+frame_period = 5.804989
+;<mandatory, single>
+;<default value: "auto">
+fft_size = auto
+;Apply AutoAMP before Modeling, Suitable for sound bank with uneven volume
+;Set '0' as disable
+;<mandatory, single>
+;<default value: "0.850000">
+model_amp = 0.850000
+;
+;============= F0 Settings =============
+;Note: modifying any of the parameters here will require remodeling the voice db
+;<mandatory>
+[f0]
+;You Can Choose 'DIO' 'Harvest' for f0
+;<mandatory, single>
+;<default value: "HARVEST">
+f0_mode = HARVEST
+;<mandatory, single>
+;<default value: "1">
+f0_speed = 1
+;<mandatory, single>
+;<default value: "40.000000">
+f0_dio_floor = 40.000000
+;<mandatory, single>
+;<default value: "40.000000">
+f0_harvest_floor = 40.000000
+;When fft_size changes from default value,
+;a replaced f0_cheap_trick_floor will be used in CheapTrick
+;for Spectral envelope estimation.
+;The lowest F0 that WORLD can work as expected is determined
+;by the following : f0_cheap_trick_floor = 3.0 * fs / fft_size.
+;
+;You can also set your own fft_size
+;<mandatory, single>
+;<default value: "71.000000">
+f0_cheap_trick_floor = 71.000000
+;<mandatory, single>
+;<default value: "0.100000">
+f0_allow_range = 0.100000
+;
+;============= AP Settings =============
+;<mandatory>
+[ap]
+;<mandatory, single>
+;<default value: "0.100000">
+ap_threshold = 0.100000

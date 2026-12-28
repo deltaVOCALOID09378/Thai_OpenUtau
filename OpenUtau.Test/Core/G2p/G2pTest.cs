@@ -1,4 +1,4 @@
-﻿using Xunit;
+using Xunit;
 
 namespace OpenUtau.Core.G2p {
     public class G2pTest {

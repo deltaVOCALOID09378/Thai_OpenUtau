@@ -1,0 +1,212 @@
+File: moresampler.exe (948736 bytes)
+Machine: 0x014c (i386)
+Magic: 0x010b (PE32)
+Linker: 2.28
+ImageBase: 0x00400000
+EntryPoint: 0x004014e0 (RVA 0x000014e0)
+Subsystem: 3 (CUI)
+DllCharacteristics: 0x0140 (ASLR=True, NX=True)
+
+Sections:
+  .text    VA=0x00401000 VSize=0x0009d8a8 Raw=0x00000400 RSize=0x0009da00 R-X
+  .data    VA=0x0049f000 VSize=0x0000e0e8 Raw=0x0009de00 RSize=0x0000e200 RW-
+  .rdata   VA=0x004ae000 VSize=0x00031638 Raw=0x000ac000 RSize=0x00031800 R--
+  .bss     VA=0x004e0000 VSize=0x00001060 Raw=0x00000000 RSize=0x00000000 RW-
+  .idata   VA=0x004e2000 VSize=0x0000138c Raw=0x000dd800 RSize=0x00001400 RW-
+  .CRT     VA=0x004e4000 VSize=0x00000038 Raw=0x000dec00 RSize=0x00000200 RW-
+  .tls     VA=0x004e5000 VSize=0x00000020 Raw=0x000dee00 RSize=0x00000200 RW-
+  .rsrc    VA=0x004e6000 VSize=0x000088a8 Raw=0x000df000 RSize=0x00008a00 R--
+
+Imports:
+  [KERNEL32.dll] (60 functions)
+    - AddVectoredExceptionHandler
+    - CloseHandle
+    - CreateEventA
+    - CreateSemaphoreA
+    - CreateSemaphoreW
+    - DeleteCriticalSection
+    - DuplicateHandle
+    - EnterCriticalSection
+    - FindFirstFileW
+    - FindNextFileW
+    - GetCommandLineW
+    - GetCurrentProcess
+    - GetCurrentProcessId
+    - GetCurrentThread
+    - GetCurrentThreadId
+    - GetHandleInformation
+    - GetLastError
+    - GetModuleFileNameW
+    - GetModuleHandleA
+    - GetModuleHandleW
+    - GetProcAddress
+    - GetProcessAffinityMask
+    - GetStartupInfoA
+    - GetSystemTimeAsFileTime
+    - GetThreadContext
+    - GetThreadPriority
+    - GetTickCount
+    - InitializeCriticalSection
+    - IsDBCSLeadByteEx
+    - IsDebuggerPresent
+    - LeaveCriticalSection
+    - LockFileEx
+    - MultiByteToWideChar
+    - OutputDebugStringA
+    - QueryPerformanceCounter
+    - RaiseException
+    - ReleaseSemaphore
+    - RemoveVectoredExceptionHandler
+    - ResetEvent
+    - ResumeThread
+    - SetEvent
+    - SetLastError
+    - SetProcessAffinityMask
+    - SetThreadContext
+    - SetThreadPriority
+    - SetUnhandledExceptionFilter
+    - Sleep
+    - SuspendThread
+    - TerminateProcess
+    - TlsAlloc
+    - TlsGetValue
+    - TlsSetValue
+    - TryEnterCriticalSection
+    - UnhandledExceptionFilter
+    - UnlockFileEx
+    - VirtualProtect
+    - VirtualQuery
+    - WaitForMultipleObjects
+    - WaitForSingleObject
+    - WideCharToMultiByte
+  [msvcrt.dll] (124 functions)
+    - __dllonexit
+    - __getmainargs
+    - __initenv
+    - __lconv_init
+    - __mb_cur_max
+    - __set_app_type
+    - __setusermatherr
+    - _acmdln
+    - _amsg_exit
+    - _beginthreadex
+    - _cexit
+    - _endthreadex
+    - _errno
+    - _exit
+    - _fileno
+    - _fmode
+    - _get_osfhandle
+    - _initterm
+    - _iob
+    - _lock
+    - _mbslen
+    - _onexit
+    - _setjmp3
+    - _snwprintf
+    - _stricmp
+    - _strnicmp
+    - time
+    - gmtime
+    - clock
+    - cosh
+    - exit
+    - fclose
+    - feof
+    - ferror
+    - fflush
+    - fgetc
+    - fgets
+    - fopen
+    - fprintf
+    - fputc
+    - fputs
+    - fread
+    - free
+    - freopen
+    - frexp
+    - fseek
+    - ftell
+    - fwprintf
+    - fwrite
+    - getc
+    - getchar
+    - getenv
+    - isalnum
+    - isalpha
+    - iscntrl
+    - isgraph
+    - islower
+    - ispunct
+    - isspace
+    - isupper
+    - isxdigit
+    - localeconv
+    - log10
+    - malloc
+    - memchr
+    - memcmp
+    - memcpy
+    - memmove
+    - memset
+    - printf
+    - putchar
+    - puts
+    - qsort
+    - raise
+    - rand
+    - realloc
+    - setlocale
+    - signal
+    - sinh
+    - sprintf
+    - srand
+    - strchr
+    - strcmp
+    - strcoll
+    - strcpy
+    - strerror
+    - strlen
+    - strncmp
+    - strncpy
+    - strpbrk
+    - strspn
+    - strstr
+    - strtol
+    - strtoul
+    - _ultoa
+    - _unlock
+    - _vsnwprintf
+    - _wfopen
+    - _wgetcwd
+    - _wstat
+    - abort
+    - acos
+    - asctime
+    - asin
+    - atof
+    - atoi
+    - system
+    - tan
+    - tanh
+    - tolower
+    - toupper
+    - vfprintf
+    - vprintf
+    - wcscat
+    - wcscmp
+    - wcscpy
+    - wcslen
+    - wcsncmp
+    - wcsncpy
+    - wcstol
+    - calloc
+    - longjmp
+    - _wcsdup
+    - _strdup
+  [SHELL32.dll] (1 functions)
+    - CommandLineToArgvW
+  [SHLWAPI.dll] (1 functions)
+    - PathIsDirectoryW
+  [USER32.dll] (1 functions)
+    - MessageBoxW

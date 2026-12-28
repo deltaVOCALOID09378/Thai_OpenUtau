@@ -1,4 +1,4 @@
-﻿# Batch Edit Macros
+# Batch Edit Macros
 
 Contributions to editing macros are welcomed.
             

@@ -1,10 +1,11 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 6 พฤศจิกายน พ.ศ. 2569 / 6 November 2026
-// 2. ชื่อไฟล์โค้ด: ThaiBasePhonemizer_v1.2.0.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 1.5
+// 1. วัน/เดือน/ปี: 27 ธันวาคม พ.ศ. 2569 / 27 December 2026
+// 2. ชื่อไฟล์โค้ด: ThaiBasePhonemizer.cs
+// 3. ลำดับเวอร์ชันของไฟล์: 1.6
 // 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by Patiphat Wongyai (Delta) ]
-// 5. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Plugin.Builtin/ThaiBasePhonemizer_v1.2.0.cs
-// 6. รายละเอียดการแก้ไข: ป้องกันหน่วยเสียงชนกันด้วย Monotonic Spacing และเกลี่ยตัวสะกดหลายตัวให้กระจายอย่างสม่ำเสมอ
+// 5. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Plugin.Builtin/ThaiBasePhonemizer.cs
+// 6. รายละเอียดการแก้ไข: เพิ่ม ThaiPlusExtensionHelper สำหรับกฏพื้นที่ "+" / "+~" / "+*" ตามโปรแกรมตัวทางการ (Official OpenUtau)
+//                       และปรับ ApplyTimingRules ให้ตรงตาม About_Project.md ข้อ M2 (CCV <= 5%, VC 30-40%)
 // ============================================================================
 
 using System;
@@ -18,6 +19,94 @@ using OpenUtau.Core.Ustx;
 
 namespace OpenUtau.Plugin.Builtin
 {
+    /// <summary>
+    /// Official OpenUtau "+" / "+~" / "+*" note-group syllable span resolver.
+    /// Matches SyllableBasedPhonemizer / UPart.cs rules:
+    /// - "+~" and "+*" extend the current syllable's vowel across the slur note.
+    /// - "+" advances to the next syllable when syllables remain; otherwise extends the last syllable
+    ///   across all trailing "+" notes so ending consonants and tails sit at the end of the extended span.
+    /// - When syllables outnumber non-slur notes, remaining syllables subdivide the final slot equally.
+    /// </summary>
+    public static class ThaiPlusExtensionHelper
+    {
+        public readonly struct SyllableSpan
+        {
+            public readonly Phonemizer.Note TargetNote;
+            public readonly int StartPos;
+            public readonly int EndPos;
+            public readonly int LastNoteIndex;
+
+            public SyllableSpan(Phonemizer.Note targetNote, int startPos, int endPos, int lastNoteIndex)
+            {
+                TargetNote = targetNote;
+                StartPos = startPos;
+                EndPos = endPos;
+                LastNoteIndex = lastNoteIndex;
+            }
+        }
+
+        public static bool IsVowelExtensionNote(Phonemizer.Note note)
+        {
+            return !string.IsNullOrEmpty(note.lyric)
+                && (note.lyric.StartsWith("+~") || note.lyric.StartsWith("+*"));
+        }
+
+        public static SyllableSpan[] ResolveSyllableSpans(Phonemizer.Note[] notes, int syllableCount)
+        {
+            if (notes == null || notes.Length == 0 || syllableCount <= 0)
+            {
+                return Array.Empty<SyllableSpan>();
+            }
+
+            int firstPos = notes[0].position;
+            var slots = new List<SyllableSpan>(Math.Min(notes.Length, syllableCount));
+            slots.Add(new SyllableSpan(notes[0], 0, notes[0].duration, 0));
+
+            for (int ni = 1; ni < notes.Length; ni++)
+            {
+                var n = notes[ni];
+                int nStart = n.position - firstPos;
+                int nEnd = nStart + n.duration;
+                bool isSlur = IsVowelExtensionNote(n);
+
+                if (isSlur || slots.Count >= syllableCount)
+                {
+                    var last = slots[slots.Count - 1];
+                    slots[slots.Count - 1] = new SyllableSpan(last.TargetNote, last.StartPos, Math.Max(last.EndPos, nEnd), ni);
+                }
+                else
+                {
+                    slots.Add(new SyllableSpan(n, nStart, nEnd, ni));
+                }
+            }
+
+            if (slots.Count == syllableCount)
+            {
+                return slots.ToArray();
+            }
+
+            var result = new SyllableSpan[syllableCount];
+            int fixedCount = slots.Count - 1;
+            for (int i = 0; i < fixedCount; i++)
+            {
+                result[i] = slots[i];
+            }
+
+            var tailSlot = slots[fixedCount];
+            int sharedCount = syllableCount - fixedCount;
+            int totalTailDur = Math.Max(10, tailSlot.EndPos - tailSlot.StartPos);
+            int subDur = totalTailDur / sharedCount;
+            for (int subIdx = 0; subIdx < sharedCount; subIdx++)
+            {
+                int sStart = tailSlot.StartPos + subIdx * subDur;
+                int sEnd = (subIdx == sharedCount - 1) ? tailSlot.EndPos : (sStart + subDur);
+                result[fixedCount + subIdx] = new SyllableSpan(tailSlot.TargetNote, sStart, sEnd, tailSlot.LastNoteIndex);
+            }
+
+            return result;
+        }
+    }
+
     // คลาสสำหรับรับค่าจาก YAML
     public class ThaiTimingConfig
     {
@@ -70,30 +159,29 @@ namespace OpenUtau.Plugin.Builtin
             int totalDuration = note.duration;
             int vowelIdx = GetVowelPosition(phonemes);
 
-            // 1. จัดการกลุ่มพยัญชนะต้น (Leading Consonants)
+            // 1. จัดการกลุ่มพยัญชนะต้น (About_Project.md M2: CCV / C_C <= 5%)
             var leadingConsonants = phonemes.Take(vowelIdx).ToList();
             double consonantRatio = 0;
             if (leadingConsonants.Count == 1)
             {
                 consonantRatio = _config.timing_ratios.ContainsKey("single_consonant")
-                    ? _config.timing_ratios["single_consonant"] : 0.10;
+                    ? Math.Clamp(_config.timing_ratios["single_consonant"], 0.01, 0.05) : 0.03;
             }
             else if (leadingConsonants.Count > 1)
             {
-                // บังคับ: คำควบกล้ำ พื้นที่รวมไม่เกิน 5%
                 double rawCluster = _config.timing_ratios.ContainsKey("cluster_consonant")
-                    ? _config.timing_ratios["cluster_consonant"] : 0.10;
-                consonantRatio = Math.Min(rawCluster, 0.05);
+                    ? _config.timing_ratios["cluster_consonant"] : 0.03;
+                consonantRatio = Math.Clamp(rawCluster, 0.01, 0.05);
             }
 
-            // 2. จัดการกลุ่มตัวสะกด (Final Consonants)
+            // 2. จัดการกลุ่มตัวสะกด (About_Project.md M2: VC = 30-40%)
             var finalConsonants = phonemes.Skip(vowelIdx + 1).Where(p => IsConsonant(p.phoneme)).ToList();
             double finalConsonantRatio = 0;
             if (finalConsonants.Count > 0)
             {
                 finalConsonantRatio = isShortVowel
-                    ? (_config.timing_ratios.ContainsKey("final_consonant_short_vowel") ? _config.timing_ratios["final_consonant_short_vowel"] : 0.15)
-                    : (_config.timing_ratios.ContainsKey("final_consonant_long_vowel")  ? _config.timing_ratios["final_consonant_long_vowel"]  : 0.20);
+                    ? (_config.timing_ratios.ContainsKey("final_consonant_short_vowel") ? Math.Clamp(_config.timing_ratios["final_consonant_short_vowel"], 0.30, 0.40) : 0.30)
+                    : (_config.timing_ratios.ContainsKey("final_consonant_long_vowel")  ? Math.Clamp(_config.timing_ratios["final_consonant_long_vowel"], 0.30, 0.40)  : 0.35);
             }
 
             // 3. คำนวณ position ของแต่ละหน่วยเสียง

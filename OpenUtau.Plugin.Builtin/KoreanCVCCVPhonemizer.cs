@@ -493,7 +493,7 @@ namespace OpenUtau.Plugin.Builtin {
                         phonemesArr.Add(
                                 new Phoneme {
                                     phoneme = $"{currentSubsequentVowel}{currentLastConsonants} {nextVCCConsonants}",
-                                    position = totalDuration - Math.Min(totalDuration / 3, 120)
+                                    position = totalDuration - Math.Min((totalDuration * 2) / 3, 240)
                                 }
                             );
 
@@ -504,14 +504,14 @@ namespace OpenUtau.Plugin.Builtin {
                             phonemesArr.Add(
                                 new Phoneme {
                                     phoneme = $"{currentSubsequentVowel}{currentVCLastConsonants} sy",
-                                    position = totalDuration - Math.Min(totalDuration / 3, 120)
+                                    position = totalDuration - Math.Min((totalDuration * 2) / 3, 240)
                                 }
                             );
                         } else {
                             phonemesArr.Add(
                                 new Phoneme {
                                     phoneme = $"{currentSubsequentVowel}{currentVCLastConsonants} s",
-                                    position = totalDuration - Math.Min(totalDuration / 3, 120)
+                                    position = totalDuration - Math.Min((totalDuration * 2) / 3, 240)
                                 }
                             );
                         }
@@ -522,7 +522,7 @@ namespace OpenUtau.Plugin.Builtin {
                         phonemesArr.Add(
                                 new Phoneme {
                                     phoneme = $"{currentSubsequentVowel} {currentVCLastConsonants}",
-                                    position = totalDuration - Math.Min(totalDuration / 3, 120)
+                                    position = totalDuration - Math.Min((totalDuration * 2) / 3, 240)
                                 }
                             );
 
@@ -533,14 +533,14 @@ namespace OpenUtau.Plugin.Builtin {
                             phonemesArr.Add(
                                 new Phoneme {
                                     phoneme = $"{currentSubsequentVowel} {nextConsonants}y",
-                                    position = totalDuration - Math.Min(totalDuration / 3, 120)
+                                    position = totalDuration - Math.Min((totalDuration * 2) / 3, 240)
                                 }
                             );
                         } else {
                             phonemesArr.Add(
                                 new Phoneme {
                                     phoneme = $"{currentSubsequentVowel} {currentVCLastConsonants}",
-                                    position = totalDuration - Math.Min(totalDuration / 3, 120)
+                                    position = totalDuration - Math.Min((totalDuration * 2) / 3, 240)
                                 }
                             );
                         }
@@ -551,7 +551,7 @@ namespace OpenUtau.Plugin.Builtin {
                         phonemesArr.Add(
                             new Phoneme {
                                 phoneme = $"{currentSubsequentVowel} {currentVCLastConsonants}",
-                                position = totalDuration - Math.Min(totalDuration / 3, 120)
+                                position = totalDuration - Math.Min((totalDuration * 2) / 3, 240)
                             }
                         );
 
@@ -561,7 +561,7 @@ namespace OpenUtau.Plugin.Builtin {
                         phonemesArr.Add(
                             new Phoneme {
                                 phoneme = $"{currentSubsequentVowel} {currentVCLastConsonants}",
-                                position = totalDuration - Math.Min(totalDuration / 3, 120)
+                                position = totalDuration - Math.Min((totalDuration * 2) / 3, 240)
                             }
                         );
 
@@ -571,7 +571,7 @@ namespace OpenUtau.Plugin.Builtin {
                         phonemesArr.Add(
                             new Phoneme {
                                 phoneme = $"{currentSubsequentVowel} {currentLastConsonants}",
-                                position = totalDuration - Math.Min(totalDuration / 3, 120)
+                                position = totalDuration - Math.Min((totalDuration * 2) / 3, 240)
                             }
                         );
 
@@ -581,7 +581,7 @@ namespace OpenUtau.Plugin.Builtin {
                         phonemesArr.Add(
                             new Phoneme {
                                 phoneme = $"{currentSubsequentVowel} {currentVCLastConsonants}",
-                                position = totalDuration - Math.Min(totalDuration / 3, 120)
+                                position = totalDuration - Math.Min((totalDuration * 2) / 3, 240)
                             }
                         );
 
@@ -591,7 +591,7 @@ namespace OpenUtau.Plugin.Builtin {
                         phonemesArr.Add(
                             new Phoneme {
                                 phoneme = $"{currentSubsequentVowel} {nextVRCConsonants}",
-                                position = totalDuration - Math.Min(totalDuration / 4, 100)
+                                position = totalDuration - Math.Min(totalDuration / 2, 200)
                             }
                         );
 
@@ -602,14 +602,14 @@ namespace OpenUtau.Plugin.Builtin {
                             phonemesArr.Add(
                                 new Phoneme {
                                     phoneme = $"{currentSubsequentVowel} {nextVCCConsonants}y",
-                                    position = totalDuration - Math.Min(totalDuration / 3, 120)
+                                    position = totalDuration - Math.Min((totalDuration * 2) / 3, 240)
                                 }
                             );
                         } else {
                             phonemesArr.Add(
                                 new Phoneme {
                                     phoneme = $"{currentSubsequentVowel} {nextVCCConsonants}",
-                                    position = totalDuration - Math.Min(totalDuration / 3, 120)
+                                    position = totalDuration - Math.Min((totalDuration * 2) / 3, 240)
                                 }
                             );
                         }
@@ -620,7 +620,7 @@ namespace OpenUtau.Plugin.Builtin {
                         phonemesArr.Add(
                             new Phoneme {
                                 phoneme = $"{currentSubsequentVowel} {currentVCLastConsonants}",
-                                position = totalDuration - Math.Min(totalDuration / 3, 120)
+                                position = totalDuration - Math.Min((totalDuration * 2) / 3, 240)
                             }
                         );
 
@@ -640,7 +640,7 @@ namespace OpenUtau.Plugin.Builtin {
                 phonemesArr.Add(
                     new Phoneme {
                         phoneme = $"{currentSubsequentVowel} {currentLastConsonants}",
-                        position = totalDuration - 60
+                        position = totalDuration - Math.Min(totalDuration / 2, 120)
                     }
                 );
 

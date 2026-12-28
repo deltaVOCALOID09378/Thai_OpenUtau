@@ -1,3 +1,12 @@
+// ============================================================================
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 20 ธันวาคม 2569 / 20 December 2026
+// 2. ชื่อไฟล์: Onnx.cs
+// 3. ลำดับเวอร์ชัน: 1.1
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/Util/Onnx.cs
+// 6. รายละเอียดการแก้ไขงาน: ตั้งค่า DirectML เป็นค่าเริ่มต้นอัตโนมัติบน Windows สำหรับ DiffSinger พร้อมเทียบชื่อ Runner แบบไม่สนตัวพิมพ์เล็ก-ใหญ่, ใช้ dmlDeviceId ที่ตรวจสอบแล้วใน Fallback และป้องกัน SessionOptions ลีกเมื่อสร้าง Provider ล้มเหลว
+// ============================================================================
+
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -243,6 +252,22 @@ namespace OpenUtau.Core {
                     description = describe(entry.Value),
                 });
             }
+            // ONNX Runtime DirectML 1.23.x uses built-in AppendExecutionProvider_DML(deviceId)
+            // and may not expose DML adapters via OrtEnv.GetEpDevices(). Fall back to native DXGI enumeration.
+            if (gpuList.Count == 0 && OS.IsWindows()) {
+                foreach (var adapter in WindowsGpuDetector.EnumerateHardwareAdapters()) {
+                    gpuList.Add(new GpuInfo {
+                        deviceId = adapter.deviceId,
+                        description = adapter.description,
+                    });
+                }
+                if (gpuList.Count == 0) {
+                    gpuList.Add(new GpuInfo {
+                        deviceId = 0,
+                        description = "Default DirectML GPU",
+                    });
+                }
+            }
             return gpuList;
         }
 
@@ -251,14 +276,20 @@ namespace OpenUtau.Core {
             List<string> runnerOptions = getRunnerOptions();
             string runner = Preferences.Default.OnnxRunner;
             if (String.IsNullOrEmpty(runner)) {
-                runner = runnerOptions[0];
+                if (OS.IsWindows() && runnerOptions.Contains("DirectML") && getGpuInfo().Count > 0) {
+                    runner = "DirectML";
+                } else {
+                    runner = runnerOptions[0];
+                }
             }
-            if (!runnerOptions.Contains(runner)) {
+            string? matchedRunner = runnerOptions.FirstOrDefault(
+                option => string.Equals(option, runner, StringComparison.OrdinalIgnoreCase));
+            if (matchedRunner == null) {
                 // Happens after a runner is dropped, e.g. CoreML on macOS.
                 Log.Information("Machine learning runner \"{Runner}\" is no longer available, using CPU.", runner);
-                runner = "CPU";
+                return "CPU";
             }
-            return runner;
+            return matchedRunner;
         }
 
         /// <summary>Whether a session created now runs on CPU, and so allows concurrent inference calls.</summary>
@@ -382,10 +413,16 @@ namespace OpenUtau.Core {
                 GraphOptimizationLevel = GraphOptimizationLevel.ORT_ENABLE_ALL,
                 ExecutionMode = ExecutionMode.ORT_SEQUENTIAL,
                 InterOpNumThreads = 1,
+                EnableMemoryPattern = true,
+                EnableCpuMemArena = true,
             };
             int cpuCount = Math.Max(1, Environment.ProcessorCount);
             int renderWorkers = Math.Max(1, Math.Min(Preferences.Default.NumRenderThreads, 4));
             options.IntraOpNumThreads = Math.Max(1, cpuCount / renderWorkers);
+            try {
+                // Prevent idle spin-waiting on background ONNX threads so audio/UI stay silky smooth.
+                options.AddSessionConfigEntry("session.intra_op.allow_spinning", "0");
+            } catch { }
             return options;
         }
 
@@ -399,20 +436,40 @@ namespace OpenUtau.Core {
             };
             switch (runner) {
                 case "DirectML":
-                    if (devices.Count == 0) {
-                        options.Dispose();
-                        throw new InvalidOperationException("No DirectML devices available.");
-                    }
                     // DirectML requires disabled memory pattern and sequential execution for dynamic DiffSinger tensor shapes.
                     options.EnableMemoryPattern = false;
+                    options.EnableCpuMemArena = true;
                     options.ExecutionMode = ExecutionMode.ORT_SEQUENTIAL;
-                    var d = devices.TryGetValue(Preferences.Default.OnnxGpu, out var selected)
-                        ? selected : devices.Values.First();
-                    options.AppendExecutionProvider(
-                        OrtEnv.Instance(),
-                        new List<OrtEpDevice> { d },
-                        new Dictionary<string, string> { }
-                     );
+                    options.InterOpNumThreads = 1;
+                    options.IntraOpNumThreads = Math.Max(1, Math.Min(4, Environment.ProcessorCount / 2));
+                    try {
+                        options.AddSessionConfigEntry("session.intra_op.allow_spinning", "0");
+                    } catch { }
+                    int dmlDeviceId = ResolveDirectMlDeviceId();
+                    try {
+                        // Use native AppendExecutionProvider_DML(deviceId) which works reliably across
+                        // Microsoft.ML.OnnxRuntime.DirectML 1.23.x without requiring plugin EP registration.
+                        options.AppendExecutionProvider_DML(dmlDeviceId);
+                    } catch (Exception dmlEx) {
+                        if (devices.Count > 0) {
+                            Log.Warning(dmlEx, "AppendExecutionProvider_DML({DeviceId}) failed, retrying via OrtEpDevice.", dmlDeviceId);
+                            try {
+                                var d = devices.TryGetValue(dmlDeviceId, out var selected)
+                                    ? selected : devices.Values.First();
+                                options.AppendExecutionProvider(
+                                    OrtEnv.Instance(),
+                                    new List<OrtEpDevice> { d },
+                                    new Dictionary<string, string> { }
+                                );
+                            } catch {
+                                options.Dispose();
+                                throw;
+                            }
+                        } else {
+                            options.Dispose();
+                            throw;
+                        }
+                    }
                     break;
                 case "WebGPU":
                     options.AppendExecutionProvider(
@@ -430,6 +487,18 @@ namespace OpenUtau.Core {
                     break;
             }
             return options;
+        }
+
+        private static int ResolveDirectMlDeviceId() {
+            int preferred = Preferences.Default.OnnxGpu;
+            var gpus = getGpuInfo();
+            if (gpus.Count == 0) {
+                return Math.Max(0, preferred);
+            }
+            if (gpus.Any(g => g.deviceId == preferred)) {
+                return preferred;
+            }
+            return gpus[0].deviceId;
         }
 
         private static string getCachedModelPath(byte[] model) {

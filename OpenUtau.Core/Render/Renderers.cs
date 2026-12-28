@@ -1,8 +1,18 @@
+// ============================================================================
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 25 ธันวาคม 2569 / 25 December 2026
+// 2. ชื่อไฟล์: Renderers.cs
+// 3. ลำดับเวอร์ชัน: 1.2
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/Render/Renderers.cs
+// 6. รายละเอียดการแก้ไขงาน: เปิดให้ GetSupportedResamplers รองรับทุก Resampler (รวม Worldline และ Hifisampler) ร่วมกับทุก Wavtool (ทั้ง SharpWavtool และ ExeWavtool) และคง case-insensitive CreateRenderer
+// ============================================================================
+
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using OpenUtau.Classic;
+using OpenUtau.Core.Format;
 using OpenUtau.Core.Ustx;
 using OpenUtau.Core.Util;
 
@@ -90,24 +100,28 @@ namespace OpenUtau.Core.Render {
             GetOrCreate(renderer)?.ExpressionGraphSlot ?? renderer;
 
         public static IRenderer? CreateRenderer(string? renderer) {
-            if (renderer == CLASSIC) {
+            if (string.IsNullOrWhiteSpace(renderer)) {
+                return null;
+            }
+            string id = renderer.Trim();
+            if (id.Equals(CLASSIC, StringComparison.OrdinalIgnoreCase) || id.Equals(OPTION_CLASSIC, StringComparison.OrdinalIgnoreCase)) {
                 return new ClassicRenderer();
-            } else if (renderer == MORESAMPLER) {
+            } else if (id.Equals(MORESAMPLER, StringComparison.OrdinalIgnoreCase) || id.Equals(OPTION_MORESAMPLE, StringComparison.OrdinalIgnoreCase)) {
                 return new MoresamplerRenderer();
-            } else if (renderer == WORLDLINE_R2) {
+            } else if (id.Equals(WORLDLINE_R2, StringComparison.OrdinalIgnoreCase)) {
                 return new WorldlineRenderer(version: 20);
-            } else if (renderer == WORLDLINE_R11) {
+            } else if (id.Equals(WORLDLINE_R11, StringComparison.OrdinalIgnoreCase)) {
                 // Before the prefix match below, which maps any WORLDLINE-* to R1.
                 return new WorldlineRenderer(version: 11);
-            } else if (renderer?.StartsWith(WORLDLINE_R.Substring(0, 9)) ?? false) {
+            } else if (id.Equals(OPTION_WORLDLINE, StringComparison.OrdinalIgnoreCase) || id.StartsWith(WORLDLINE_R.Substring(0, 9), StringComparison.OrdinalIgnoreCase)) {
                 return new WorldlineRenderer(version: 10);
-            } else if (renderer == ENUNU) {
+            } else if (id.Equals(ENUNU, StringComparison.OrdinalIgnoreCase)) {
                 return new Enunu.EnunuRenderer();
-            } else if (renderer == VOGEN) {
+            } else if (id.Equals(VOGEN, StringComparison.OrdinalIgnoreCase)) {
                 return new Vogen.VogenRenderer();
-            } else if (renderer == DIFFSINGER) {
+            } else if (id.Equals(DIFFSINGER, StringComparison.OrdinalIgnoreCase)) {
                 return new DiffSinger.DiffSingerRenderer();
-            } else if (renderer == VOICEVOX) {
+            } else if (id.Equals(VOICEVOX, StringComparison.OrdinalIgnoreCase)) {
                 return new Voicevox.VoicevoxRenderer();
             }
             return null;
@@ -124,43 +138,167 @@ namespace OpenUtau.Core.Render {
             return rendererCache.GetOrAdd(renderer ?? string.Empty, CreateRenderer);
         }
 
-        readonly static ConcurrentDictionary<string, object> cacheLockMap
-            = new ConcurrentDictionary<string, object>();
+        // Zero-leak fixed-size striped lock pool (replaces unbounded ConcurrentDictionary).
+        private const int CacheLockStripeCount = 256;
+        private static readonly object[] cacheLockStripes = CreateCacheLockStripes();
+
+        private static object[] CreateCacheLockStripes() {
+            var stripes = new object[CacheLockStripeCount];
+            for (int i = 0; i < stripes.Length; i++) {
+                stripes[i] = new object();
+            }
+            return stripes;
+        }
 
         public static object GetCacheLock(string key) {
-            return cacheLockMap.GetOrAdd(key, _ => new object());
+            int hash = StringComparer.Ordinal.GetHashCode(key ?? string.Empty) & 0x7FFFFFFF;
+            return cacheLockStripes[hash & (CacheLockStripeCount - 1)];
+        }
+
+        // Bounded thread-safe in-memory LRU PCM cache (eliminates redundant disk WAV decoding on replay/edit).
+        private const int MaxPcmCacheEntries = 128;
+        private const long MaxPcmCacheSamples = 32 * 1024 * 1024; // ~128 MB max RAM
+        private static readonly object pcmCacheLock = new object();
+        private static readonly Dictionary<string, LinkedListNode<(string key, float[] samples)>> pcmCacheMap =
+            new Dictionary<string, LinkedListNode<(string key, float[] samples)>>(StringComparer.Ordinal);
+        private static readonly LinkedList<(string key, float[] samples)> pcmCacheLru =
+            new LinkedList<(string key, float[] samples)>();
+        private static long pcmCacheTotalSamples;
+
+        public static bool TryGetCachedPcm(string key, out float[]? samples) {
+            samples = null;
+            if (string.IsNullOrEmpty(key)) {
+                return false;
+            }
+            lock (pcmCacheLock) {
+                if (pcmCacheMap.TryGetValue(key, out var node)) {
+                    pcmCacheLru.Remove(node);
+                    pcmCacheLru.AddFirst(node);
+                    var cached = node.Value.samples;
+                    var copy = new float[cached.Length];
+                    Array.Copy(cached, copy, cached.Length);
+                    samples = copy;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public static void PutCachedPcm(string key, float[] samples) {
+            if (string.IsNullOrEmpty(key) || samples == null || samples.Length == 0) {
+                return;
+            }
+            if (samples.Length > MaxPcmCacheSamples / 4) {
+                return;
+            }
+            var stored = new float[samples.Length];
+            Array.Copy(samples, stored, samples.Length);
+            lock (pcmCacheLock) {
+                if (pcmCacheMap.TryGetValue(key, out var existing)) {
+                    pcmCacheTotalSamples -= existing.Value.samples.Length;
+                    pcmCacheLru.Remove(existing);
+                    pcmCacheMap.Remove(key);
+                }
+                while ((pcmCacheMap.Count >= MaxPcmCacheEntries || pcmCacheTotalSamples + stored.Length > MaxPcmCacheSamples)
+                    && pcmCacheLru.Last != null) {
+                    var oldest = pcmCacheLru.Last;
+                    pcmCacheLru.RemoveLast();
+                    pcmCacheMap.Remove(oldest.Value.key);
+                    pcmCacheTotalSamples -= oldest.Value.samples.Length;
+                }
+                var newNode = new LinkedListNode<(string key, float[] samples)>((key, stored));
+                pcmCacheLru.AddFirst(newNode);
+                pcmCacheMap[key] = newNode;
+                pcmCacheTotalSamples += stored.Length;
+            }
+        }
+
+        public static void RemoveCachedPcm(string key) {
+            if (string.IsNullOrEmpty(key)) {
+                return;
+            }
+            lock (pcmCacheLock) {
+                if (pcmCacheMap.TryGetValue(key, out var node)) {
+                    pcmCacheTotalSamples -= node.Value.samples.Length;
+                    pcmCacheLru.Remove(node);
+                    pcmCacheMap.Remove(key);
+                }
+            }
+        }
+
+        public static void ClearPcmCache() {
+            lock (pcmCacheLock) {
+                pcmCacheMap.Clear();
+                pcmCacheLru.Clear();
+                pcmCacheTotalSamples = 0;
+            }
+        }
+
+        /// <summary>
+        /// Writes a mono 16-bit WAV file atomically via a temporary file so cancellation or crash
+        /// never leaves a half-written corrupted WAV in the disk cache.
+        /// </summary>
+        public static void WriteWavAtomic(string wavPath, float[] samples) {
+            string? dir = System.IO.Path.GetDirectoryName(wavPath);
+            if (!string.IsNullOrEmpty(dir)) {
+                System.IO.Directory.CreateDirectory(dir);
+            }
+            string tempPath = $"{wavPath}.{Guid.NewGuid():N}.tmp";
+            try {
+                Wave.WriteMono16Wav(tempPath, samples);
+                System.IO.File.Move(tempPath, wavPath, overwrite: true);
+            } finally {
+                try {
+                    if (System.IO.File.Exists(tempPath)) {
+                        System.IO.File.Delete(tempPath);
+                    }
+                } catch { }
+            }
         }
 
         public static void ApplyDynamics(RenderPhrase phrase, RenderResult result) {
             const int interval = 5;
-            if (phrase.dynamics == null) {
+            if (phrase.dynamics == null || result.samples == null || result.samples.Length == 0) {
                 return;
             }
+            var samples = result.samples;
+            var dynamics = phrase.dynamics;
+            int sampleCount = samples.Length;
             int startTick = phrase.position - phrase.leading;
             double startMs = result.positionMs - result.leadingMs;
             int startSample = 0;
-            for (int i = 0; i < phrase.dynamics.Length; ++i) {
+            for (int i = 0; i < dynamics.Length; ++i) {
                 int endTick = startTick + interval;
                 double endMs = phrase.timeAxis.TickPosToMsPos(endTick);
-                int endSample = Math.Min((int)((endMs - startMs) / 1000 * 44100), result.samples.Length);
-                float a = phrase.dynamics[i];
-                float b = (i + 1) == phrase.dynamics.Length ? phrase.dynamics[i] : phrase.dynamics[i + 1];
-                for (int j = startSample; j < endSample; ++j) {
-                    result.samples[j] *= a + (b - a) * (j - startSample) / (endSample - startSample);
+                int endSample = Math.Min((int)((endMs - startMs) / 1000.0 * 44100.0), sampleCount);
+                if (endSample > startSample) {
+                    float a = dynamics[i];
+                    float b = (i + 1) == dynamics.Length ? a : dynamics[i + 1];
+                    if (a != 1f || b != 1f) {
+                        if (a == b) {
+                            for (int j = startSample; j < endSample; ++j) {
+                                samples[j] *= a;
+                            }
+                        } else {
+                            float step = (b - a) / (endSample - startSample);
+                            float gain = a;
+                            for (int j = startSample; j < endSample; ++j) {
+                                samples[j] *= gain;
+                                gain += step;
+                            }
+                        }
+                    }
                 }
                 startTick = endTick;
                 startSample = endSample;
+                if (startSample >= sampleCount) {
+                    break;
+                }
             }
         }
 
         public static IReadOnlyList<IResampler> GetSupportedResamplers(IWavtool? wavtool) {
-            if (wavtool is SharpWavtool) {
-                return ToolsManager.Inst.Resamplers;
-            } else {
-                return ToolsManager.Inst.Resamplers
-                    .Where(r => !(r is WorldlineResampler))
-                    .ToArray();
-            }
+            return ToolsManager.Inst.Resamplers;
         }
 
         public static IReadOnlyList<IWavtool> GetSupportedWavtools(IResampler? resampler) {

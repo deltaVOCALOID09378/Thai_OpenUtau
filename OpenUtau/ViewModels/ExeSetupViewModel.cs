@@ -1,4 +1,4 @@
-﻿using ReactiveUI.SourceGenerators;
+using ReactiveUI.SourceGenerators;
 
 namespace OpenUtau.App.ViewModels {
     public partial class ExeSetupViewModel : ViewModelBase {

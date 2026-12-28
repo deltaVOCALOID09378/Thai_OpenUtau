@@ -38,6 +38,13 @@ namespace OpenUtau.UiTest {
         static readonly Lazy<HeadlessUnitTestSession> session = new Lazy<HeadlessUnitTestSession>(() => {
             Log.Logger = new LoggerConfiguration().WriteTo.Sink(Errors).CreateLogger();
             Avalonia.Logging.Logger.Sink = Errors;
+            // Isolate BEFORE the app starts: App initialization touches Preferences/PathManager,
+            // so OPENUTAU_DATA_PATH must be set before StartNew or real user data leaks into tests.
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OPENUTAU_DATA_PATH"))) {
+                string isolatedDataDir = Path.Combine(Path.GetTempPath(), "OpenUtau.UiTest.Data." + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(isolatedDataDir);
+                Environment.SetEnvironmentVariable("OPENUTAU_DATA_PATH", isolatedDataDir);
+            }
             return HeadlessUnitTestSession.StartNew(typeof(TestAppBuilder), AvaloniaTestIsolationLevel.PerAssembly);
         });
 

@@ -410,6 +410,9 @@ namespace OpenUtau.Plugin.Builtin {
         }
         protected override bool NoGap => true;
 
+        // [About_Project.md M2] Standard 1.0x consonant width (CV/V >= 60%, VC 30-40%, CCV/C_C <= 5%)
+        protected override double ConsonantWidthMultiplier => 1.0;
+
         protected override double GetTransitionBasicLengthMs(string alias, int tone, PhonemeAttributes attr) {
             double otoLength = GetTransitionBasicLengthMsByOto(alias, tone, attr);
 

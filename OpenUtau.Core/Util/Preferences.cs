@@ -1,10 +1,10 @@
 // ============================================================================
-// Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
-// File Name    : Preferences.cs
-// Version      : 1.6
-// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
-// File Location: OpenUtau.Core/Util/Preferences.cs
-// Description  : User preferences persistence with Classic (MoresampleR + SimpleW) fresh-install default, renderer mode normalization, and FileSystemSafety atomic writes.
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 20 ธันวาคม 2569 / 20 December 2026
+// 2. ชื่อไฟล์: Preferences.cs
+// 3. ลำดับเวอร์ชัน: 1.7
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/Util/Preferences.cs
+// 6. รายละเอียดการแก้ไขงาน: ปรับค่าเริ่มต้นมาตรฐาน v4.0.1 ให้รองรับ DirectML บน Windows, ใช้ Convergence Wavtool + PreRender + Multi-core Render Threads สำหรับเสียง UTAU ที่ไวและสมจริง และเปิด RealTimePitchMode เริ่มต้นสำหรับ AutoPitch Writer อัตโนมัติ
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -75,7 +75,7 @@ namespace OpenUtau.Core.Util {
 
         public static string ResolveDefaultTrackColor() {
             var name = Default?.DefaultTrackColor;
-            return string.IsNullOrWhiteSpace(name) ? "Blue" : name;
+            return string.IsNullOrWhiteSpace(name) ? "Crimson" : name;
         }
 
         static void EnsureOverlayScrollbars() {
@@ -122,7 +122,7 @@ namespace OpenUtau.Core.Util {
                 Default.DefaultWavtools = new Dictionary<string, string>();
             }
             if (!Default.DefaultWavtools.ContainsKey(Renderers.CLASSIC)) {
-                Default.DefaultWavtools[Renderers.CLASSIC] = "simple";
+                Default.DefaultWavtools[Renderers.CLASSIC] = "convergence";
             }
             EnsureDefaultShortcuts();
             EnsureOverlayScrollbars();
@@ -231,7 +231,10 @@ namespace OpenUtau.Core.Util {
                         Default.Beta = false;
                     }
                     if (!new[] { "stable", "beta", "alpha" }.Contains(Default.Channel)) Default.Channel = "stable";
-                    if (!Onnx.getRunnerOptions().Contains(Default.OnnxRunner)) Default.OnnxRunner = string.Empty;
+                    var runnerOptions = Onnx.getRunnerOptions();
+                    var matchedRunner = runnerOptions.FirstOrDefault(
+                        r => string.Equals(r, Default.OnnxRunner, StringComparison.OrdinalIgnoreCase));
+                    Default.OnnxRunner = matchedRunner ?? string.Empty;
                     if (OS.IsWindows()) Default.WinePath = string.Empty;
                     if (Default.Theme != null) {
                         Default.ThemeName = Default.Theme switch {
@@ -324,11 +327,11 @@ namespace OpenUtau.Core.Util {
             public bool ShowKeyScaleOnPianoRoll = false;
             public bool UseTrackColor = true;
             public bool TintPianoRollBackgroundWithTrackColor = false;
-            public string DefaultTrackColor = "Blue";
+            public string DefaultTrackColor = "Crimson";
             public bool ClearCacheOnQuit = false;
-            public bool PreRender = false;
+            public bool PreRender = true;
             public bool UseModernPlayhead = true;
-            public int NumRenderThreads = 2;
+            public int NumRenderThreads = Math.Clamp(Environment.ProcessorCount / 2, 2, 8);
             public string DefaultRenderer = Renderers.OPTION_CLASSIC;
             public int WorldlineR = 0;
             public string OnnxRunner = string.Empty;
@@ -400,7 +403,7 @@ namespace OpenUtau.Core.Util {
             public bool PlaySineWhenNoSinger = true;
             /// <summary>Legacy; migrated to <see cref="RealTimePitchMode"/> on load.</summary>
             public bool RealTimePitchGeneration = false;
-            public int RealTimePitchMode = (int)LivePitchMode.Off;
+            public int RealTimePitchMode = (int)LivePitchMode.Normal;
             public bool ShowVibrato = true;
             public bool ShowPitch = true;
             public bool ShowFinalPitch = true;
@@ -416,7 +419,7 @@ namespace OpenUtau.Core.Util {
             public double ThemeEditorPanelWidth = 300;
             public double NotePropertiesPanelWidth = 350;
             public Dictionary<string, string> DefaultResamplers = new Dictionary<string, string>();
-            public Dictionary<string, string> DefaultWavtools = new Dictionary<string, string> { { Renderers.CLASSIC, "simple" } };
+            public Dictionary<string, string> DefaultWavtools = new Dictionary<string, string> { { Renderers.CLASSIC, "convergence" } };
             public string LyricHelper = string.Empty;
             public bool LyricsHelperBrackets = false;
             public bool RenderStatusInTrackBar = true;

@@ -29,7 +29,12 @@ Description  : Builtin Phonemizer plugin project configuration upgraded to .NET 
     <Compile Remove="Dictionary\**" />
     <EmbeddedResource Remove="Dictionary\**" />
     <None Remove="Dictionary\**" />
-    <EmbeddedResource Include="Dictionary\English-ARP.txt" LogicalName="OpenUtau.Plugin.Builtin.Dictionary.English-ARP.txt" />
+    <EmbeddedResource Include="Dictionary\English-ARP.txt" LogicalName="OpenUtau.Plugin.Builtin.Dictionary.English-ARP.txt" Condition="Exists('Dictionary\English-ARP.txt')" />
+    <EmbeddedResource Include="Dictionary\English_Arpasing\English-ARP.txt" LogicalName="OpenUtau.Plugin.Builtin.Dictionary.English-ARP.txt" Condition="!Exists('Dictionary\English-ARP.txt') And Exists('Dictionary\English_Arpasing\English-ARP.txt')" />
+    <EmbeddedResource Include="Dictionary\TH-VCCV_Dict.txt" LogicalName="OpenUtau.Plugin.Builtin.Dictionary.TH-VCCV_Dict.txt" Condition="Exists('Dictionary\TH-VCCV_Dict.txt')" />
+    <EmbeddedResource Include="Dictionary\TH_VCCV_Dictionary\TH-VCCV_Dict.txt" LogicalName="OpenUtau.Plugin.Builtin.Dictionary.TH-VCCV_Dict.txt" Condition="!Exists('Dictionary\TH-VCCV_Dict.txt') And Exists('Dictionary\TH_VCCV_Dictionary\TH-VCCV_Dict.txt')" />
+    <EmbeddedResource Include="Dictionary\TH-ARP_Dict.txt" LogicalName="OpenUtau.Plugin.Builtin.Dictionary.TH-ARP_Dict.txt" Condition="Exists('Dictionary\TH-ARP_Dict.txt')" />
+    <EmbeddedResource Include="Dictionary\TH_VCCV_Dictionary\TH-ARP_Dict.txt" LogicalName="OpenUtau.Plugin.Builtin.Dictionary.TH-ARP_Dict.txt" Condition="!Exists('Dictionary\TH-ARP_Dict.txt') And Exists('Dictionary\TH_VCCV_Dictionary\TH-ARP_Dict.txt')" />
   </ItemGroup>
 
   <ItemGroup>

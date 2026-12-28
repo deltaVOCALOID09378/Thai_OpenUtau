@@ -63,16 +63,12 @@
                      Width="280" 
                      CornerRadius="2"/>
                      
-        <!-- ข้อความลิขสิทธิ์องค์กร (ใช้ตัวพิมพ์ใหญ่และช่องไฟเพื่อความพรีเมียม) -->
-        <TextBlock Grid.Row="3"
-                   Foreground="#808080" 
-                   FontSize="11" 
-                   FontWeight="Regular"
-                   TextAlignment="Center"
-                   LetterSpacing="1"
-                   Opacity="0.6">
-            THAI OPENUTAU BY DELTA SYNTH
-        </TextBlock>
+        <!-- Wordmark ตัวอักษรแบรนด์แบบใหม่ระดับสตูดิโอ -->
+        <Image Grid.Row="3"
+               Height="38"
+               HorizontalAlignment="Center"
+               Source="/Assets/logotype-w.png"
+               RenderOptions.BitmapInterpolationMode="HighQuality"/>
         
     </Grid>
 </Border>

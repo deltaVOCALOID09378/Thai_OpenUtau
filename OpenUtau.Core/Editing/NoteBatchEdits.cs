@@ -1,3 +1,12 @@
+// ============================================================================
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 20 ธันวาคม 2569 / 20 December 2026
+// 2. ชื่อไฟล์: NoteBatchEdits.cs
+// 3. ลำดับเวอร์ชัน: 1.1
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/Editing/NoteBatchEdits.cs
+// 6. รายละเอียดการแก้ไขงาน: แก้บั๊ก vibrato.period (18ms -> 175ms), เสริม try/finally และ safe DeletePitchPoint ใน AutoPitchVibrato, ข้าม vibrato บนโน้ตสั้นกว่า 240 tick และเพิ่มทรงพิตช์ Scoop-In กับ Thai-Melisma
+// ============================================================================
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -1081,35 +1090,41 @@ namespace OpenUtau.Core.Editing {
         }
 
         public void Run(UProject project, UVoicePart part, List<UNote> selectedNotes, DocManager docManager) {
-            var notes = selectedNotes.Count > 0 ? selectedNotes : part.notes.ToList();
+            if (project == null || part == null || docManager == null) return;
+            var notes = (selectedNotes != null && selectedNotes.Count > 0) ? selectedNotes : part.notes.ToList();
             if (notes.Count == 0) return;
             docManager.StartUndoGroup("command.batch.note", true);
-            int totalNotes = notes.Count;
-            int count = 0;
-            var random = new Random();
-            string[] availableShapes = { "W-shape", "Thunderbolt", "Pitch-drop/Rise", "Slope", "U pitch-drop", "Pitchdent" };
+            try {
+                int totalNotes = notes.Count;
+                int count = 0;
+                var random = new Random();
+                string[] availableShapes = { "W-shape", "Thunderbolt", "Pitch-drop/Rise", "Slope", "U pitch-drop", "Pitchdent", "Scoop-In", "Thai-Melisma" };
 
-            foreach (var note in notes) {
-                string currentShape = shapeMode == "Random Mix" ? availableShapes[random.Next(availableShapes.Length)] : shapeMode;
-                var newPitch = CreatePitchForShape(currentShape, random);
-                docManager.ExecuteCmd(new ResetPitchPointsCommand(part, note));
-                int index = 0;
-                foreach (var point in newPitch.data) {
-                    docManager.ExecuteCmd(new AddPitchPointCommand(part, note, point, index));
-                    index++;
+                foreach (var note in notes) {
+                    if (note == null || note.pitch == null) continue;
+                    string currentShape = shapeMode == "Random Mix" ? availableShapes[random.Next(availableShapes.Length)] : shapeMode;
+                    var newPitch = CreatePitchForShape(currentShape, random);
+                    docManager.ExecuteCmd(new ResetPitchPointsCommand(part, note));
+                    int index = 0;
+                    foreach (var point in newPitch.data) {
+                        docManager.ExecuteCmd(new AddPitchPointCommand(part, note, point, index));
+                        index++;
+                    }
+                    while (note.pitch.data.Count > index) {
+                        docManager.ExecuteCmd(new DeletePitchPointCommand(part, note, index));
+                    }
+
+                    var vibrato = note.duration >= 240 ? CreateVibratoForShape(currentShape) : new UVibrato { length = 0 };
+                    docManager.ExecuteCmd(new SetVibratoCommand(part, note, vibrato));
+                    docManager.ExecuteCmd(new VibratoLengthCommand(part, note, vibrato.length));
+                    count++;
+                    docManager.ExecuteCmd(new ProgressBarNotification(count * 100.0 / totalNotes, "AutoPitch..."));
                 }
-                docManager.ExecuteCmd(new DeletePitchPointCommand(part, note, index));
-                docManager.ExecuteCmd(new DeletePitchPointCommand(part, note, index));
-
-                var vibrato = CreateVibratoForShape(currentShape);
-                docManager.ExecuteCmd(new SetVibratoCommand(part, note, vibrato));
-                docManager.ExecuteCmd(new VibratoLengthCommand(part, note, vibrato.length));
-                count++;
-                docManager.ExecuteCmd(new ProgressBarNotification(count * 100.0 / totalNotes, "AutoPitch..."));
+                docManager.ExecuteCmd(new ProgressBarNotification(0, ""));
+                docManager.ExecuteCmd(new ShowPitchNotification());
+            } finally {
+                docManager.EndUndoGroup();
             }
-            docManager.ExecuteCmd(new ProgressBarNotification(0, ""));
-            docManager.ExecuteCmd(new ShowPitchNotification());
-            docManager.EndUndoGroup();
         }
 
         private static UPitch CreatePitchForShape(string shape, Random random) {
@@ -1150,6 +1165,18 @@ namespace OpenUtau.Core.Editing {
                     pitch.data.Add(new PitchPoint(0, -1.8f + jitter(), PitchPointShape.io));
                     pitch.data.Add(new PitchPoint(20, 0, PitchPointShape.io));
                     break;
+                case "Scoop-In":
+                    pitch.data.Add(new PitchPoint(-35, 0, PitchPointShape.io));
+                    pitch.data.Add(new PitchPoint(-5, -2.0f + jitter(), PitchPointShape.io));
+                    pitch.data.Add(new PitchPoint(40, 0, PitchPointShape.io));
+                    break;
+                case "Thai-Melisma":
+                    pitch.data.Add(new PitchPoint(-35, 0, PitchPointShape.io));
+                    pitch.data.Add(new PitchPoint(0, -1.4f + jitter(), PitchPointShape.io));
+                    pitch.data.Add(new PitchPoint(35, 1.0f + jitter(), PitchPointShape.io));
+                    pitch.data.Add(new PitchPoint(75, -0.6f + jitter(), PitchPointShape.io));
+                    pitch.data.Add(new PitchPoint(110, 0, PitchPointShape.io));
+                    break;
                 default:
                     pitch.data.Add(new PitchPoint(-40, 0, PitchPointShape.io));
                     pitch.data.Add(new PitchPoint(0, 0, PitchPointShape.io));
@@ -1160,9 +1187,9 @@ namespace OpenUtau.Core.Editing {
 
         private static UVibrato CreateVibratoForShape(string shape) {
             var vibrato = new UVibrato();
-            if (shape == "W-shape" || shape == "Slope" || shape == "Pitch-drop/Rise") {
+            if (shape == "W-shape" || shape == "Slope" || shape == "Pitch-drop/Rise" || shape == "Thai-Melisma") {
                 vibrato.length = 65;
-                vibrato.period = 18;
+                vibrato.period = 175;
                 vibrato.depth = 28;
                 vibrato.@in = 25;
                 vibrato.@out = 15;

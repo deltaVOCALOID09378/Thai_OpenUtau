@@ -1,12 +1,12 @@
 #nullable enable
 // ============================================================================
-// 1. วัน/เดือน/ปี: 10 พฤศจิกายน พ.ศ. 2569 / 10 November 2026
+// 1. วัน/เดือน/ปี: 27 ธันวาคม พ.ศ. 2569 / 27 December 2026
 // 2. ชื่อไฟล์โค้ด: ThaiVCVPhonemizer.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 3.1
-// 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & Gemini AI [ Original by Patiphat Wongyai (Delta) ]
+// 3. ลำดับเวอร์ชันของไฟล์: 3.5
+// 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by Patiphat Wongyai (Delta) ]
 // 5. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Plugin.Builtin/ThaiVCVPhonemizer.cs
-// 6. รายละเอียดการแก้ไข: ปรับปรุงการแบ่งสัดส่วนเวลาตามหลักทศนิยม ยืดหยุ่นตามความยาวโน้ต: พยัญชนะต้นไม่เกิน 5-7%
-//                       และตัวสะกดท้าย [v c] ขยายกว้างขึ้นเป็น 30-40% ปลดล็อกค่าคงที่ ticks ให้สอดรับกับทุกโน้ต
+// 6. รายละเอียดการแก้ไข: ผสานกฏพื้นที่ "+" / "+~" / "+*" ตามโปรแกรมตัวทางการผ่าน ThaiPlusExtensionHelper
+//                       ควบคู่สัดส่วนเวลา About_Project.md ข้อ M2 (CCV <= 5%, VC 30-40%, C- = 10%, V- = 20-30%)
 // ============================================================================
 
 using System;
@@ -36,7 +36,7 @@ namespace OpenUtau.Plugin.Builtin {
         };
 
         static readonly string[] endingConsonants = new string[] {
-            "b", "d", "g", "k", "m", "n", "w", "y"
+            "b", "ch", "d", "f", "g", "h", "j", "k", "kh", "l", "m", "n", "p", "ph", "r", "s", "t", "th", "w", "y"
         };
 
         private static readonly List<(string Key, string Value)> VowelMapping = new List<(string Key, string Value)> {
@@ -253,38 +253,17 @@ namespace OpenUtau.Plugin.Builtin {
                 }
             }
 
+            var syllableSpans = ThaiPlusExtensionHelper.ResolveSyllableSpans(notes, syllables.Length);
+
             for (int sIdx = 0; sIdx < syllables.Length; sIdx++) {
                 string syllable = syllables[sIdx];
                 List<string> aliases = new List<string>();
                 
-                // คำนวณช่วงเวลาของพยางค์บนตัวโน้ตอย่างเที่ยงตรง (Safe Sub-Interval Division)
-                int targetNoteIdx;
-                int sylStartPos;
-                int sylEndPos;
-                Note currentNote;
-
-                if (syllables.Length <= notes.Length) {
-                    targetNoteIdx = sIdx;
-                    currentNote = notes[targetNoteIdx];
-                    sylStartPos = currentNote.position - firstNote.position;
-                    sylEndPos = sylStartPos + currentNote.duration;
-                } else {
-                    if (sIdx < notes.Length - 1) {
-                        targetNoteIdx = sIdx;
-                        currentNote = notes[targetNoteIdx];
-                        sylStartPos = currentNote.position - firstNote.position;
-                        sylEndPos = sylStartPos + currentNote.duration;
-                    } else {
-                        targetNoteIdx = notes.Length - 1;
-                        currentNote = notes[targetNoteIdx];
-                        int sharedCount = syllables.Length - (notes.Length - 1);
-                        int subIdx = sIdx - (notes.Length - 1);
-                        int baseStart = currentNote.position - firstNote.position;
-                        int dur = currentNote.duration / sharedCount;
-                        sylStartPos = baseStart + subIdx * dur;
-                        sylEndPos = (subIdx == sharedCount - 1) ? (baseStart + currentNote.duration) : (sylStartPos + dur);
-                    }
-                }
+                // คำนวณช่วงเวลาของพยางค์ตามกฏพื้นที่ "+" / "+~" / "+*" ของโปรแกรมตัวทางการ
+                var span = syllableSpans[sIdx];
+                Note currentNote = span.TargetNote;
+                int sylStartPos = span.StartPos;
+                int sylEndPos = span.EndPos;
                 int noteDuration = Math.Max(10, sylEndPos - sylStartPos);
 
                 bool forceClose = false;
@@ -340,8 +319,8 @@ namespace OpenUtau.Plugin.Builtin {
                 if (aliases.Count == 0) aliases.Add(string.IsNullOrEmpty(syllable) ? "a" : syllable);
                 
                 bool firstHasVowel = aliases.Count > 0 && vowels.Any(v => aliases[0].Contains(v));
-                double consRatio = Math.Clamp(0.05 + 0.02 * Math.Min(1.0, (double)noteDuration / 480.0), 0.05, 0.07);
-                double vcRatio = Math.Clamp(0.33 + 0.05 * Math.Min(1.0, (double)noteDuration / 480.0), 0.30, 0.40);
+                double consRatio = Math.Clamp(0.01 + 0.02 * Math.Min(1.0, (double)noteDuration / 480.0), 0.01, 0.03);
+                double vcRatio = Math.Clamp(0.30 + 0.05 * Math.Min(1.0, (double)noteDuration / 480.0), 0.30, 0.40);
                 int vcPosition = (int)Math.Round(noteDuration * (1.0 - vcRatio));
 
                 for (int i = 0; i < aliases.Count; i++) {
@@ -353,7 +332,9 @@ namespace OpenUtau.Plugin.Builtin {
                         if (!firstHasVowel && i == 1) {
                             position = (int)Math.Round(noteDuration * consRatio);
                         } else if (alias == "-" || alias.EndsWith("-")) {
-                            position = (int)Math.Round(noteDuration * 0.95);
+                            bool hasEndingConsonant = aliases.Count > 2 || (i > 0 && vowels.All(v => !aliases[i - 1].EndsWith(v)));
+                            double tailRatio = hasEndingConsonant ? 0.90 : 0.75;
+                            position = (int)Math.Round(noteDuration * tailRatio);
                         } else if (i == aliases.Count - 1 || (aliases.Count > 1 && i == aliases.Count - 2 && aliases[aliases.Count - 1].EndsWith("-"))) {
                             position = vcPosition;
                         } else {

@@ -1,11 +1,12 @@
 // ============================================================================
-// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
-// File Name    : SplashWindow.axaml.cs
-// Version      : 1.6
-// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
-// File Location: OpenUtau/Views/SplashWindow.axaml.cs
-// Description  : Fast-handoff startup coordinator guaranteeing sub-second MainWindow presentation while Singers, External Plugins, and WASAPI Audio finish asynchronously.
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 20 ธันวาคม 2569 / 20 December 2026
+// 2. ชื่อไฟล์: SplashWindow.axaml.cs
+// 3. ลำดับเวอร์ชัน: 1.7
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau/Views/SplashWindow.axaml.cs
+// 6. รายละเอียดการแก้ไขงาน: เพิ่มระบบสำรองอัตโนมัติ (Fallback Chain: NAudio -> MiniAudio -> SDL3) ใน InitAudio เพื่อป้องกันการค้างที่ DummyAudioOutput จนเสียงเงียบ
 // ============================================================================
+
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -124,11 +125,13 @@ namespace OpenUtau.App.Views {
 
         private static void InitAudio() {
             Log.Information("Initializing audio.");
+            bool initialized = false;
             if (OS.IsWindows() && Core.Util.Preferences.Default.AudioBackEnd == 0 && Core.Util.Preferences.Default.PreferPortAudio != true) {
                 try {
                     PlaybackManager.Inst.AudioOutput = new NAudioOutput();
+                    initialized = true;
                 } catch (Exception e0) {
-                    Log.Error(e0, "Failed to init NAudio");
+                    Log.Error(e0, "Failed to init NAudio; attempting fallback audio backends.");
                 }
             } else {
                 switch (Core.Util.Preferences.Default.AudioBackEnd) {
@@ -136,20 +139,51 @@ namespace OpenUtau.App.Views {
                     case 1:
                         try {
                             PlaybackManager.Inst.AudioOutput = new Audio.MiniAudioOutput();
+                            initialized = true;
                         } catch (Exception e1) {
-                            Log.Error(e1, "Failed to init MiniAudio");
+                            Log.Error(e1, "Failed to init MiniAudio; attempting fallback audio backends.");
                         }
                         break;
                     case 2:
                         try {
                             PlaybackManager.Inst.AudioOutput = new Audio.SDL3AudioOutput();
+                            initialized = true;
                         } catch (Exception e2) {
-                            Log.Error(e2, "Failed to init SDL3 Audio");
+                            Log.Error(e2, "Failed to init SDL3 Audio; attempting fallback audio backends.");
                         }
                         break;
                 }
             }
-            Log.Information("Initialized audio.");
+
+            // Automatic fallback chain so playback never stays stuck on DummyAudioOutput.
+            if (!initialized && OS.IsWindows() && Core.Util.Preferences.Default.AudioBackEnd != 0) {
+                try {
+                    PlaybackManager.Inst.AudioOutput = new NAudioOutput();
+                    initialized = true;
+                    Log.Information("Audio fallback succeeded using NAudioOutput.");
+                } catch (Exception ex) {
+                    Log.Warning(ex, "Audio fallback to NAudioOutput failed.");
+                }
+            }
+            if (!initialized) {
+                try {
+                    PlaybackManager.Inst.AudioOutput = new Audio.MiniAudioOutput();
+                    initialized = true;
+                    Log.Information("Audio fallback succeeded using MiniAudioOutput.");
+                } catch (Exception ex) {
+                    Log.Warning(ex, "Audio fallback to MiniAudioOutput failed.");
+                }
+            }
+            if (!initialized) {
+                try {
+                    PlaybackManager.Inst.AudioOutput = new Audio.SDL3AudioOutput();
+                    initialized = true;
+                    Log.Information("Audio fallback succeeded using SDL3AudioOutput.");
+                } catch (Exception ex) {
+                    Log.Error(ex, "All audio backends failed to initialize; audio output will remain DummyAudioOutput.");
+                }
+            }
+            Log.Information("Initialized audio ({Backend}).", PlaybackManager.Inst.AudioOutput?.GetType().Name ?? "null");
         }
     }
 }

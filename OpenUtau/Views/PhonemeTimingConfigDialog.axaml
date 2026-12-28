@@ -4,8 +4,8 @@
         x:DataType="vm:PhonemeTimingConfigViewModel"
         x:Class="OpenUtau.App.Views.PhonemeTimingConfigDialog"
         Title="DELTA SYNTH - Phoneme Timing &amp; Ratio Balancer"
-        Width="700" Height="680"
-        CanResize="False"
+        Width="700" Height="680" MinWidth="620" MinHeight="500"
+        CanResize="True"
         WindowStartupLocation="CenterOwner"
         Background="#141414"
         FontFamily="Leelawadee UI, Segoe UI, sans-serif">

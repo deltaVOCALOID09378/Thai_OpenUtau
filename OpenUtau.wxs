@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+============================================================================
+Date         : 16/12/2026 (B.E. 2569 / A.D. 2026)
+File Name    : OpenUtau.wxs
+Version      : 1.0
+Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+File Location: OpenUtau.wxs
+Description  : WiX v5 Windows Installer (.msi) package definition for Thai OpenUtau v4.0.1 x64 with embedded high-compression CAB, Start Menu & Desktop shortcuts, ARP branding, and .ustx file association.
+============================================================================
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="Thai OpenUtau"
+           Manufacturer="DELTA SYNTH"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="8D4E7B6A-5F2C-4E1A-9B3D-7C8F1A2E4B50"
+           Language="1033"
+           Scope="perMachine">
+
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="AppIcon.ico" SourceFile="OpenUtau\Assets\Thai OpenUtau Logo.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/deltaVOCALOID09378/Thai_OpenUtau" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="Thai OpenUtau" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="Thai OpenUtau" />
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder" />
+
+    <ComponentGroup Id="MainAppComponent" Directory="INSTALLFOLDER">
+      <Component Id="OpenUtauMainExe" Guid="9B1C2D3E-4F5A-6B7C-8D9E-0F1A2B3C4D5E">
+        <File Id="OpenUtauExeFile" Source="Publish\OpenUtau.exe" KeyPath="yes" />
+        <Shortcut Id="StartMenuShortcut"
+                  Directory="ApplicationProgramsFolder"
+                  Name="Thai OpenUtau"
+                  Description="Thai OpenUtau Vocal Synthesis Suite by DELTA SYNTH"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="AppIcon.ico"
+                  Advertise="yes" />
+        <Shortcut Id="DesktopShortcut"
+                  Directory="DesktopFolder"
+                  Name="Thai OpenUtau"
+                  Description="Thai OpenUtau Vocal Synthesis Suite by DELTA SYNTH"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="AppIcon.ico"
+                  Advertise="yes" />
+        <ProgId Id="ThaiOpenUtau.USTX" Description="OpenUtau Project File (.ustx)" Icon="OpenUtauExeFile" IconIndex="0">
+          <Extension Id="ustx" ContentType="application/x-openutau-ustx">
+            <Verb Id="open" Command="Open" TargetFile="OpenUtauExeFile" Argument='"%1"' />
+          </Extension>
+        </ProgId>
+      </Component>
+      <Component Id="StartMenuFolderCleanup" Directory="ApplicationProgramsFolder" Guid="A1B2C3D4-E5F6-4789-ABCD-EF0123456789">
+        <RemoveFolder Id="RemoveAppProgramsFolder" On="uninstall" />
+        <RegistryValue Root="HKCU" Key="Software\DELTA SYNTH\Thai OpenUtau" Name="Installed" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <ComponentGroup Id="PublishedPayload" Directory="INSTALLFOLDER">
+      <Files Include="Publish\**">
+        <Exclude Files="Publish\OpenUtau.exe" />
+      </Files>
+    </ComponentGroup>
+
+    <Feature Id="MainApplication" Title="Thai OpenUtau v$(var.ProductVersion)" Level="1">
+      <ComponentGroupRef Id="MainAppComponent" />
+      <ComponentGroupRef Id="PublishedPayload" />
+    </Feature>
+  </Package>
+</Wix>

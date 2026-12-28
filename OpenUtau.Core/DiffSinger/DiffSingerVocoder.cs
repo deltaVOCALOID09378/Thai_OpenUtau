@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using K4os.Hash.xxHash;
 using Microsoft.ML.OnnxRuntime;
@@ -21,7 +21,7 @@ namespace OpenUtau.Core.DiffSinger {
         public string mel_scale => config.mel_scale;
         public bool pitch_controllable => config.pitch_controllable;
 
-        public DsVocoder(string location) {
+        public DsVocoder(string location, OnnxRunnerChoice runnerChoice = OnnxRunnerChoice.Default) {
             byte[] model;
             try {
                 Location = location;
@@ -48,7 +48,7 @@ namespace OpenUtau.Core.DiffSinger {
                     new string[] { Path.GetFileName(location), "https://github.com/xunmengshe/OpenUtau/wiki/Vocoders" });
             }
             hash = XXH64.DigestOf(model);
-            session = Onnx.getInferenceSession(model);
+            session = Onnx.getInferenceSession(model, runnerChoice);
         }
 
         public float frameMs() {

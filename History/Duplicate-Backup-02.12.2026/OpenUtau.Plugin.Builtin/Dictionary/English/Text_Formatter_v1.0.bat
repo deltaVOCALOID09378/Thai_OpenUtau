@@ -34,7 +34,7 @@ if "%~1"=="" (
 
 :: Build PowerShell Script to handle Regex and String Manipulation securely
 set "PS_SCRIPT=$ErrorActionPreference = 'Stop'; $failed = $false; "
-set "PS_SCRIPT=!PS_SCRIPT! $inputPath = $env:TARGET_FILE; "
+set "PS_SCRIPT=!PS_SCRIPT! $inputPath = %~1; "
 set "PS_SCRIPT=!PS_SCRIPT! $filesToProcess = @(); "
 set "PS_SCRIPT=!PS_SCRIPT! if (Test-Path -Path $inputPath -PathType Container) { $filesToProcess = Get-ChildItem -Path $inputPath -Filter *.txt | Select-Object -ExpandProperty FullName; } else { $filesToProcess += $inputPath; } "
 

@@ -36,9 +36,13 @@ namespace OpenUtau.Core.Render {
                 lock (Lock) {
                     // Post as soon as the throttle window after the last post has
                     // elapsed; requests arriving in the meantime merge into it.
-                    var deadline = Math.Max(lastPost + ThrottleMs, Environment.TickCount64);
-                    while (Environment.TickCount64 < deadline) {
-                        Monitor.Wait(Lock, 10);
+                    var now = Environment.TickCount64;
+                    var deadline = Math.Max(lastPost + ThrottleMs, now);
+                    while ((now = Environment.TickCount64) < deadline) {
+                        int waitMs = (int)Math.Min(ThrottleMs, deadline - now);
+                        if (waitMs > 0) {
+                            Monitor.Wait(Lock, waitMs);
+                        }
                     }
                     if (!dirty) {
                         // Nothing was requested in time: the pump retires.
@@ -48,7 +52,12 @@ namespace OpenUtau.Core.Render {
                     dirty = false;
                     lastPost = Environment.TickCount64;
                 }
-                DocManager.Inst.ExecuteCmd(new WaveformReadyNotification());
+                var post = DocManager.Inst.PostOnUIThread;
+                if (post != null) {
+                    post(() => DocManager.Inst.ExecuteCmd(new WaveformReadyNotification()));
+                } else {
+                    DocManager.Inst.ExecuteCmd(new WaveformReadyNotification());
+                }
             }
         }
     }

@@ -294,6 +294,7 @@ namespace OpenUtau.Plugin.Builtin {
                 }
 
                 int totalDuration = notes.Sum(n => n.duration);
+                // [About_Project.md M2] CV/V >= 60%, VC = 30-40% (cap VC at 40% of note)
                 int vcLength = 120;
                 var nextAttr = nextNeighbour.Value.phonemeAttributes?.FirstOrDefault(attr => attr.index == 0) ?? default;
                 if (singer != null && singer.TryGetMappedOto(nextLyric, nextNeighbour.Value.tone + (nextAttr.toneShift ?? GetParentToneShift()), nextAttr.voiceColor ?? GetParentVoiceColor(), out var oto)) {
@@ -305,7 +306,7 @@ namespace OpenUtau.Plugin.Builtin {
                     }
                 }
                 // vcLength depends on the Vel of the next note
-                vcLength = Convert.ToInt32(Math.Min(totalDuration / 2, vcLength * (nextAttr.consonantStretchRatio ?? GetParentConsonantStretchRatio())));
+                vcLength = Convert.ToInt32(Math.Min(totalDuration * 0.40, vcLength * (nextAttr.consonantStretchRatio ?? GetParentConsonantStretchRatio())));
 
                 return new Result {
                     phonemes = new Phoneme[] {

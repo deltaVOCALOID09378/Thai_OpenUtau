@@ -184,7 +184,7 @@ namespace OpenUtau.App.Controls {
                 return;
             }
             const double verticalInset = 2; // outer header margin top + bottom
-            double cap = ViewConstants.TrackHeightMax - verticalInset;
+            double cap = ViewConstants.TrackHeightDefault - verticalInset;
             double h = TrackHeight;
             double available = h > 0 ? h - verticalInset : cap;
             double side = Math.Max(0, Math.Min(available, cap));
@@ -198,6 +198,7 @@ namespace OpenUtau.App.Controls {
             if (ViewModel != null) {
                 ViewModel.IsSingerVisible = trackHeight >= ViewConstants.TrackHeightDelta * 3;
                 ViewModel.IsPhonemizerVisible = trackHeight >= ViewConstants.TrackHeightDelta * 4;
+                ViewModel.IsRendererVisible = trackHeight >= ViewConstants.TrackHeightDelta * 5;
             }
             RefreshChipLayout();
         }
@@ -286,6 +287,18 @@ namespace OpenUtau.App.Controls {
             args.Handled = true;
         }
 
+        void RendererButtonClicked(object sender, RoutedEventArgs args) {
+            ViewModel?.RefreshRenderers();
+            if (ViewModel?.RenderersMenuItems?.Count > 0) {
+                RenderersMenu.Open((Control)sender);
+            }
+            args.Handled = true;
+        }
+
+        void RendererButtonContextRequested(object sender, ContextRequestedEventArgs args) {
+            args.Handled = true;
+        }
+
         void VolumeFaderPointerPressed(object sender, PointerPressedEventArgs args) {
             if (args.GetCurrentPoint((Visual?)sender).Properties.IsRightButtonPressed && ViewModel != null) {
                 ViewModel.Volume = 0;
@@ -315,10 +328,11 @@ namespace OpenUtau.App.Controls {
         }
 
         void TrackSettingsButtonClicked(object sender, RoutedEventArgs args) {
+            args.Handled = true;
             if (track == null) {
                 return;
             }
-            if (VisualRoot is Window window) {
+            if ((TopLevel.GetTopLevel(this) as Window ?? VisualRoot as Window) is Window window) {
                 var dialog = new Views.TrackSettingsDialog(track);
                 dialog.ShowDialog(window);
             }
@@ -391,6 +405,7 @@ namespace OpenUtau.App.Controls {
 
         public void Dispose() {
             SingersMenu.ContainerPrepared -= OnSingersMenuContainerPrepared;
+            PhonemizersMenu.ContainerPrepared -= OnPhonemizersMenuContainerPrepared;
             unbinds.ForEach(u => u.Dispose());
             unbinds.Clear();
         }

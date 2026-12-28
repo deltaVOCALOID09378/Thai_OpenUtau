@@ -11,7 +11,7 @@
         Icon="/Assets/Thai OpenUtau Logo.ico"
         Title="{DynamicResource prefs.caption}"
         WindowStartupLocation="CenterScreen"
-        Width="700" Height="460">
+        Width="700" Height="460" MinWidth="620" MinHeight="420">
   <Window.Resources>
     <vm:CultureNameConverter x:Key="cultureNameConverter"/>
   </Window.Resources>
@@ -455,7 +455,6 @@
           <Border Margin="0,20,0,10" Padding="0">
             <Button Content="{DynamicResource prefs.capture.save}"
                     Command="{Binding SaveCaptureSettingsCommand}"
-                    Click="OnSaveCaptureSettingsClick"
                     HorizontalAlignment="Stretch"
                     HorizontalContentAlignment="Center"
                     Height="38"

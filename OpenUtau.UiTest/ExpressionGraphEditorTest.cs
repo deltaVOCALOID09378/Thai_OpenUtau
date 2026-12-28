@@ -88,25 +88,25 @@ namespace OpenUtau.UiTest {
                 Assert.Equal(ThemeManagerString("expressiongraph.unused"), status.Text);
 
                 // Drag from the curve's output to the map's input, then from the map to the output node.
-                Drag(window, Center(Dots(canvas, "Curve").Single(), window), Center(Dots(canvas, "Map Range").First(), window));
-                Drag(window, Center(Dots(canvas, "Map Range").Last(), window), Center(Dots(canvas, "Curve Output").Single(), window));
+                Drag(window, Center(Dots(canvas, ExpressionGraphCanvas.NodeTitle(GraphNodeTypes.CurveInput)).Single(), window), Center(Dots(canvas, ExpressionGraphCanvas.NodeTitle(GraphNodeTypes.MapRange)).First(), window));
+                Drag(window, Center(Dots(canvas, ExpressionGraphCanvas.NodeTitle(GraphNodeTypes.MapRange)).Last(), window), Center(Dots(canvas, ExpressionGraphCanvas.NodeTitle(GraphNodeTypes.CurveOutput)).Single(), window));
                 var stored = project.expressionGraphs!.Single();
                 Assert.Equal(new[] { (1, 2), (2, 3) }, stored.links.Select(l => (l.from, l.to)).OrderBy(l => l));
                 Assert.NotNull(ExpressionGraphProgram.Compile(stored, out _));
 
                 // A node linked into itself would close a loop: refused.
-                Drag(window, Center(Dots(canvas, "Map Range").Last(), window), Center(Dots(canvas, "Map Range").First(), window));
+                Drag(window, Center(Dots(canvas, ExpressionGraphCanvas.NodeTitle(GraphNodeTypes.MapRange)).Last(), window), Center(Dots(canvas, ExpressionGraphCanvas.NodeTitle(GraphNodeTypes.MapRange)).First(), window));
                 Assert.Equal(2, project.expressionGraphs!.Single().links.Count);
 
                 // A masked curve has a fallback input and two outputs; a link leaves the one it's dragged from.
-                var masked = Dots(canvas, "Masked Curve");
+                var masked = Dots(canvas, ExpressionGraphCanvas.NodeTitle(GraphNodeTypes.MaskedCurveInput));
                 Assert.Equal(3, masked.Length);
-                Drag(window, Center(masked.Last(), window), Center(Dots(canvas, "Subtract")[2], window));
+                Drag(window, Center(masked.Last(), window), Center(Dots(canvas, ExpressionGraphCanvas.NodeTitle(GraphNodeTypes.Subtract))[2], window));
                 Assert.Contains(project.expressionGraphs!.Single().links,
                     l => l.from == 9 && l.fromPort == "mask" && l.to == 4 && l.toPort == "b");
 
                 // Move the map node by its header.
-                var header = Node(canvas, "Map Range").GetVisualDescendants().OfType<TextBlock>().First();
+                var header = Node(canvas, ExpressionGraphCanvas.NodeTitle(GraphNodeTypes.MapRange)).GetVisualDescendants().OfType<TextBlock>().First();
                 var start = Center(header, window);
                 Drag(window, start, start + new Point(30, 120));
                 Assert.Equal((290f, 160f), (project.expressionGraphs!.Single().nodes[1].x, project.expressionGraphs!.Single().nodes[1].y));

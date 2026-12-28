@@ -1,7 +1,7 @@
 // ============================================================================
-// Date         : 15/12/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 20/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : SingerHubViewModel.cs
-// Version      : 1.2
+// Version      : 1.3
 // Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by DELTA SYNTH ]
 // File Location: OpenUtau/ViewModels/SingerHubViewModel.cs
 // Description  : Lobby & Dialog Singer Hub ViewModel with deduplicated DELTA SYNTH registry, parallel remote fetch, FileSystemSafety-guarded concurrent thumbnail decoding, rich metadata badges, and local singer visibility.
@@ -204,7 +204,7 @@ namespace OpenUtau.App.ViewModels {
             foreach (char c in name) {
                 hash = unchecked((hash * 31) + c);
             }
-            int idx = Math.Abs(hash) % AvatarFallbackPalette.Length;
+            int idx = (hash & 0x7FFFFFFF) % AvatarFallbackPalette.Length;
             return AvatarFallbackPalette[idx];
         }
 
@@ -503,7 +503,8 @@ namespace OpenUtau.App.ViewModels {
             try {
                 using var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
                 return Bitmap.DecodeToWidth(fs, 128, BitmapInterpolationMode.MediumQuality);
-            } catch {
+            } catch (Exception ex) {
+                Serilog.Log.Debug(ex, "[SingerHubViewModel] Failed to decode local thumbnail: {Path}", filePath);
                 return null;
             }
         }
@@ -594,8 +595,8 @@ namespace OpenUtau.App.ViewModels {
                             bytes = await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
                             loadedUrl = url;
                             break;
-                        } catch {
-                            // Try next fallback URL.
+                        } catch (Exception ex) {
+                            Serilog.Log.Debug(ex, "[SingerHubViewModel] Avatar download failed for {Url}; trying fallback.", url);
                         }
                     }
                     if (bytes == null || loadedUrl == null || ct.IsCancellationRequested) {
@@ -606,15 +607,18 @@ namespace OpenUtau.App.ViewModels {
                     try {
                         using var ms = new MemoryStream(bytes);
                         remoteBmp = Bitmap.DecodeToWidth(ms, 128, BitmapInterpolationMode.MediumQuality);
-                    } catch {
+                    } catch (Exception ex) {
+                        Serilog.Log.Debug(ex, "[SingerHubViewModel] Failed to decode remote avatar from {Url}.", loadedUrl);
                         return;
                     }
                     if (remoteBmp != null && !ct.IsCancellationRequested) {
                         iconCache[loadedUrl] = remoteBmp;
                         await Dispatcher.UIThread.InvokeAsync(() => row.IconBitmap = remoteBmp);
+                    } else {
+                        remoteBmp?.Dispose();
                     }
-                } catch {
-                    // Ignore non-critical avatar load errors.
+                } catch (Exception ex) {
+                    Serilog.Log.Debug(ex, "[SingerHubViewModel] Non-critical avatar load error for {Name}.", row.Name);
                 } finally {
                     gate.Release();
                 }
@@ -729,9 +733,10 @@ namespace OpenUtau.App.ViewModels {
                 IsLoading = false;
                 ApplyFilter();
 
-                iconLoadCts?.Cancel();
-                iconLoadCts?.Dispose();
+                var prevCts = iconLoadCts;
                 iconLoadCts = new CancellationTokenSource();
+                prevCts?.Cancel();
+                prevCts?.Dispose();
                 _ = LoadIconsAsync(ordered, iconLoadCts.Token);
 
                 var hadRemote = defaultTask.Result.Count > 0 || ufrTask.Result.Count > 0 || brapaTask.Result.Count > 0;

@@ -1,4 +1,4 @@
-﻿using Xunit;
+using Xunit;
 
 namespace OpenUtau.Core.Util {
     public class Base64Test {

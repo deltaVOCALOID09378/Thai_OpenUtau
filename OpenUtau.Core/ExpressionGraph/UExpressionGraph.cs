@@ -1,3 +1,12 @@
+// ============================================================================
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 22 ธันวาคม 2569 / 22 December 2026
+// 2. ชื่อไฟล์: UExpressionGraph.cs
+// 3. ลำดับเวอร์ชัน: 1.0
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/ExpressionGraph/UExpressionGraph.cs
+// 6. รายละเอียดการแก้ไขงาน: อัปเดตซิกเนเจอร์ IYamlTypeConverter.ReadYaml และ WriteYaml ให้รองรับ YamlDotNet 18.1.2 (ปิดช่องโหว่ GHSA-r5w3-c3gf-w53h) โดยคงตรรกะการอ่าน/เขียนเดิม 100%
+// ============================================================================
+
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -89,7 +98,7 @@ namespace OpenUtau.Core.ExpressionGraph {
 
         public bool Accepts(Type type) => type == typeof(UGraphNode);
 
-        public object ReadYaml(IParser parser, Type type) {
+        public object? ReadYaml(IParser parser, Type type, ObjectDeserializer rootDeserializer) {
             var node = new UGraphNode();
             parser.Consume<MappingStart>();
             while (!parser.TryConsume<MappingEnd>(out _)) {
@@ -121,7 +130,7 @@ namespace OpenUtau.Core.ExpressionGraph {
             return node;
         }
 
-        public void WriteYaml(IEmitter emitter, object? value, Type type) {
+        public void WriteYaml(IEmitter emitter, object? value, Type type, ObjectSerializer serializer) {
             var node = (UGraphNode)value!;
             emitter.Emit(new MappingStart(null, null, true, MappingStyle.Flow));
             Emit(emitter, Id, node.id.ToString(CultureInfo.InvariantCulture));

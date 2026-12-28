@@ -1,4 +1,13 @@
-﻿using System;
+// ============================================================================
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 20 ธันวาคม 2569 / 20 December 2026
+// 2. ชื่อไฟล์: MasterAdapter.cs
+// 3. ลำดับเวอร์ชัน: 1.1
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/SignalChain/MasterAdapter.cs
+// 6. รายละเอียดการแก้ไขงาน: เพิ่มการกรองค่า NaN/Infinity ขั้นสุดท้ายก่อนส่งออกสู่ฮาร์ดแวร์เสียงเพื่อป้องกันเสียงหายหรือเงียบทั้งระบบ
+// ============================================================================
+
+using System;
 using NAudio.Wave;
 
 namespace OpenUtau.Core.SignalChain {
@@ -75,8 +84,11 @@ namespace OpenUtau.Core.SignalChain {
                                     1));
                         }
                     }
-                    if (gain < 1) {
-                        buffer[offset + i] *= gain;
+                    float sample = buffer[offset + i];
+                    if (!float.IsFinite(sample)) {
+                        buffer[offset + i] = 0f;
+                    } else if (gain < 1) {
+                        buffer[offset + i] = sample * gain;
                     }
                 }
                 IsWaiting = false;

@@ -1,10 +1,10 @@
 // ============================================================================
-// Date : 14/12/2026 (B.E. 2569 / A.D. 2026)
+// Date : 23/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name : VoicebankFiles.cs
-// Version : 2.5
+// Version : 2.6
 // Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau.Core/Classic/VoicebankFiles.cs
-// Description : High-speed voicebank staging with nullable-safe API, in-memory staged-file cache, and targeted Moresampler meta copy-back.
+// Description : High-speed voicebank staging with nullable-safe API, in-memory staged-file cache, and lock-free Moresampler meta copy-back fast path.
 // ============================================================================
 using System;
 using System.Collections.Concurrent;
@@ -24,6 +24,7 @@ using Serilog;
 namespace OpenUtau.Classic {
     public class VoicebankFiles : Core.Util.SingletonBase<VoicebankFiles> {
         private readonly ConcurrentDictionary<string, byte> stagedSourceCache = new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
+        private readonly ConcurrentDictionary<string, byte> syncedMetaCache = new ConcurrentDictionary<string, byte>(StringComparer.OrdinalIgnoreCase);
 
         public string GetSourceTempPath(string singerId, UOto oto, string? ext = null) {
             if (string.IsNullOrEmpty(ext)) {
@@ -65,9 +66,20 @@ namespace OpenUtau.Classic {
         }
 
         public void CopyBackMetaFiles(string source, string temp, IResampler? resampler) {
+            bool isMoresampler = resampler != null && ExeResampler.IsMoresamplerExecutable(resampler.FilePath);
+            // Fast O(1) lock-free path: once Moresampler .llsm/.frq meta files are synced back to source, skip disk probes.
+            if (isMoresampler && syncedMetaCache.ContainsKey(temp)) {
+                return;
+            }
             lock (Renderers.GetCacheLock(temp)) {
+                if (isMoresampler && syncedMetaCache.ContainsKey(temp)) {
+                    return;
+                }
                 var metaFiles = GetMetaFiles(source, temp, resampler);
                 metaFiles.ForEach(t => CopyOrStamp(t.Item2, t.Item1, false, null));
+                if (isMoresampler && metaFiles.Count >= 2 && (File.Exists(metaFiles[0].Item1) || File.Exists(metaFiles[1].Item1))) {
+                    syncedMetaCache.TryAdd(temp, 1);
+                }
             }
         }
 
@@ -75,6 +87,7 @@ namespace OpenUtau.Classic {
             if (string.IsNullOrWhiteSpace(wavPath) || !FileSystemSafety.IsReadableLocalFile(wavPath)) {
                 return false;
             }
+            syncedMetaCache.TryRemove(wavPath, out _);
             lock (Renderers.GetCacheLock(wavPath)) {
                 try {
                     DateTime origWriteUtc = File.GetLastWriteTimeUtc(wavPath);

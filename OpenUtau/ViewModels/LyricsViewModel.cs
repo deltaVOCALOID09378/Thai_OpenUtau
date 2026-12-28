@@ -70,6 +70,9 @@ namespace OpenUtau.App.ViewModels {
             var lyrics = SplitLyrics.Split(Text);
             CurrentCount = lyrics.Count;
             if (update) {
+                if (!DocManager.Inst.HasOpenUndoGroup) {
+                    DocManager.Inst.StartUndoGroup("command.note.lyric");
+                }
                 for (int i = 0; i < lyrics.Count && i < notes.Length; ++i) {
                     if (notes[i].lyric != lyrics[i]) {
                         DocManager.Inst.ExecuteCmd(new ChangeNoteLyricCommand(part, notes[i], lyrics[i]));
@@ -141,6 +144,10 @@ namespace OpenUtau.App.ViewModels {
 
             var project = DocManager.Inst.Project;
             if (project?.parts != null) {
+                if (DocManager.Inst.HasOpenUndoGroup) {
+                    DocManager.Inst.RollBackUndoGroup();
+                    DocManager.Inst.EndUndoGroup();
+                }
                 DocManager.Inst.StartUndoGroup("command.note.lyric.replaceall");
                 try {
                     foreach (var p in project.parts) {
@@ -179,6 +186,8 @@ namespace OpenUtau.App.ViewModels {
                 } finally {
                     DocManager.Inst.EndUndoGroup();
                 }
+                UpdateTotalCount();
+                DocManager.Inst.StartUndoGroup("command.note.lyric");
             }
 
             // 3. Trigger immediate live preview update

@@ -1,2 +1,2 @@
-# diffs_th_plugin
-DiffSinger Thai Phonemizer Plugin
+# diffs_th_VCCV_plugin
+DiffSinger Thai VCCV Phonemizer Dictionary Plugin

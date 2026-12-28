@@ -1,3 +1,12 @@
+// ============================================================================
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 20 ธันวาคม 2569 / 20 December 2026
+// 2. ชื่อไฟล์: SDL3AudioOutput.cs
+// 3. ลำดับเวอร์ชัน: 1.1
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/Audio/SDL3AudioOutput.cs
+// 6. รายละเอียดการแก้ไขงาน: ป้องกันข้อยกเว้นและ Race Condition ใน SDL3 DataCallback และแก้ไขการสลับกลับไปใช้อุปกรณ์เสียงเริ่มต้นของระบบ
+// ============================================================================
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,7 +25,7 @@ namespace OpenUtau.Audio {
         public PlaybackState PlaybackState { get; private set; }
         public int DeviceNumber { get; private set; }
 
-        private ISampleProvider? sampleProvider;
+        private volatile ISampleProvider? sampleProvider;
         private double currentTimeMs;
         private bool eof;
 
@@ -138,15 +147,26 @@ namespace OpenUtau.Audio {
                 temp = new float[samples];
             }
             int n = 0;
-            if (sampleProvider != null) {
-                n = sampleProvider.Read(temp, 0, samples);
+            var provider = sampleProvider;
+            if (provider != null) {
+                try {
+                    n = provider.Read(temp, 0, samples);
+                } catch (Exception ex) {
+                    Log.Error(ex, "SDL3AudioOutput DataCallback read error.");
+                    n = 0;
+                }
+            }
+            if (n < 0) {
+                n = 0;
+            } else if (n > samples) {
+                n = samples;
             }
 
             // If fewer samples read than requested, leave the remainder as zeros
             if (n < samples) {
                 Array.Clear(temp, n, samples - n);
             }
-            if (n == 0) {
+            if (provider != null && n == 0) {
                 eof = true;
             }
 
@@ -171,7 +191,13 @@ namespace OpenUtau.Audio {
         }
 
         public void SelectDevice(Guid guid, int deviceNumber) {
-            if (Preferences.Default.UseSystemDefaultAudioDevice) {
+            if (Preferences.Default.UseSystemDefaultAudioDevice || guid == Guid.Empty || deviceNumber < 0) {
+                bool wasPlayingDefault = PlaybackState == PlaybackState.Playing;
+                OpenStream(SDL.AudioDeviceDefaultPlayback);
+                if (wasPlayingDefault && stream != IntPtr.Zero) {
+                    SDL.ResumeAudioStreamDevice(stream);
+                }
+                selectedDevice = Guid.Empty;
                 return;
             }
             if (selectedDevice != Guid.Empty && selectedDevice == guid) {

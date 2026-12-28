@@ -53,8 +53,11 @@ namespace OpenUtau.Classic {
 
         public string DoResamplerReturnsFile(ResamplerItem item, ILogger logger) {
             var samples = DoResampler(item, logger);
+            if (samples == null || samples.Length == 0) {
+                return string.Empty;
+            }
             lock (Renderers.GetCacheLock(item.outputFile)) {
-                Wave.WriteMono16Wav(item.outputFile, samples);
+                Renderers.WriteWavAtomic(item.outputFile, samples);
             }
             return item.outputFile;
         }

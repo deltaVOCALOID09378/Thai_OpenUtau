@@ -55,22 +55,23 @@ namespace OpenUtau.Plugin.Builtin {
                                 },
                                 new Phoneme() {
                                     phoneme = oto1.Alias,
-                                    position = totalDuration - Math.Min(totalDuration / 6, 60),
+                                    position = totalDuration - Math.Min((int)Math.Round(totalDuration * 0.25), 120),
                                 },
                             },
                     };
                 }
                 return MakeSimpleResult(oto.Alias);
             }
+            // [About_Project.md M2] CV/V >= 60%, VC = 30-40%, V- = 20-30%
             int vcLen = 120;
             int endTick = notes[^1].position + notes[^1].duration;
             if (singer.TryGetMappedOto(lyric, notes[0].tone + (attr1.toneShift ?? GetParentToneShift()), attr1.voiceColor ?? GetParentVoiceColor(), out var cvOto)) {
-                 vcLen = -timeAxis.MsToTickAt(-cvOto.Preutter, endTick);
+                vcLen = -timeAxis.MsToTickAt(-cvOto.Preutter, endTick);
                 if (cvOto.Overlap == 0 && vcLen < 120) {
                     vcLen = Math.Min(120, vcLen * 2); // explosive consonant with short preutter.
                 }
                 if (cvOto.Overlap < 0) {
-                     vcLen = -timeAxis.MsToTickAt(-(cvOto.Preutter - cvOto.Overlap), endTick);
+                    vcLen = -timeAxis.MsToTickAt(-(cvOto.Preutter - cvOto.Overlap), endTick);
                 }
             }
 
@@ -85,8 +86,8 @@ namespace OpenUtau.Plugin.Builtin {
                 }
                 // prevDuration calculated on basis of previous note length
                 int prevDuration = notes[0].position - prevNeighbour.Value.position;
-                // vcLength depends on the Vel of the current base note
-                vcLen = Convert.ToInt32(Math.Min(prevDuration / 1.5, Math.Max(30, vcLen * (attr1.consonantStretchRatio ?? GetParentConsonantStretchRatio()))));
+                // [About_Project.md M2] Cap VC <= 40% of previous note so CV/V retains >= 60%
+                vcLen = Convert.ToInt32(Math.Min(prevDuration * 0.40, Math.Max(30, vcLen * (attr1.consonantStretchRatio ?? GetParentConsonantStretchRatio()))));
             } else {
                 if (singer.TryGetMappedOto(vcPhoneme, notes[0].tone + (attr0.toneShift ?? GetParentToneShift()), attr0.voiceColor ?? GetParentVoiceColor(), out oto)) {
                     vcPhoneme = oto.Alias;
@@ -106,7 +107,7 @@ namespace OpenUtau.Plugin.Builtin {
                                 },
                                 new Phoneme() {
                                     phoneme = otoEnd.Alias,
-                                    position = totalDuration - Math.Min(totalDuration / 6, 60),
+                                    position = totalDuration - Math.Min((int)Math.Round(totalDuration * 0.25), 120),
                                 },
                             },
                         };
@@ -128,7 +129,7 @@ namespace OpenUtau.Plugin.Builtin {
                                 },
                                     new Phoneme() {
                                         phoneme = otoEnd.Alias,
-                                        position = totalDuration - Math.Min(totalDuration / 6, 60),
+                                        position = totalDuration - Math.Min((int)Math.Round(totalDuration * 0.25), 120),
                                 },
                             },
                             };
@@ -148,7 +149,7 @@ namespace OpenUtau.Plugin.Builtin {
                                 },
                                     new Phoneme() {
                                         phoneme = otoEnd.Alias,
-                                        position = totalDuration - Math.Min(totalDuration / 6, 60),
+                                        position = totalDuration - Math.Min((int)Math.Round(totalDuration * 0.25), 120),
                                 },
                             },
                             };
@@ -162,7 +163,7 @@ namespace OpenUtau.Plugin.Builtin {
                                 },
                                 new Phoneme() {
                                     phoneme = otoEnd1.Alias,
-                                    position = totalDuration - Math.Min(totalDuration / 6, 60),
+                                    position = totalDuration - Math.Min((int)Math.Round(totalDuration * 0.25), 120),
                                 },
                             },
                         };

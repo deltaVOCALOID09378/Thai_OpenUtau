@@ -1,8 +1,11 @@
-// ==========================================
-// Made And Checked By DELTA SYNTH & All Agentic AI
-// Original by DELTA SYNTH
-// Version: v.2.1 (Ultimate Canon Interop & Oto Balancer - C# Native)
-// ==========================================
+// ============================================================================
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 20 ธันวาคม 2569 / 20 December 2026
+// 2. ชื่อไฟล์: AutoPitchWriterInterop.cs
+// 3. ลำดับเวอร์ชัน: 2.3
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by DELTA SYNTH ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/Editing/AutoPitchWriterInterop.cs
+// 6. รายละเอียดการแก้ไขงาน: เพิ่ม Timeout 30 วินาทีพร้อม Fallback สู่ Native Canon Pitch หาก AutoPitchwriter.exe ค้าง และกำหนด UTF-8 Without BOM ในการอ่าน/เขียนไฟล์ชั่วคราว
+// ============================================================================
 
 using System;
 using System.Collections.Generic;
@@ -73,8 +76,10 @@ namespace OpenUtau.Core.AutoPitch {
 
                 // ใช้ using เพื่อให้ระบบจัดการคืน Memory อัตโนมัติเมื่อสิ้นสุดการทำงาน ป้องกัน Memory Leak
                 using (Process? process = Process.Start(startInfo)) {
-                    if (process != null) {
-                        process.WaitForExit(); // รอจนกว่าการประมวลผลจะเสร็จสิ้นอย่างเสถียร
+                    if (process != null && !process.WaitForExit(30000)) {
+                        try { process.Kill(entireProcessTree: true); } catch { }
+                        Console.WriteLine("[Warning / คำเตือน] AutoPitchwriter.exe timed out; falling back to Native Canon Pitch.");
+                        return ApplyNativeCanonPitch(tempFilePath);
                     }
                 }
                 return true;
@@ -89,7 +94,7 @@ namespace OpenUtau.Core.AutoPitch {
             if (!File.Exists(tempFilePath)) return false;
 
             try {
-                List<string> lines = new List<string>(File.ReadAllLines(tempFilePath));
+                List<string> lines = new List<string>(File.ReadAllLines(tempFilePath, new UTF8Encoding(false)));
                 List<string> newLines = new List<string>();
                 bool inNote = false;
                 string currentLyric = "";
@@ -129,7 +134,7 @@ namespace OpenUtau.Core.AutoPitch {
                     }
                 }
 
-                File.WriteAllLines(tempFilePath, newLines);
+                File.WriteAllLines(tempFilePath, newLines, new UTF8Encoding(false));
                 Console.WriteLine("[Info / ข้อมูล] Native Canon Pitch applied perfectly / ใช้ระบบจำลองเส้นเสียง Canon พื้นฐานสำเร็จ");
                 return true;
             } catch (Exception ex) {
@@ -147,7 +152,7 @@ namespace OpenUtau.Core.AutoPitch {
             }
 
             Console.WriteLine("--- Extracted Pitch Parameters (ดึงพารามิเตอร์สำเร็จ) ---");
-            string[] lines = File.ReadAllLines(tempFilePath);
+            string[] lines = File.ReadAllLines(tempFilePath, new UTF8Encoding(false));
             
             foreach (string line in lines) {
                 if (line.StartsWith("PBW=")) { data.PBW = line.Substring(4); Console.WriteLine(line); }
@@ -186,9 +191,15 @@ namespace OpenUtau.Core.AutoPitch {
     // ==========================================
     public class Program {
         public static void Main() {
-            string pluginExe = @"C:\Users\patip\OneDrive\Documents\OpenUtau\Plugins\Auto Pitch Writer by Canon\AutoPitchwriter.exe";
-            string tempUst = @"C:\Users\patip\OneDrive\Documents\OpenUtau\Plugins\Auto Pitch Writer by Canon\temp_bridge.ust";
-            string voiceBankDir = @"C:\Users\patip\OneDrive\Documents\OpenUtau\Voices\DELTA_SYNTH_VB";
+            string pluginDir = Path.Combine(PathManager.Inst.PluginsPath, "Auto Pitch Writer by Canon");
+            string pluginExe = Path.Combine(pluginDir, "AutoPitchwriter.exe");
+            string tempUst = Path.Combine(PathManager.Inst.CachePath, "temp_bridge.ust");
+            string voiceBankDir = PathManager.Inst.SingersPath;
+
+            if (!File.Exists(pluginExe)) {
+                Console.WriteLine($"[Warning] AutoPitchwriter plugin executable not found: {pluginExe}");
+                return;
+            }
 
             var interop = new AutoPitchWriterInterop(pluginExe);
 

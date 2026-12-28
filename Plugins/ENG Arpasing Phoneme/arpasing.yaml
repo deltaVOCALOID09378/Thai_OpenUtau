@@ -1,0 +1,769 @@
+%YAML 1.2
+---
+symbols:
+  - {symbol: aa, type: vowel}
+  - {symbol: ae, type: vowel}
+  - {symbol: ah, type: vowel}
+  - {symbol: ao, type: vowel}
+  - {symbol: aw, type: vowel}
+  - {symbol: ax, type: vowel}
+  - {symbol: ay, type: vowel}
+  - {symbol: b, type: stop}
+  - {symbol: ch, type: affricate}
+  - {symbol: d, type: stop}
+  - {symbol: dh, type: fricative}
+  - {symbol: dr, type: fricative}
+  - {symbol: dx, type: tap}
+  - {symbol: eh, type: vowel}
+  - {symbol: er, type: vowel}
+  - {symbol: ey, type: vowel}
+  - {symbol: f, type: fricative}
+  - {symbol: g, type: stop}
+  - {symbol: hh, type: aspirate}
+  - {symbol: ih, type: vowel}
+  - {symbol: iy, type: vowel}
+  - {symbol: jh, type: affricate}
+  - {symbol: k, type: stop}
+  - {symbol: l, type: liquid}
+  - {symbol: m, type: nasal}
+  - {symbol: n, type: nasal}
+  - {symbol: ng, type: nasal}
+  - {symbol: ow, type: vowel}
+  - {symbol: oy, type: vowel}
+  - {symbol: p, type: stop}
+  - {symbol: q, type: stop}
+  - {symbol: r, type: liquid}
+  - {symbol: s, type: fricative}
+  - {symbol: sh, type: fricative}
+  - {symbol: t, type: stop}
+  - {symbol: th, type: fricative}
+  - {symbol: tr, type: fricative}
+  - {symbol: uh, type: vowel}
+  - {symbol: uw, type: vowel}
+  - {symbol: v, type: fricative}
+  - {symbol: w, type: semivowel}
+  - {symbol: y, type: semivowel}
+  - {symbol: z, type: fricative}
+  - {symbol: zh, type: fricative}
+  - {symbol: -, type: silence}
+entries:
+  - grapheme: openutau
+    phonemes: [ow, p, eh, n, w, uw, t, ah, w, uw]
+  - grapheme: the
+    phonemes: [dh, ah]
+  - grapheme: be
+    phonemes: [b, iy]
+  - grapheme: to
+    phonemes: [t, uw]
+  - grapheme: of
+    phonemes: [ah, v]
+  - grapheme: and
+    phonemes: [ae, n, d]
+  - grapheme: a
+    phonemes: [aa]
+  - grapheme: in
+    phonemes: [ih, n]
+  - grapheme: that
+    phonemes: [dh, ae, t]
+  - grapheme: have
+    phonemes: [hh, ae, v]
+  - grapheme: i
+    phonemes: [ay]
+  - grapheme: it
+    phonemes: [ih, t]
+  - grapheme: for
+    phonemes: [f, ao, r]
+  - grapheme: not
+    phonemes: [n, ao, t]
+  - grapheme: on
+    phonemes: [ao, n]
+  - grapheme: with
+    phonemes: [w, ih, dh]
+  - grapheme: he
+    phonemes: [hh, iy]
+  - grapheme: as
+    phonemes: [ae, z]
+  - grapheme: you
+    phonemes: [y, uw]
+  - grapheme: do
+    phonemes: [d, uw]
+  - grapheme: at
+    phonemes: [ae, t]
+  - grapheme: this
+    phonemes: [dh, ih, s]
+  - grapheme: but
+    phonemes: [b, ah, t]
+  - grapheme: his
+    phonemes: [hh, ih, z]
+  - grapheme: by
+    phonemes: [b, ay]
+  - grapheme: from
+    phonemes: [f, r, ah, m]
+  - grapheme: they
+    phonemes: [dh, ey]
+  - grapheme: we
+    phonemes: [w, iy]
+  - grapheme: say
+    phonemes: [s, ey]
+  - grapheme: her
+    phonemes: [hh, er]
+  - grapheme: she
+    phonemes: [sh, iy]
+  - grapheme: or
+    phonemes: [ao, r]
+  - grapheme: an
+    phonemes: [ae, n]
+  - grapheme: will
+    phonemes: [w, ih, l]
+  - grapheme: my
+    phonemes: [m, ay]
+  - grapheme: one
+    phonemes: [w, ah, n]
+  - grapheme: all
+    phonemes: [ao, l]
+  - grapheme: would
+    phonemes: [w, uh, d]
+  - grapheme: there
+    phonemes: [dh, er]
+  - grapheme: their
+    phonemes: [dh, er]
+  - grapheme: what
+    phonemes: [w, ah, t]
+  - grapheme: so
+    phonemes: [s, ow]
+  - grapheme: up
+    phonemes: [ah, p]
+  - grapheme: out
+    phonemes: [aw, t]
+  - grapheme: if
+    phonemes: [ih, f]
+  - grapheme: about
+    phonemes: [ah, b, aw, t]
+  - grapheme: who
+    phonemes: [hh, uw]
+  - grapheme: get
+    phonemes: [g, eh, t]
+  - grapheme: which
+    phonemes: [w, ih, ch]
+  - grapheme: go
+    phonemes: [g, ow]
+  - grapheme: me
+    phonemes: [m, iy]
+  - grapheme: when
+    phonemes: [w, eh, n]
+  - grapheme: make
+    phonemes: [m, ey, k]
+  - grapheme: can
+    phonemes: [k, ae, n]
+  - grapheme: like
+    phonemes: [l, ay, k]
+  - grapheme: time
+    phonemes: [t, ay, m]
+  - grapheme: no
+    phonemes: [n, ow]
+  - grapheme: just
+    phonemes: [jh, ah, s, t]
+  - grapheme: him
+    phonemes: [hh, ih, m]
+  - grapheme: know
+    phonemes: [n, ow]
+  - grapheme: take
+    phonemes: [t, ey, k]
+  - grapheme: people
+    phonemes: [p, iy, p, ah, l]
+  - grapheme: into
+    phonemes: [ih, n, t, uw]
+  - grapheme: year
+    phonemes: [y, ih, r]
+  - grapheme: your
+    phonemes: [y, ao, r]
+  - grapheme: good
+    phonemes: [g, uh, d]
+  - grapheme: some
+    phonemes: [s, ah, m]
+  - grapheme: could
+    phonemes: [k, uh, d]
+  - grapheme: them
+    phonemes: [dh, eh, m]
+  - grapheme: see
+    phonemes: [s, iy]
+  - grapheme: other
+    phonemes: [ah, dh, er]
+  - grapheme: than
+    phonemes: [dh, ae, n]
+  - grapheme: then
+    phonemes: [dh, eh, n]
+  - grapheme: now
+    phonemes: [n, aw]
+  - grapheme: look
+    phonemes: [l, uh, k]
+  - grapheme: only
+    phonemes: [ow, n, l, iy]
+  - grapheme: come
+    phonemes: [k, ah, m]
+  - grapheme: its
+    phonemes: [ih, t, s]
+  - grapheme: over
+    phonemes: [ow, v, er]
+  - grapheme: think
+    phonemes: [th, ih, ng, k]
+  - grapheme: also
+    phonemes: [ao, l, s, ow]
+  - grapheme: back
+    phonemes: [b, ae, k]
+  - grapheme: after
+    phonemes: [ae, f, ter]
+  - grapheme: use
+    phonemes: [y, uw, z]
+  - grapheme: two
+    phonemes: [t, uw]
+  - grapheme: how
+    phonemes: [hh, aw]
+  - grapheme: our
+    phonemes: [aw, er]
+  - grapheme: work
+    phonemes: [w, er, k]
+  - grapheme: first
+    phonemes: [f, er, s, t]
+  - grapheme: well
+    phonemes: [w, eh, l]
+  - grapheme: way
+    phonemes: [w, ey]
+  - grapheme: even
+    phonemes: [iy, v, en]
+  - grapheme: new
+    phonemes: [n, uw]
+  - grapheme: want
+    phonemes: [w, ao, n, t]
+  - grapheme: because
+    phonemes: [b, ih, k, ao, z]
+  - grapheme: any
+    phonemes: [eh, n, iy]
+  - grapheme: these
+    phonemes: [dh, iy, z]
+  - grapheme: give
+    phonemes: [g, ih, v]
+  - grapheme: day
+    phonemes: [d, ey]
+  - grapheme: most
+    phonemes: [m, ow, s, t]
+  - grapheme: us
+    phonemes: [ah, s]
+  - grapheme: is
+    phonemes: [ih, z]
+  - grapheme: was
+    phonemes: [w, ah, z]
+  - grapheme: are
+    phonemes: [aa, r]
+  - grapheme: been
+    phonemes: [b, ih, n]
+  - grapheme: being
+    phonemes: [b, iy, ng]
+  - grapheme: am
+    phonemes: [ae, m]
+  - grapheme: love
+    phonemes: [l, ah, v]
+  - grapheme: heart
+    phonemes: [hh, aa, r, t]
+  - grapheme: soul
+    phonemes: [s, ow, l]
+  - grapheme: dream
+    phonemes: [d, r, iy, m]
+  - grapheme: sing
+    phonemes: [s, ih, ng]
+  - grapheme: music
+    phonemes: [m, y, uw, z, ih, k]
+  - grapheme: song
+    phonemes: [s, ao, ng]
+  - grapheme: voice
+    phonemes: [v, oy, s]
+  - grapheme: star
+    phonemes: [s, t, aa, r]
+  - grapheme: moon
+    phonemes: [m, uw, n]
+  - grapheme: sun
+    phonemes: [s, ah, n]
+  - grapheme: sky
+    phonemes: [s, k, ay]
+  - grapheme: rain
+    phonemes: [r, ey, n]
+  - grapheme: wind
+    phonemes: [w, ih, n, d]
+  - grapheme: fire
+    phonemes: [f, ay, er]
+  - grapheme: water
+    phonemes: [w, ao, t, er]
+  - grapheme: earth
+    phonemes: [er, th]
+  - grapheme: light
+    phonemes: [l, ay, t]
+  - grapheme: dark
+    phonemes: [d, aa, r, k]
+  - grapheme: night
+    phonemes: [n, ay, t]
+  - grapheme: day
+    phonemes: [d, ey]
+  - grapheme: morning
+    phonemes: [m, ao, r, ning]
+  - grapheme: evening
+    phonemes: [iy, v, ning]
+  - grapheme: forever
+    phonemes: [f, er, ev, er]
+  - grapheme: always
+    phonemes: [ao, l, weyz]
+  - grapheme: never
+    phonemes: [n, eh, v, er]
+  - grapheme: hope
+    phonemes: [hh, ow, p]
+  - grapheme: wish
+    phonemes: [w, ih, sh]
+  - grapheme: pray
+    phonemes: [p, r, ey]
+  - grapheme: smile
+    phonemes: [s, may, l]
+  - grapheme: laugh
+    phonemes: [l, ae, f]
+  - grapheme: cry
+    phonemes: [k, r, ay]
+  - grapheme: tear
+    phonemes: [t, er]
+  - grapheme: pain
+    phonemes: [p, ey, n]
+  - grapheme: joy
+    phonemes: [jh, oy]
+  - grapheme: happy
+    phonemes: [hh, ae, p, iy]
+  - grapheme: sad
+    phonemes: [s, ae, d]
+  - grapheme: angry
+    phonemes: [ae, ng, g, r, iy]
+  - grapheme: fear
+    phonemes: [f, ih, r]
+  - grapheme: brave
+    phonemes: [b, r, ey, v]
+  - grapheme: strong
+    phonemes: [s, t, r, ao, ng]
+  - grapheme: weak
+    phonemes: [w, iy, k]
+  - grapheme: life
+    phonemes: [l, ay, f]
+  - grapheme: death
+    phonemes: [d, eh, th]
+  - grapheme: born
+    phonemes: [b, ao, r, n]
+  - grapheme: live
+    phonemes: [l, ih, v]
+  - grapheme: die
+    phonemes: [d, ay]
+  - grapheme: sleep
+    phonemes: [s, l, iy, p]
+  - grapheme: wake
+    phonemes: [w, ey, k]
+  - grapheme: walk
+    phonemes: [w, ao, k]
+  - grapheme: run
+    phonemes: [r, ah, n]
+  - grapheme: fly
+    phonemes: [f, l, ay]
+  - grapheme: fall
+    phonemes: [f, ao, l]
+  - grapheme: rise
+    phonemes: [r, ay, z]
+  - grapheme: stand
+    phonemes: [s, t, ae, n, d]
+  - grapheme: sit
+    phonemes: [s, ih, t]
+  - grapheme: lay
+    phonemes: [l, ey]
+  - grapheme: hold
+    phonemes: [hh, ow, l, d]
+  - grapheme: touch
+    phonemes: [t, ah, ch]
+  - grapheme: feel
+    phonemes: [f, iy, l]
+  - grapheme: hear
+    phonemes: [hh, er]
+  - grapheme: see
+    phonemes: [s, iy]
+  - grapheme: look
+    phonemes: [l, uh, k]
+  - grapheme: watch
+    phonemes: [w, ao, ch]
+  - grapheme: listen
+    phonemes: [l, ih, s, eh, n]
+  - grapheme: speak
+    phonemes: [s, p, iy, k]
+  - grapheme: say
+    phonemes: [s, ey]
+  - grapheme: tell
+    phonemes: [t, eh, l]
+  - grapheme: ask
+    phonemes: [ae, s, k]
+  - grapheme: answer
+    phonemes: [ae, n, s, er]
+  - grapheme: give
+    phonemes: [g, ih, v]
+  - grapheme: take
+    phonemes: [t, ey, k]
+  - grapheme: get
+    phonemes: [g, eh, t]
+  - grapheme: lose
+    phonemes: [l, uw, z]
+  - grapheme: find
+    phonemes: [f, ay, n, d]
+  - grapheme: keep
+    phonemes: [k, iy, p]
+  - grapheme: leave
+    phonemes: [l, iy, v]
+  - grapheme: stay
+    phonemes: [s, t, ey]
+  - grapheme: go
+    phonemes: [g, ow]
+  - grapheme: come
+    phonemes: [k, ah, m]
+  - grapheme: return
+    phonemes: [r, iy, t, er, n]
+  - grapheme: send
+    phonemes: [s, eh, n, d]
+  - grapheme: bring
+    phonemes: [b, r, ih, ng]
+  - grapheme: buy
+    phonemes: [b, ay]
+  - grapheme: sell
+    phonemes: [s, eh, l]
+  - grapheme: pay
+    phonemes: [p, ey]
+  - grapheme: cost
+    phonemes: [k, ao, s, t]
+  - grapheme: work
+    phonemes: [w, er, k]
+  - grapheme: play
+    phonemes: [p, l, ey]
+  - grapheme: rest
+    phonemes: [r, eh, s, t]
+  - grapheme: eat
+    phonemes: [iy, t]
+  - grapheme: drink
+    phonemes: [d, r, ih, ng, k]
+  - grapheme: cook
+    phonemes: [k, uh, k]
+  - grapheme: clean
+    phonemes: [k, l, iy, n]
+  - grapheme: wash
+    phonemes: [w, ao, sh]
+  - grapheme: wear
+    phonemes: [w, er]
+  - grapheme: cut
+    phonemes: [k, ah, t]
+  - grapheme: break
+    phonemes: [b, r, ey, k]
+  - grapheme: fix
+    phonemes: [f, ih, k, s]
+  - grapheme: build
+    phonemes: [b, ih, l, d]
+  - grapheme: make
+    phonemes: [m, ey, k]
+  - grapheme: create
+    phonemes: [k, r, iy, ey, t]
+  - grapheme: destroy
+    phonemes: [d, ih, s, t, r, oy]
+  - grapheme: start
+    phonemes: [s, t, aa, r, t]
+  - grapheme: stop
+    phonemes: [s, t, aa, p]
+  - grapheme: begin
+    phonemes: [b, ih, g, ih, n]
+  - grapheme: end
+    phonemes: [eh, n, d]
+  - grapheme: finish
+    phonemes: [f, ih, n, ih, sh]
+  - grapheme: continue
+    phonemes: [k, ah, n, t, iy, y, uw, n]
+  - grapheme: wait
+    phonemes: [w, ey, t]
+  - grapheme: hurry
+    phonemes: [h, er, iy]
+  - grapheme: slow
+    phonemes: [s, l, ow]
+  - grapheme: fast
+    phonemes: [f, ae, s, t]
+  - grapheme: early
+    phonemes: [er, l, iy]
+  - grapheme: late
+    phonemes: [l, ey, t]
+  - grapheme: today
+    phonemes: [t, ah, d, ey]
+  - grapheme: tomorrow
+    phonemes: [t, ah, m, aw, r, ow]
+  - grapheme: yesterday
+    phonemes: [y, eh, s, t, er, day]
+  - grapheme: soon
+    phonemes: [s, uw, n]
+  - grapheme: here
+    phonemes: [hh, ir]
+  - grapheme: there
+    phonemes: [dh, er]
+  - grapheme: where
+    phonemes: [w, eh, r]
+  - grapheme: when
+    phonemes: [w, eh, n]
+  - grapheme: why
+    phonemes: [w, ay]
+  - grapheme: how
+    phonemes: [hh, aw]
+  - grapheme: what
+    phonemes: [w, ah, t]
+  - grapheme: who
+    phonemes: [hh, uw]
+  - grapheme: which
+    phonemes: [w, ih, ch]
+  - grapheme: whose
+    phonemes: [hh, uw, z]
+  - grapheme: whom
+    phonemes: [hh, uw, m]
+  - grapheme: this
+    phonemes: [dh, ih, s]
+  - grapheme: that
+    phonemes: [dh, ae, t]
+  - grapheme: these
+    phonemes: [dh, iy, z]
+  - grapheme: those
+    phonemes: [dh, ow, z]
+  - grapheme: such
+    phonemes: [s, ah, ch]
+  - grapheme: same
+    phonemes: [s, ey, m]
+  - grapheme: other
+    phonemes: [ah, dh, er]
+  - grapheme: another
+    phonemes: [ah, n, ah, dh, er]
+  - grapheme: each
+    phonemes: [iy, ch]
+  - grapheme: every
+    phonemes: [eh, v, er, iy]
+  - grapheme: both
+    phonemes: [b, ow, th]
+  - grapheme: all
+    phonemes: [ao, l]
+  - grapheme: some
+    phonemes: [s, ah, m]
+  - grapheme: any
+    phonemes: [eh, n, iy]
+  - grapheme: none
+    phonemes: [n, ah, n]
+  - grapheme: many
+    phonemes: [meh, n, iy]
+  - grapheme: much
+    phonemes: [m, ah, ch]
+  - grapheme: few
+    phonemes: [f, y, uw]
+  - grapheme: little
+    phonemes: [l, ih, t, l]
+  - grapheme: more
+    phonemes: [m, ao, r]
+  - grapheme: most
+    phonemes: [m, ow, s, t]
+  - grapheme: less
+    phonemes: [l, eh, s]
+  - grapheme: least
+    phonemes: [l, iy, s, t]
+  - grapheme: better
+    phonemes: [b, eh, t, er]
+  - grapheme: best
+    phonemes: [b, eh, s, t]
+  - grapheme: worse
+    phonemes: [w, er, s]
+  - grapheme: worst
+    phonemes: [w, er, s, t]
+  - grapheme: big
+    phonemes: [b, ih, g]
+  - grapheme: small
+    phonemes: [s, m, ao, l]
+  - grapheme: large
+    phonemes: [l, aa, r, jh]
+  - grapheme: huge
+    phonemes: [hh, y, uw, jh]
+  - grapheme: tiny
+    phonemes: [t, ay, n, iy]
+  - grapheme: long
+    phonemes: [l, ao, ng]
+  - grapheme: short
+    phonemes: [sh, ao, r, t]
+  - grapheme: tall
+    phonemes: [t, ao, l]
+  - grapheme: high
+    phonemes: [h, ay]
+  - grapheme: low
+    phonemes: [l, ow]
+  - grapheme: deep
+    phonemes: [d, iy, p]
+  - grapheme: wide
+    phonemes: [w, ay, d]
+  - grapheme: narrow
+    phonemes: [n, ae, r, ow]
+  - grapheme: thick
+    phonemes: [th, ih, k]
+  - grapheme: thin
+    phonemes: [th, ih, n]
+  - grapheme: heavy
+    phonemes: [hh, eh, v, iy]
+  - grapheme: light
+    phonemes: [l, ay, t]
+  - grapheme: hard
+    phonemes: [hh, aa, r, d]
+  - grapheme: soft
+    phonemes: [s, ao, f, t]
+  - grapheme: rough
+    phonemes: [r, ah, f]
+  - grapheme: smooth
+    phonemes: [s, m, uw, dh]
+  - grapheme: hot
+    phonemes: [hh, aa, t]
+  - grapheme: cold
+    phonemes: [k, ow, l, d]
+  - grapheme: warm
+    phonemes: [w, ao, r, m]
+  - grapheme: cool
+    phonemes: [k, uw, l]
+  - grapheme: fresh
+    phonemes: [f, r, eh, sh]
+  - grapheme: old
+    phonemes: [ow, l, d]
+  - grapheme: new
+    phonemes: [n, uw]
+  - grapheme: young
+    phonemes: [y, ah, ng]
+  - grapheme: clean
+    phonemes: [k, l, iy, n]
+  - grapheme: dirty
+    phonemes: [d, er, t, iy]
+  - grapheme: pure
+    phonemes: [p, yy, er]
+  - grapheme: full
+    phonemes: [f, uh, l]
+  - grapheme: empty
+    phonemes: [eh, m, p, t, iy]
+  - grapheme: open
+    phonemes: [ow, p, ah, n]
+  - grapheme: close
+    phonemes: [k, l, ow, z]
+  - grapheme: easy
+    phonemes: [iy, z, iy]
+  - grapheme: difficult
+    phonemes: [d, ih, f, ih, k, ah, l, t]
+  - grapheme: hard
+    phonemes: [hh, aa, r, d]
+  - grapheme: simple
+    phonemes: [s, ih, m, p, ah, l]
+  - grapheme: complex
+    phonemes: [k, aa, m, p, l, eh, k, s]
+  - grapheme: clear
+    phonemes: [k, l, iy, r]
+  - grapheme: dark
+    phonemes: [d, aa, r, k]
+  - grapheme: bright
+    phonemes: [b, r, ay, t]
+  - grapheme: dim
+    phonemes: [d, ih, m]
+  - grapheme: loud
+    phonemes: [l, aw, d]
+  - grapheme: quiet
+    phonemes: [k, w, ay, eh, t]
+  - grapheme: silent
+    phonemes: [s, ay, l, eh, n, t]
+  - grapheme: noisy
+    phonemes: [n, oy, z, iy]
+  - grapheme: sweet
+    phonemes: [s, w, iy, t]
+  - grapheme: sour
+    phonemes: [s, aw, er]
+  - grapheme: bitter
+    phonemes: [b, ih, t, er]
+  - grapheme: salty
+    phonemes: [s, ao, l, t, iy]
+  - grapheme: spicy
+    phonemes: [s, p, ay, s, iy]
+  - grapheme: delicious
+    phonemes: [d, ih, l, ih, sh, ah, s]
+  - grapheme: tasty
+    phonemes: [t, ey, s, t, iy]
+  - grapheme: hungry
+    phonemes: [hh, ah, ng, g, r, iy]
+  - grapheme: thirsty
+    phonemes: [th, er, s, t, iy]
+  - grapheme: full
+    phonemes: [f, uh, l]
+  - grapheme: empty
+    phonemes: [eh, m, p, t, iy]
+  - grapheme: right
+    phonemes: [r, ay, t]
+  - grapheme: wrong
+    phonemes: [r, ao, ng]
+  - grapheme: true
+    phonemes: [t, r, uw]
+  - grapheme: false
+    phonemes: [f, ao, l, s]
+  - grapheme: real
+    phonemes: [r, iy, ah, l]
+  - grapheme: fake
+    phonemes: [f, ey, k]
+  - grapheme: good
+    phonemes: [g, uh, d]
+  - grapheme: bad
+    phonemes: [b, ae, d]
+  - grapheme: better
+    phonemes: [b, eh, t, er]
+  - grapheme: best
+    phonemes: [b, eh, s, t]
+  - grapheme: beautiful
+    phonemes: [b, y, uw, t, ah, f, ah, l]
+  - grapheme: ugly
+    phonemes: [ah, g, l, iy]
+  - grapheme: pretty
+    phonemes: [p, r, ih, t, iy]
+  - grapheme: handsome
+    phonemes: [hh, ae, n, s, ah, m]
+  - grapheme: lovely
+    phonemes: [l, ah, v, l, iy]
+  - grapheme: cute
+    phonemes: [k, y, uw, t]
+  - grapheme: adorable
+    phonemes: [ah, d, ao, r, ah, b, ah, l]
+  - grapheme: wonderful
+    phonemes: [w, ah, n, d, er, f, ah, l]
+  - grapheme: amazing
+    phonemes: [ah, m, ey, z, ih, ng]
+  - grapheme: terrible
+    phonemes: [t, eh, r, ah, b, ah, l]
+  - grapheme: awful
+    phonemes: [ao, f, ah, l]
+  - grapheme: great
+    phonemes: [g, r, ey, t]
+  - grapheme: perfect
+    phonemes: [p, er, f, ih, k, t]
+  - grapheme: fantastic
+    phonemes: [f, ae, n, t, ih, s, t, ih, k]
+  - grapheme: incredible
+    phonemes: [ih, n, k, r, eh, d, ah, b, ah, l]
+  - grapheme: extraordinary
+    phonemes: [eh, k, s, t, er, aw, r, d, iy, er, iy]
+  - grapheme: ordinary
+    phonemes: [ao, r, d, ih, n, er, iy]
+  - grapheme: normal
+    phonemes: [n, ao, r, m, ah, l]
+  - grapheme: special
+    phonemes: [s, p, eh, sh, ah, l]
+  - grapheme: common
+    phonemes: [k, aa, m, ah, n]
+  - grapheme: rare
+    phonemes: [r, er]
+  - grapheme: unique
+    phonemes: [y, uw, n, iy, k]
+  - grapheme: important
+    phonemes: [ih, m, p, ao, r, t, ah, n, t]
+  - grapheme: necessary
+    phonemes: [n, eh, s, eh, s, er, iy]
+  - grapheme: possible
+    phonemes: [p, aa, s, ah, b, ah, l]
+  - grapheme: impossible
+    phonemes: [ih, m, p, aa, s, ah, b, ah, l]

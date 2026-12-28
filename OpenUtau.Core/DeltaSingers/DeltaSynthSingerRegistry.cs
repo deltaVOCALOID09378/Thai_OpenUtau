@@ -1,4 +1,4 @@
-﻿// Made And Checked By DELTA SYNTH & Gemini AI
+// Made And Checked By DELTA SYNTH & Gemini AI
 // Complete DELTA SYNTH Singer Profile Registry (55 Official Singers)
 
 using System;

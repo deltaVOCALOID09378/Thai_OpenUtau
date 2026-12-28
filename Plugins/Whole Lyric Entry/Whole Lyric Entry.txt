@@ -1,0 +1,51 @@
+Functions and commands
+
+[やっちまう] button is reflect entries.
+[表示切り替え] button is resize notes to the same length ,and merge consecutive "R" to one note for easy to see.
+[大][小] buttons are chang font size.
+
+
+[ ' ]	When you are entering romaji, if you want to enter consonant alone, enter like " n' " , " sh' ". 
+
+[ / ]	It can divide a note by "/" equally. Space and line break is ignored. Example [あ/い]　[く/ら/い]
+
+[ < ]	When you want to merge some notes, write " < " to the note that you want to delete. The pitch becomes the same of the first note. 
+
+[ ; ]	When entering ";",all characters are all ignored after that.
+
+[ * ]	When entering "*",all characters are all ignored after that. And it makes to hide Lyrics that was entered before running plug-in on editer view.
+
+[*R]	When entering "*R" at the head of a character string, romaji becomes hiragana and hiragana becomes romaji on editer view. 
+
+[*E]	When entering "*E" at the head of a character string,  alphabet characters will be one note unless writing " ' ". Supposed English alias mode. ex. bl' _le' Am'
+
+[*S]	When entering "*S" at the head of a character string,  alphabet characters will be one note unless writing space or linebreak. Supposed English alias mode. ex. bl _le Am
+
+
+Description video:  https://www.youtube.com/watch?v=TDlp29lyIiA
+
+Twitter: canon_73
+E-mail: canon7373@gmail.com
+
+
+
+[ ' ] 	ローマ字エイリアス入力時に子音のみ入力する。　[n'] [ky']など。
+
+[ / ]	ノートを分割して歌詞を入力する。ノートは均等に分割される。　[あ/い]　[く/ら/い]など。　
+
+[ < ]	不要なノートを前のノートと結合して消す　[あ][<]とすると1つの[あ]というノートになる。長さは合計される。
+
+[ ; ]	; を入力すると、エディタ上の以降の文字が無視される。
+
+[ * ]	* を入力すると、エディタ上の以降の文字が無視され、プラグイン実行前から入力されていた歌詞を非表示にする。
+
+[*R]	ひらがなローマ字反転モード。ひらがなで入力するとローマ字で、ローマ字で入力するとひらがなで歌詞が入力される。
+
+[*E]	英語入力モード。カンマ[ ' ]区切りで入力する　 this' is' a' pen' のように。
+
+[*S]	英語入力モード2。スペース、改行区切りで入力する this is a pen のように。
+
+解説動画　https://www.nicovideo.jp/watch/sm34322093
+
+Twitter: canon_73
+E-mail: canon7373@gmail.com

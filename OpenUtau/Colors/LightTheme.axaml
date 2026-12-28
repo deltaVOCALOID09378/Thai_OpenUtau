@@ -26,10 +26,10 @@
 
   <Color x:Key="NeutralAccentColor">#F0F0F0</Color>
   <Color x:Key="NeutralAccentColorPointerOver">#FF4422</Color>
-  <Color x:Key="AccentColor1">#FF66B2</Color>
-  <Color x:Key="AccentColor1Note">#FF66B2</Color>
-  <Color x:Key="AccentColor2">#CC2200</Color>
-  <Color x:Key="AccentColor3">#0055CC</Color>
+  <Color x:Key="AccentColor1">#CC2200</Color>
+  <Color x:Key="AccentColor1Note">#CC2200</Color>
+  <Color x:Key="AccentColor2">#FF4422</Color>
+  <Color x:Key="AccentColor3">#991100</Color>
 
   <Color x:Key="NoteBorderColor">#FF4422</Color>
   <Color x:Key="NoteBorderColorPressed">#CC2200</Color>
@@ -62,8 +62,8 @@
   <Color x:Key="WhiteKeyColorRight">#FCFCFC</Color>
   <Color x:Key="WhiteKeyNameColor">#1A1A1A</Color>
 
-  <Color x:Key="CenterKeyColorLeft">#FF66B2</Color>
-  <Color x:Key="CenterKeyColorRight">#FF99CC</Color>
+  <Color x:Key="CenterKeyColorLeft">#CC2200</Color>
+  <Color x:Key="CenterKeyColorRight">#FF6644</Color>
   <Color x:Key="CenterKeyNameColor">#1A1A1A</Color>
 
   <Color x:Key="BlackKeyColorLeft">#1A1A1A</Color>

@@ -1,3 +1,12 @@
+// ============================================================================
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 22 ธันวาคม 2569 / 22 December 2026
+// 2. ชื่อไฟล์: RenderPhrase.cs
+// 3. ลำดับเวอร์ชัน: 1.2
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/Render/RenderPhrase.cs
+// 6. รายละเอียดการแก้ไขงาน: แก้ไขบั๊ก Vibrato VolLink (v1.1) และเพิ่ม guard ป้องกัน NaN/Infinity เมื่อ Duration, DurationMs หรือ Vibrato.Period <= 0 (v1.2)
+// ============================================================================
+
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -528,14 +537,16 @@ namespace OpenUtau.Core.Render {
             // int dynamicsInterval = 5;
             foreach (int noteIdx in uNotes) {
                 var note = notesOf[noteIdx];
-                if (note.Vibrato.Length <= 0 || note.Vibrato.VolLink == 0) {
+                if (note.Vibrato.Length <= 0 || note.Vibrato.VolLink == 0
+                        || note.Duration <= 0 || note.DurationMs <= 0 || note.Vibrato.Period <= 0) {
                     continue;
                 }
                 if (dynamics == null) {
-                    dynamics = new float[(end - source.PartPosition - pitchStart) / pitchInterval + 1];
+                    dynamics = new float[Math.Max(pitches.Length, (end - source.PartPosition - pitchStart) / pitchInterval + 1)];
+                    Array.Fill(dynamics, 1f);
                 }
                 int startIndex = Math.Max(0, (int)Math.Ceiling((float)(note.Position - pitchStart) / pitchInterval));
-                int endIndex = Math.Min(pitches.Length, (note.End - pitchStart) / pitchInterval);
+                int endIndex = Math.Min(Math.Min(pitches.Length, dynamics.Length), (note.End - pitchStart) / pitchInterval);
                 float nPeriod = (float)(note.Vibrato.Period / note.DurationMs);
                 for (int i = startIndex; i < endIndex; ++i) {
                     float nPos = (float)(pitchStart + i * pitchInterval - note.Position) / note.Duration;

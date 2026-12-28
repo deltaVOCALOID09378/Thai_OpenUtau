@@ -32,8 +32,8 @@
   <Color x:Key="NeutralAccentColorPointerOver">#FF3B14</Color>
   <Color x:Key="AccentColor1">#D92200</Color>
   <Color x:Key="AccentColor1Note">#A01000</Color>
-  <Color x:Key="AccentColor2">#0066FF</Color>
-  <Color x:Key="AccentColor3">#FF3399</Color>
+  <Color x:Key="AccentColor2">#FF4422</Color>
+  <Color x:Key="AccentColor3">#991100</Color>
 
   <!-- Ultra-Crisp Sharp Notes -->
   <Color x:Key="NoteBorderColor">#FF3B14</Color>

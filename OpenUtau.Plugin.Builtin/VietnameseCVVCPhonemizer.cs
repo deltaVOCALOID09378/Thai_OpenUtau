@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using OpenUtau.Api;
@@ -5,7 +6,7 @@ using OpenUtau.Core.Ustx;
 
 namespace OpenUtau.Plugin.Builtin {
     [Phonemizer("Vietnamese CVVC Phonemizer", "VIE CVVC", "Jani Tran", language: "UTAU")]
-    // Version: v
+    // Version: v1.1
     public class VietnameseCVVCPhonemizer : Phonemizer {
         /// <summary>
         /// The lookup table to convert a hiragana to its tail vowel.
@@ -64,19 +65,20 @@ namespace OpenUtau.Plugin.Builtin {
             int VCP = 0;
             int End = 0;
             int ViTri = 0;
+            // [About_Project.md M2] CV/V >= 60%, VC = 30-40%, V- = 20-30%
             if (totalDuration < 350) {
-                Short = totalDuration * 4 / 7;
+                Short = (int)Math.Round(totalDuration * 0.65);
                 Long = totalDuration / 6;
                 Medium = totalDuration / 3;
                 VCP = -90;
-                End = totalDuration * 4 / 5;
+                End = (int)Math.Round(totalDuration * 0.75);
                 ViTri = Short;
             } else {
-                Short = totalDuration - 170;
+                Short = Math.Max((int)Math.Round(totalDuration * 0.60), totalDuration - 170);
                 Long = 90;
                 Medium = 180;
                 VCP = -90;
-                End = totalDuration - 50;
+                End = Math.Max((int)Math.Round(totalDuration * 0.75), totalDuration - 80);
                 ViTri = Short;
             }
             bool a;

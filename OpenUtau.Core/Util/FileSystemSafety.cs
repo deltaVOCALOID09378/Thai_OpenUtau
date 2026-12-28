@@ -81,12 +81,34 @@ namespace OpenUtau.Core.Util {
                     writer.Write(content);
                     writer.Flush();
                 }
-                File.Move(tempPath, path, overwrite: true);
-            } catch (IOException) {
-                using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
-                using var writer = new StreamWriter(fs, enc);
-                writer.Write(content);
-                writer.Flush();
+                // OneDrive / antivirus scanners can briefly lock target files (e.g., prefs.json),
+                // causing File.Move to throw UnauthorizedAccessException or IOException.
+                bool moved = false;
+                for (int attempt = 0; attempt < 4; attempt++) {
+                    try {
+                        File.Move(tempPath, path, overwrite: true);
+                        moved = true;
+                        break;
+                    } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) {
+                        if (attempt < 3) {
+                            System.Threading.Thread.Sleep(30 * (attempt + 1));
+                        }
+                    }
+                }
+                if (!moved) {
+                    // Fallback to direct in-place overwrite with FileShare.ReadWrite for OneDrive sync compatibility.
+                    for (int attempt = 0; attempt < 3; attempt++) {
+                        try {
+                            using var fs = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite);
+                            using var writer = new StreamWriter(fs, enc);
+                            writer.Write(content);
+                            writer.Flush();
+                            break;
+                        } catch (Exception ex) when ((ex is IOException || ex is UnauthorizedAccessException) && attempt < 2) {
+                            System.Threading.Thread.Sleep(50 * (attempt + 1));
+                        }
+                    }
+                }
             } finally {
                 try {
                     if (File.Exists(tempPath)) {

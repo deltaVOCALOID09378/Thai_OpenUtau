@@ -11,6 +11,10 @@
       <Thickness x:Key="ComboBoxDropdownContentMargin">0</Thickness>
     </Style.Resources>
   </Style>
+  <!-- Popups are separate top-levels in Avalonia and do not inherit Window.FontFamily. -->
+  <Style Selector="ContextMenu, FlyoutPresenter, Menu, MenuItem, ComboBox, ComboBoxItem">
+    <Setter Property="FontFamily" Value="{DynamicResource ui.fontfamily}"/>
+  </Style>
   <Style Selector="Window">
     <Setter Property="FontFamily" Value="{DynamicResource ui.fontfamily}"/>
     <Setter Property="Icon" Value="/Assets/Thai OpenUtau Logo.ico"/>
@@ -100,9 +104,10 @@
   <Style Selector="Button">
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="FontSize" Value="12"/>
-    <Setter Property="MinHeight" Value="22"/>
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="Height" Value="20"/>
     <Setter Property="Margin" Value="0,4"/>
-    <Setter Property="Padding" Value="8,2"/>
+    <Setter Property="Padding" Value="6,1"/>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
     <Setter Property="Template">
@@ -127,9 +132,10 @@
   <Style Selector="Button.clear">
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="FontSize" Value="12"/>
-    <Setter Property="MinHeight" Value="22"/>
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="Height" Value="20"/>
     <Setter Property="Margin" Value="0,4"/>
-    <Setter Property="Padding" Value="6,2"/>
+    <Setter Property="Padding" Value="4,0,4,2"/>
     <Setter Property="Background" Value="Transparent"/>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -141,9 +147,10 @@
   <Style Selector="ToggleButton.normal">
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="FontSize" Value="12"/>
-    <Setter Property="MinHeight" Value="22"/>
+    <Setter Property="MinHeight" Value="0"/>
+    <Setter Property="Height" Value="20"/>
     <Setter Property="Margin" Value="0,4"/>
-    <Setter Property="Padding" Value="8,2"/>
+    <Setter Property="Padding" Value="6,1"/>
     <Setter Property="HorizontalContentAlignment" Value="Center"/>
     <Setter Property="VerticalContentAlignment" Value="Center"/>
     <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundAltHighBrush}" />
@@ -531,6 +538,52 @@
             </Border>
           </Border>
         </LayoutTransformControl>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+
+  <Style Selector=":is(Window)">
+    <Setter Property="Template">
+      <ControlTemplate TargetType="Window">
+        <Panel>
+          <Border Name="PART_TransparencyFallback" IsHitTestVisible="False" />
+          <Border Background="{TemplateBinding Background}" IsHitTestVisible="False" />
+          <Panel Background="Transparent" Margin="{TemplateBinding WindowDecorationMargin}" />
+          <VisualLayerManager Name="PART_VisualLayerManager">
+            <LayoutTransformControl>
+              <LayoutTransformControl.LayoutTransform>
+                <ScaleTransform ScaleX="{DynamicResource UiScale}" ScaleY="{DynamicResource UiScale}" />
+              </LayoutTransformControl.LayoutTransform>
+              <ContentPresenter Name="PART_ContentPresenter"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                Content="{TemplateBinding Content}"
+                                Margin="{TemplateBinding Padding}"
+                                HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+            </LayoutTransformControl>
+          </VisualLayerManager>
+        </Panel>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="PopupRoot">
+    <Setter Property="Template">
+      <ControlTemplate TargetType="PopupRoot">
+        <Panel>
+          <Border Name="PART_TransparencyFallback" IsHitTestVisible="False" />
+          <VisualLayerManager Name="PART_VisualLayerManager">
+            <LayoutTransformControl>
+              <LayoutTransformControl.LayoutTransform>
+                <ScaleTransform ScaleX="{DynamicResource UiScale}" ScaleY="{DynamicResource UiScale}" />
+              </LayoutTransformControl.LayoutTransform>
+              <ContentPresenter Name="PART_ContentPresenter"
+                                Background="{TemplateBinding Background}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                Content="{TemplateBinding Content}"
+                                Padding="{TemplateBinding Padding}" />
+            </LayoutTransformControl>
+          </VisualLayerManager>
+        </Panel>
       </ControlTemplate>
     </Setter>
   </Style>

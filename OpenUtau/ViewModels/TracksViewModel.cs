@@ -1,7 +1,7 @@
 // ============================================================================
-// Date         : 31/10/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 20/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : TracksViewModel.cs
-// Version      : 1.2
+// Version      : 1.3
 // Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors & DELTA SYNTH ]
 // File Location: OpenUtau/ViewModels/TracksViewModel.cs
 // Description  : Arrangement Tracks ViewModel with initialized SnapUnit, accurate PointToPlayPosTick mouse positioning, and non-jumping manual playhead click handling.
@@ -170,10 +170,10 @@ namespace OpenUtau.App.ViewModels {
 
         public TracksViewModel() {
             viewportTicks = this.WhenAnyValue(x => x.Bounds, x => x.TickWidth)
-                .Select(v => v.Item1.Width / v.Item2)
+                .Select(v => v.Item2 > 0 ? v.Item1.Width / v.Item2 : 0)
                 .ToProperty(this, x => x.ViewportTicks);
             viewportTracks = this.WhenAnyValue(x => x.Bounds, x => x.TrackHeight)
-                .Select(v => v.Item1.Height / v.Item2)
+                .Select(v => v.Item2 > 0 ? v.Item1.Height / v.Item2 : 0)
                 .ToProperty(this, x => x.ViewportTracks);
             smallChangeX = this.WhenAnyValue(x => x.ViewportTicks)
                 .Select(w => w / 8)
@@ -230,15 +230,20 @@ namespace OpenUtau.App.ViewModels {
         }
 
         private void UpdateSnapDiv() {
+            if (TickWidth <= 0) {
+                SnapDiv = 4;
+                SnapUnit = Math.Max(15, Project.resolution);
+                return;
+            }
             MusicMath.GetSnapUnit(
                 Project.resolution,
                 ViewConstants.PianoRollMinTicklineWidth / TickWidth,
                 false,
                 out int ticks,
                 out int div);
-            SnapDiv = div;
-            int snapUnit = Project.resolution * 4 / SnapDiv;
-            while (snapUnit * TickWidth < ViewConstants.MinTicklineWidth) {
+            SnapDiv = Math.Max(1, div);
+            int snapUnit = Math.Max(15, Project.resolution * 4 / SnapDiv);
+            while (snapUnit * TickWidth < ViewConstants.MinTicklineWidth && snapUnit < int.MaxValue / 2) {
                 snapUnit *= 2; // Avoid drawing too dense.
             }
             SnapUnit = snapUnit;
@@ -340,6 +345,9 @@ namespace OpenUtau.App.ViewModels {
         }
 
         public int PointToTrackNo(Point point) {
+            if (TrackHeight <= 0) {
+                return (int)Math.Max(0, TrackOffset);
+            }
             return (int)(point.Y / TrackHeight + TrackOffset);
         }
 
@@ -363,7 +371,7 @@ namespace OpenUtau.App.ViewModels {
         public UPart? MaybeAddPart(Point point) {
             int trackNo = PointToTrackNo(point);
             var project = DocManager.Inst.Project;
-            if (trackNo >= project.tracks.Count) {
+            if (trackNo < 0 || trackNo >= project.tracks.Count) {
                 return null;
             }
             PointToLineTick(point, out int left, out int right);
@@ -545,7 +553,7 @@ namespace OpenUtau.App.ViewModels {
                 int right = DocManager.Inst.rangeEndTick;
                 PlayPosHighlightX = TickTrackToPoint(left, 0).X;
                 PlayPosHighlightWidth = (right - left) * TickWidth;
-            } else if (!UseModernPlayhead) {
+            } else if (!UseModernPlayhead && TickWidth > 0) {
                 TickToLineTick((int)(PlayPosX / TickWidth + TickOffset), out int left, out int right);
                 PlayPosHighlightX = TickTrackToPoint(left, 0).X;
                 PlayPosHighlightWidth = (right - left) * TickWidth;

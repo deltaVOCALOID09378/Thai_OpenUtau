@@ -1,8 +1,8 @@
 <!--
 ============================================================================
-Date         : 16/12/2026 (B.E. 2569 / A.D. 2026)
+Date         : 20/12/2026 (B.E. 2569 / A.D. 2026)
 File Name    : OpenUtau.csproj
-Version      : 1.8
+Version      : 1.9
 Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
 File Location: OpenUtau/OpenUtau.csproj
 Description  : Main Application Project Configuration upgraded to .NET 10.0, Avalonia 12.1.3, ReactiveUI 24.2.0 + SourceGenerators, aligned to Version 4.0.0 with Dictionaries, prefs-default.json, and native runtime deployment.
@@ -22,9 +22,9 @@ Description  : Main Application Project Configuration upgraded to .NET 10.0, Ava
     <SatelliteResourceLanguages>none</SatelliteResourceLanguages>
     <Nullable>enable</Nullable>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-    <Version>4.0.0</Version>
-    <AssemblyVersion>4.0.0.0</AssemblyVersion>
-    <FileVersion>4.0.0.0</FileVersion>
+    <Version>4.0.2</Version>
+    <AssemblyVersion>4.0.2.0</AssemblyVersion>
+    <FileVersion>4.0.2.0</FileVersion>
     <ApplicationIcon>Assets\Thai OpenUtau Logo.ico</ApplicationIcon>
     <PublishReadyToRun>true</PublishReadyToRun>
     <DebugType>embedded</DebugType>
@@ -33,7 +33,7 @@ Description  : Main Application Project Configuration upgraded to .NET 10.0, Ava
     <CFBundleName>Thai OpenUtau</CFBundleName>
     <CFBundleDisplayName>Thai OpenUtau</CFBundleDisplayName>
     <CFBundleIdentifier>com.deltasynth.thaiopenutau</CFBundleIdentifier>
-    <CFBundleVersion>4.0.0</CFBundleVersion>
+    <CFBundleVersion>4.0.2</CFBundleVersion>
     <CFBundleShortVersionString>4.0</CFBundleShortVersionString>
     <CFBundlePackageType>APPL</CFBundlePackageType>
     <CFBundleSignature>DLTA</CFBundleSignature>
@@ -163,6 +163,16 @@ Description  : Main Application Project Configuration upgraded to .NET 10.0, Ava
       <ReferencePath Condition="'%(FileName)' == 'System.Reactive'">
         <Aliases>SystemReactiveHidden</Aliases>
       </ReferencePath>
+    </ItemGroup>
+  </Target>
+  <!-- Deduplicate ReactiveUI.SourceGenerators multi-Roslyn analyzer DLLs on .NET 10/11 SDKs -->
+  <Target Name="DeduplicateReactiveUISourceGenerators" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <_ReactiveUiGen50 Include="@(Analyzer)" Condition="$([System.String]::Copy('%(Identity)').Replace('\', '/').Contains('/roslyn5.0/')) and '%(Filename)' == 'ReactiveUI.SourceGenerators'" />
+      <_ReactiveUiGen414 Include="@(Analyzer)" Condition="$([System.String]::Copy('%(Identity)').Replace('\', '/').Contains('/roslyn4.14/')) and '%(Filename)' == 'ReactiveUI.SourceGenerators'" />
+      <_ReactiveUiGen48 Include="@(Analyzer)" Condition="$([System.String]::Copy('%(Identity)').Replace('\', '/').Contains('/roslyn4.8/')) and '%(Filename)' == 'ReactiveUI.SourceGenerators'" />
+      <Analyzer Remove="@(_ReactiveUiGen414);@(_ReactiveUiGen48)" Condition="'@(_ReactiveUiGen50)' != ''" />
+      <Analyzer Remove="@(_ReactiveUiGen48)" Condition="'@(_ReactiveUiGen50)' == '' and '@(_ReactiveUiGen414)' != ''" />
     </ItemGroup>
   </Target>
 </Project>

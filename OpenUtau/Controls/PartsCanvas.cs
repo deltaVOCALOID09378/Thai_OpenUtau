@@ -121,6 +121,7 @@ namespace OpenUtau.App.Controls {
                 .Subscribe(_ => {
                     foreach (var (part, control) in partControls) {
                         control.SetPosition();
+                        control.InvalidateVisual();
                     }
                 });
             MessageBus.Current.Listen<PartsSelectionEvent>()
@@ -155,6 +156,15 @@ namespace OpenUtau.App.Controls {
                     InvalidateVisual();
                     foreach (var control in partControls.Values) {
                         control.InvalidateVisual();
+                    }
+                });
+            MessageBus.Current.Listen<PianorollRefreshEvent>()
+                .Subscribe(e => {
+                    if (e.refreshItem == "TrackColor") {
+                        InvalidateVisual();
+                        foreach (var control in partControls.Values) {
+                            control.InvalidateVisual();
+                        }
                     }
                 });
         }

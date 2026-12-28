@@ -371,7 +371,12 @@ namespace OpenUtau.Core {
                 return;
             }
             if (mainThread != null && mainThread != Thread.CurrentThread && !ReferenceEquals(PostOnUIThread, defaultPostOnUIThread)) {
-                if (!(cmd is ProgressBarNotification or PhraseRenderStateNotification)) {
+                if (!(cmd is ProgressBarNotification
+                    or PhraseRenderStateNotification
+                    or WaveformReadyNotification
+                    or PartRenderedNotification
+                    or RealCurvesUpdatedNotification
+                    or RealCurveCoverageNotification)) {
                     Log.Warning($"{cmd} not on main thread");
                 }
                 PostOnUIThread?.Invoke(() => ExecuteCmd(cmd));

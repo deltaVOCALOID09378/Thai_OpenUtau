@@ -1054,6 +1054,30 @@ namespace OpenUtau.Plugin.Builtin {
         protected bool isDictionaryLoading => dictionaries[GetType()] == null;
         protected double TransitionBasicLengthMs => 100;
 
+        /// <summary>
+        /// Consonant transition width multiplier (2.0 for VCCV, CVVC, and Arpasing+ phonemizers).
+        /// </summary>
+        protected virtual double ConsonantWidthMultiplier => 1.0;
+
+        /// <summary>
+        /// Additional V C width multiplier (e.g., 1.45 for English Arpasing+ +45% wider V C).
+        /// </summary>
+        protected virtual double VcWidthMultiplier => 1.0;
+
+        /// <summary>
+        /// When true, V C transitions retain 100% of their widened width and are never deducted
+        /// in ScalePhonemes when adjacent consonant groups sit closely.
+        /// </summary>
+        protected virtual bool ProtectVcWidthFromAdjacentGroups => false;
+
+        private bool IsVcTransitionAlias(string? alias) {
+            if (string.IsNullOrWhiteSpace(alias)) return false;
+            var parts = alias.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (parts.Length < 2 || parts[1] == "-") return false;
+            var vowelList = this.vowels ?? GetVowels();
+            return vowelList != null && vowelList.Contains(parts[0], StringComparer.Ordinal);
+        }
+
         private Dictionary<Type, IG2p> dictionaries = new Dictionary<Type, IG2p>();
         private const string FORCED_ALIAS_SYMBOL = "?";
         private string error = "";
@@ -2393,6 +2417,7 @@ namespace OpenUtau.Plugin.Builtin {
         
         private Phoneme[] MakePhonemes(List<string> phonemeSymbols, int containerLength, int position, bool isEnding, int tone = 0, PhonemeAttributes[]? attributes = null, int globalStartIndex = 0) {
             var phonemes = new Phoneme[phonemeSymbols.Count];
+            bool[] protectedVcFlags = new bool[phonemeSymbols.Count];
             
             int[] trueLengths = new int[phonemeSymbols.Count];
             for (int i = 1; i < phonemeSymbols.Count; i++) {
@@ -2417,7 +2442,14 @@ namespace OpenUtau.Plugin.Builtin {
                 } else {
                     baseLengthMs = GetTransitionBasicLengthMs(nextAlias, tone, nextPAttr);
                 }
-                trueLengths[i] = timeAxis.MsPosToTickPos(baseLengthMs * stretch);
+                double widthScale = ConsonantWidthMultiplier;
+                if (IsVcTransitionAlias(currentAlias)) {
+                    widthScale *= VcWidthMultiplier;
+                    if (ProtectVcWidthFromAdjacentGroups) {
+                        protectedVcFlags[currentPhonemeI] = true;
+                    }
+                }
+                trueLengths[i] = timeAxis.MsPosToTickPos(baseLengthMs * stretch * widthScale);
             }
 
             // IsGlide
@@ -2489,51 +2521,87 @@ namespace OpenUtau.Plugin.Builtin {
                 
                 double overrideRatio = phonemes[phonemeI].phoneme != null ? GetTransitionMultiplier(phonemes[phonemeI].phoneme) : 1.0;
 
+                double endingScale = ConsonantWidthMultiplier;
+                if (IsVcTransitionAlias(phonemes[phonemeI].phoneme)) {
+                    endingScale *= VcWidthMultiplier;
+                    if (ProtectVcWidthFromAdjacentGroups) {
+                        protectedVcFlags[phonemeI] = true;
+                    }
+                }
+
                 if (overrideRatio != 1.0) {
                     // YAML Override active: Use the multiplier and bypass NoGap entirely
                     baseLengthMs = GetTransitionBasicLengthMsByConstant();
-                    phonemes[phonemeI].position = timeAxis.MsPosToTickPos(baseLengthMs * stretch * overrideRatio);
+                    phonemes[phonemeI].position = timeAxis.MsPosToTickPos(baseLengthMs * stretch * overrideRatio * endingScale);
                     continue;
                 }
                 // Default behavior
                 baseLengthMs = GetTransitionBasicLengthMsByOto(phonemes[phonemeI].phoneme, tone, pAttr);
 
                 if (NoGap) {
-                    // Snapped mode: Use a visible 50-tick anchor capped at 1/3 of the note
-                    int targetTicks = 50; 
-                    int maxAllowed = containerLength / 3;
+                    // [About_Project.md M2 Standard] Cap ending anchor to V-/VC band (20-30% of note)
+                    int targetTicks = (int)Math.Round(50 * endingScale);
+                    int maxAllowed = (int)Math.Round(containerLength * 0.30);
                     phonemes[phonemeI].position = System.Math.Min(targetTicks, maxAllowed);
                     continue;
                 }
-                // Natural mode: Use the full Preutterance
-                phonemes[phonemeI].position = timeAxis.MsPosToTickPos(baseLengthMs);
+                // Natural mode: Use the scaled Preutterance
+                phonemes[phonemeI].position = timeAxis.MsPosToTickPos(baseLengthMs * endingScale);
             }            
-            return ScalePhonemes(phonemes, position, isEnding ? phonemeSymbols.Count - 1 : phonemeSymbols.Count - 1, containerLength);
+            return ScalePhonemes(phonemes, position, isEnding ? phonemeSymbols.Count - 1 : phonemeSymbols.Count - 1, containerLength, protectedVcFlags);
         }
 
         private string ValidateAliasIfNeeded(string alias, int tone) {
             return ValidateAlias(alias, tone);
         }
 
-        private Phoneme[] ScalePhonemes(Phoneme[] phonemes, int startPosition, int phonemesCount, int containerLengthTick = -1) {
+        private Phoneme[] ScalePhonemes(Phoneme[] phonemes, int startPosition, int phonemesCount, int containerLengthTick = -1, bool[]? protectedVcFlags = null) {
             var offset = 0;
             var lengthModifier = 1.0;
+            var nonProtectedModifier = 1.0;
+            bool useProtectedScaling = false;
 
             if (containerLengthTick > 0) {
                 var allTransitionsLengthTick = phonemes.Sum(n => n.position);
 
-                // Instead of a fixed "Constant * 2", use a proportional limit.
-                // This allows transitions to occupy up to 80% of the note.
-                var maxAllowedConsonantTick = (int)(containerLengthTick * 0.8);
+                // [About_Project.md M2 Standard] Cap total multi-consonant transition cluster at <= 60%
+                // so single VC remains in 30-40% (1.0x width) while multi-phoneme codas across "+" notes
+                // stay anchored to their syllable tone without clipping.
+                var maxAllowedConsonantTick = (int)(containerLengthTick * 0.60);
 
                 if (allTransitionsLengthTick > maxAllowedConsonantTick) {
-                    lengthModifier = (double)maxAllowedConsonantTick / allTransitionsLengthTick;
+                    if (ProtectVcWidthFromAdjacentGroups && protectedVcFlags != null && protectedVcFlags.Length == phonemes.Length) {
+                        int protectedTotal = 0;
+                        int nonProtectedTotal = 0;
+                        for (int idx = 0; idx < phonemes.Length; idx++) {
+                            if (phonemes[idx].phoneme == null) continue;
+                            if (protectedVcFlags[idx]) {
+                                protectedTotal += phonemes[idx].position;
+                            } else {
+                                nonProtectedTotal += phonemes[idx].position;
+                            }
+                        }
+                        if (protectedTotal > 0) {
+                            useProtectedScaling = true;
+                            int remainingBudget = Math.Max(0, maxAllowedConsonantTick - protectedTotal);
+                            nonProtectedModifier = nonProtectedTotal > 0
+                                ? Math.Min(1.0, (double)remainingBudget / nonProtectedTotal)
+                                : 1.0;
+                        } else {
+                            lengthModifier = (double)maxAllowedConsonantTick / allTransitionsLengthTick;
+                        }
+                    } else {
+                        lengthModifier = (double)maxAllowedConsonantTick / allTransitionsLengthTick;
+                    }
                 }
             }
 
             for (var i = phonemes.Length - 1; i >= 0; i--) {
                 if (phonemes[i].phoneme == null) continue;
-                var finalLengthTick = (int)(phonemes[i].position * lengthModifier);
+                double effectiveMod = useProtectedScaling
+                    ? (protectedVcFlags![i] ? 1.0 : nonProtectedModifier)
+                    : lengthModifier;
+                var finalLengthTick = (int)(phonemes[i].position * effectiveMod);
                 phonemes[i].position = startPosition - finalLengthTick - offset;
                 offset += finalLengthTick;
             }

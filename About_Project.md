@@ -93,7 +93,7 @@ d:\Program Developing\Thai_OpenUtau/
 
 ## 5. Primary Goals & Milestones (เป้าหมายหลักในการทำงาน)
 - [x] **M1 (Core Integration & Zero-Defects):** หลอมรวมสถาปัตยกรรม 4 สาขา ขจัดข้อผิดพลาดและคำเตือนเป็น 0 (`0 Errors, 0 Warnings`)
-- [x] **M2 (Phonetic Safety & Timing Allocations):** วางระบบความปลอดภัยของเวลา (Timing Safety) สัดส่วน `CCV <= 5%`, `VC 25-40%`, `V- 20-30%` ครบ 21 ภาษา
+- [x] **M2 (Phonetic Safety & Timing Allocations):** วางระบบความปลอดภัยของเวลา (Timing Safety) สัดส่วน `CCV <= 5%`, `VC = 30-40%`, `V_C = 20-35%`, `C_C <= 5%`, `C- = 10%`, `V- = 20-30%` ครบ 21 ภาษา
 - [x] **M3 (Worldline.dll Studio-Grade Overhaul):** ยกเครื่องการประมวลผล `Worldline.cs` และ `WorldlineRenderer.cs` รองรับ oto.ini ครบถ้วน, ขยาย Context Padding 80ms, และเพิ่ม Equal-Power Cosine Crossfade
 - [x] **M4 (Default Moresampler & Dual Engine):** จัดตั้ง Moresampler เป็นชุดเครื่องมือสังเคราะห์เริ่มต้น พร้อมระบบตรวจจับคลังเสียงอัตโนมัติ
 - [ ] **M5 (AI Neural Acoustic Bridge):** พัฒนาระบบเชื่อมโยงโมเดล DiffSinger DirectML เข้ากับ Worldline Formant Analysis สำหรับเสียงร้องสังเคราะห์ไฮบริด

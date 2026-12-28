@@ -1,10 +1,10 @@
 // ============================================================================
-// Date : 14/12/2026 (B.E. 2569 / A.D. 2026)
-// File Name : ClassicRenderer.cs
-// Version : 3.6
-// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
-// File Location: OpenUtau.Core/Classic/ClassicRenderer.cs
-// Description : High-speed Classic/Moresample UTAU renderer with HifisamplerResampler guard, fast cache check, parallel pre-resampling for external wavtools, and silence fallback.
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 25 ธันวาคม 2569 / 25 December 2026
+// 2. ชื่อไฟล์: ClassicRenderer.cs
+// 3. ลำดับเวอร์ชัน: 3.9
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/Classic/ClassicRenderer.cs
+// 6. รายละเอียดการแก้ไขงาน: ป้องกัน Cache Poisoning ด้วยไฟล์ WAV เปล่า (เช็ค > 44 bytes และไม่เขียนไฟล์เงียบทับ Cache ถาวรเมื่อเรนเดอร์ล้มเหลว) พร้อมคง CancellationToken termination สำหรับ ExeResampler
 // ============================================================================
 
 using System;
@@ -74,7 +74,7 @@ namespace OpenUtau.Classic {
 
         private static bool HasValidCachedWav(string path) {
             try {
-                return !string.IsNullOrEmpty(path) && File.Exists(path) && new FileInfo(path).Length >= 44;
+                return !string.IsNullOrEmpty(path) && File.Exists(path) && new FileInfo(path).Length > 44;
             } catch {
                 return false;
             }
@@ -107,21 +107,29 @@ namespace OpenUtau.Classic {
                             }
                             if (!item.phone.direct && item.resampler != null) {
                                 try {
-                                    item.resampler.DoResamplerReturnsFile(item, Log.Logger);
+                                    if (item.resampler is ExeResampler exeResampler) {
+                                        exeResampler.DoResamplerReturnsFile(item, Log.Logger, cancellation.Token);
+                                    } else {
+                                        item.resampler.DoResamplerReturnsFile(item, Log.Logger);
+                                    }
                                 } catch (Exception ex) {
-                                    Log.Error(ex, $"{item.resampler} threw an exception while resampling \"{item.phone.phoneme}\"");
+                                    if (!cancellation.IsCancellationRequested) {
+                                        Log.Error(ex, $"{item.resampler} threw an exception while resampling \"{item.phone.phoneme}\"");
+                                    }
                                 }
-                                if (!HasValidCachedWav(item.outputFile)) {
+                                if (!cancellation.IsCancellationRequested && !HasValidCachedWav(item.outputFile)) {
                                     DocManager.Inst.Project.timeAxis.TickPosToBarBeat(item.phrase.position + item.phone.position, out int bar, out int beat, out int tick);
-                                    Log.Warning($"{item.resampler} produced missing or invalid audio for \"{item.phone.phoneme}\" at {bar}:{beat}.{string.Format("{0:000}", tick)}. Generating silence fallback WAV.");
+                                    Log.Warning($"{item.resampler} produced missing or invalid audio for \"{item.phone.phoneme}\" at {bar}:{beat}.{string.Format("{0:000}", tick)}. Discarding invalid cache entry so future renders can retry.");
                                     try {
-                                        Wave.WriteMono16Wav(item.outputFile, new float[4410]);
+                                        if (File.Exists(item.outputFile)) {
+                                            File.Delete(item.outputFile);
+                                        }
                                     } catch (Exception ex) {
-                                        Log.Error(ex, $"Failed to write silence fallback WAV to {item.outputFile}");
+                                        Log.Debug(ex, $"Failed to remove invalid cached WAV {item.outputFile}");
                                     }
                                 }
                             }
-                            if (!(item.resampler is WorldlineResampler or HifisamplerResampler)) {
+                            if (!cancellation.IsCancellationRequested && !(item.resampler is WorldlineResampler or HifisamplerResampler)) {
                                 VoicebankFiles.Inst.CopyBackMetaFiles(item.inputFile, item.inputTemp, item.resampler);
                             }
                         }
@@ -141,9 +149,13 @@ namespace OpenUtau.Classic {
             var task = Task.Run(() => {
                 ResampleItemsParallel(resamplerItems, progress, trackNo, cancellation, reportEachItem: true);
                 var result = Layout(phrase);
+                if (cancellation.IsCancellationRequested) {
+                    return result;
+                }
                 var wavtool = new SharpWavtool(phrase.wavtool == SharpWavtool.nameConvergence);
                 result.samples = wavtool.Concatenate(resamplerItems, string.Empty, cancellation);
                 if (result.samples != null) {
+                    SanitizeSamples(result.samples);
                     Renderers.ApplyDynamics(phrase, result);
                 }
                 return result;
@@ -186,11 +198,20 @@ namespace OpenUtau.Classic {
                 }
                 progress.Complete(phrase.phones.Length, progressInfo);
                 if (result.samples != null) {
+                    SanitizeSamples(result.samples);
                     Renderers.ApplyDynamics(phrase, result);
                 }
                 return result;
             });
             return task;
+        }
+
+        private static void SanitizeSamples(float[] samples) {
+            for (int i = 0; i < samples.Length; i++) {
+                if (!float.IsFinite(samples[i])) {
+                    samples[i] = 0f;
+                }
+            }
         }
 
         public RenderPitchResult? LoadRenderedPitch(RenderPhrase phrase) {

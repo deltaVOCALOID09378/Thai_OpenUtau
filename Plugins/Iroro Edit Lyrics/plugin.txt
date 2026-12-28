@@ -1,0 +1,2 @@
+name=Iroro for Edit JPN Lyrics
+execute=iroiro.exe

@@ -18,22 +18,22 @@
   <Color x:Key="BorderColor">#707070</Color>
   <Color x:Key="BorderColorPointerOver">#B0B0B0</Color>
 
-  <Color x:Key="SystemAccentColor">#4EA6EA</Color>
-  <Color x:Key="SystemAccentColorLight1">#90CAF9</Color>
-  <Color x:Key="SystemAccentColorDark1">#1E88E5</Color>
+  <Color x:Key="SystemAccentColor">#CC2200</Color>
+  <Color x:Key="SystemAccentColorLight1">#FF4422</Color>
+  <Color x:Key="SystemAccentColorDark1">#991100</Color>
 
-  <Color x:Key="NeutralAccentColor">#ADA1B3</Color>
-  <Color x:Key="NeutralAccentColorPointerOver">#948A99</Color>
-  <Color x:Key="AccentColor1">#4EA6EA</Color>
-  <Color x:Key="AccentColor1Note">#A9A6CD</Color>
-  <Color x:Key="AccentColor2">#FF679D</Color>
-  <Color x:Key="AccentColor3">#E62E6E</Color>
+  <Color x:Key="NeutralAccentColor">#CC2200</Color>
+  <Color x:Key="NeutralAccentColorPointerOver">#FF4422</Color>
+  <Color x:Key="AccentColor1">#CC2200</Color>
+  <Color x:Key="AccentColor1Note">#CC2200</Color>
+  <Color x:Key="AccentColor2">#FF4422</Color>
+  <Color x:Key="AccentColor3">#991100</Color>
 
-  <Color x:Key="NoteBorderColor">#7B79D9</Color>
-  <Color x:Key="NoteBorderColorPressed">#4C4B98</Color>
+  <Color x:Key="NoteBorderColor">#FF4422</Color>
+  <Color x:Key="NoteBorderColorPressed">#CC2200</Color>
 
-  <Color x:Key="TickLineColor">#AFA3B5</Color>
-  <Color x:Key="BarNumberColor">#AFA3B5</Color>
+  <Color x:Key="TickLineColor">#C0C0C0</Color>
+  <Color x:Key="BarNumberColor">#404040</Color>
   <Color x:Key="FinalPitchColor">#C0C0C0</Color>
   <Color x:Key="TrackBackgroundAltColor">#F0F0F0</Color>
   <Color x:Key="WarningColor">#FFF4CE</Color>
@@ -58,11 +58,11 @@
   <Color x:Key="WhiteKeyColorRight">Transparent</Color>
   <Color x:Key="WhiteKeyNameColor">#343434</Color>
 
-  <Color x:Key="CenterKeyColorLeft">#A9A6CD</Color>
-  <Color x:Key="CenterKeyColorRight">#D3CFFF</Color>
+  <Color x:Key="CenterKeyColorLeft">#CC2200</Color>
+  <Color x:Key="CenterKeyColorRight">#FF6644</Color>
   <Color x:Key="CenterKeyNameColor">#111111</Color>
 
-  <Color x:Key="BlackKeyColorLeft">#45445C</Color>
-  <Color x:Key="BlackKeyColorRight">#45445C</Color>
+  <Color x:Key="BlackKeyColorLeft">#1A1A1A</Color>
+  <Color x:Key="BlackKeyColorRight">#1A1A1A</Color>
   <Color x:Key="BlackKeyNameColor">#FCFCFC</Color>
 </ResourceDictionary>

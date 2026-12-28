@@ -1,6 +1,7 @@
 {
   "Beta": false,
   "ThemeName": "Dark",
+  "DefaultTrackColor": "Crimson",
   "UseOverlayScrollbars": true,
   "DefaultRenderer": "Classic",
   "DefaultWavtools": {

@@ -389,10 +389,10 @@ Changes      :
               <StackPanel Spacing="8">
                 <Border Background="{DynamicResource SystemControlBackgroundAltHighBrush}" CornerRadius="4" Padding="12,8" Margin="0,0,0,4" BorderBrush="#CC2200" BorderThickness="1">
                   <Grid ColumnDefinitions="Auto,*,Auto">
-                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                      <Image Width="40" Height="40" Source="/Assets/Thai OpenUtau Logo.png" VerticalAlignment="Center"/>
-                      <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Thai OpenUtau โดย (by) DELTA SYNTH" FontFamily="Leelawadee UI, Segoe UI, sans-serif" FontSize="13" FontWeight="Bold" Foreground="#CC2200"/>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                      <Image Width="44" Height="44" Source="/Assets/Thai OpenUtau Logo.png" VerticalAlignment="Center" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                      <StackPanel VerticalAlignment="Center" Spacing="2">
+                        <Image Height="44" HorizontalAlignment="Left" Source="/Assets/logotype-w.png" RenderOptions.BitmapInterpolationMode="HighQuality" ToolTip.Tip="Thai OpenUtau โดย (by) DELTA SYNTH"/>
                         <TextBlock Text="แกนสังเคราะห์เสียงสองภาษา (Bilingual Synthesizer &amp; DSP Core) • รุ่นประสิทธิภาพสูง (High Performance Edition)" FontFamily="Leelawadee UI, Segoe UI, sans-serif" FontSize="10" Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"/>
                       </StackPanel>
                     </StackPanel>

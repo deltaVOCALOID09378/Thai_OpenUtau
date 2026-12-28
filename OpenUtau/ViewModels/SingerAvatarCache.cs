@@ -1,3 +1,14 @@
+// ============================================================================
+// Date         : 20/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : SingerAvatarCache.cs
+// Version      : 1.1
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau/ViewModels/SingerAvatarCache.cs
+// Description  : Session-wide singer avatar cache hardened with null guard, FileSystemSafety cloud-placeholder check, shutdown-safe bitmap disposal, and structured logging.
+// ============================================================================
+
+#nullable enable
+
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -9,6 +20,7 @@ using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using OpenUtau.Core.Ustx;
+using OpenUtau.Core.Util;
 using Serilog;
 
 namespace OpenUtau.App.ViewModels {
@@ -40,9 +52,9 @@ namespace OpenUtau.App.ViewModels {
         /// decoding and later calls onLoaded on the UI thread (with null if there is no usable image).
         /// Must be called on the UI thread. Returned bitmaps are shared and must not be disposed.
         /// </summary>
-        public static Bitmap? Get(USinger singer, Action<Bitmap?>? onLoaded = null) {
+        public static Bitmap? Get(USinger? singer, Action<Bitmap?>? onLoaded = null) {
             Dispatcher.UIThread.VerifyAccess();
-            if (!singer.Found) {
+            if (singer == null || !singer.Found) {
                 return null;
             }
             object? source = singer.AvatarData;
@@ -61,7 +73,7 @@ namespace OpenUtau.App.ViewModels {
                         return entry.Bitmap;
                     }
                     if (onLoaded != null) {
-                        entry.Callbacks!.Add(onLoaded);
+                        entry.Callbacks?.Add(onLoaded);
                     }
                     return null;
                 }
@@ -75,7 +87,7 @@ namespace OpenUtau.App.ViewModels {
                 entry.Callbacks.Add(onLoaded);
             }
             entries.AddOrUpdate(singer, entry);
-            queue.Enqueue((entry, source, singer.Name));
+            queue.Enqueue((entry, source, singer.Name ?? string.Empty));
             if (Interlocked.CompareExchange(ref draining, 1, 0) == 0) {
                 Task.Run(Drain);
             }
@@ -87,7 +99,16 @@ namespace OpenUtau.App.ViewModels {
                 while (queue.TryDequeue(out var item)) {
                     var bitmap = Decode(item.source, item.name);
                     var entry = item.entry;
-                    Dispatcher.UIThread.Post(() => Complete(entry, bitmap));
+                    if (Application.Current == null) {
+                        bitmap?.Dispose();
+                        continue;
+                    }
+                    try {
+                        Dispatcher.UIThread.Post(() => Complete(entry, bitmap));
+                    } catch (Exception e) {
+                        bitmap?.Dispose();
+                        Log.Debug(e, "[SingerAvatarCache] Failed to post decoded avatar for {Name}.", item.name);
+                    }
                 }
                 Interlocked.Exchange(ref draining, 0);
                 // Something may have been queued after the last dequeue but before draining was reset.
@@ -109,7 +130,7 @@ namespace OpenUtau.App.ViewModels {
                 try {
                     callback(bitmap);
                 } catch (Exception e) {
-                    Log.Error(e, "Failed to apply avatar.");
+                    Log.Error(e, "[SingerAvatarCache] Failed to apply avatar.");
                 }
             }
         }
@@ -117,17 +138,17 @@ namespace OpenUtau.App.ViewModels {
         static Bitmap? Decode(object source, string name) {
             try {
                 var data = source as byte[];
-                if (data == null && source is string path && Path.IsPathRooted(path) && File.Exists(path)) {
+                if (data == null && source is string path && Path.IsPathRooted(path) && FileSystemSafety.IsReadableLocalFile(path)) {
                     data = File.ReadAllBytes(path);
                 }
-                if (data == null) {
+                if (data == null || data.Length == 0) {
                     return null;
                 }
                 using var stream = new MemoryStream(data);
                 using var bitmap = new Bitmap(stream);
                 return bitmap.CreateScaledBitmap(new PixelSize(Size, Size));
             } catch (Exception e) {
-                Log.Error(e, $"Failed to decode avatar of {name}.");
+                Log.Error(e, "[SingerAvatarCache] Failed to decode avatar of {Name}.", name);
                 return null;
             }
         }

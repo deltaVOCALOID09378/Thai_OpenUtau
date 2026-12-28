@@ -1,7 +1,7 @@
 // ============================================================================
-// Date         : 02/12/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 20/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : SingersDialog.axaml.cs
-// Version      : 1.3
+// Version      : 1.4
 // Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau/Views/SingersDialog.axaml.cs
 // Description  : Interactive Singer & Oto editor with non-blocking audio stop on close and FileSystemSafety cloud-placeholder guards.
@@ -62,31 +62,36 @@ namespace OpenUtau.App.Views {
         bool closeConfirmed;
 
         async void LoadYaml(SingersViewModel viewModel, USinger? singer) {
-            if (singer == yamlSinger) {
-                return;
-            }
-            yamlSinger = singer;
-            foreach (var (editor, _) in YamlTabs) {
-                await editor.ConfirmClose(this, canStay: false);
-            }
-            if (yamlSinger != singer || singer == null) {
-                return;
-            }
-            Action onSaved = () => {
-                if (viewModel.Singer == singer) {
-                    viewModel.RefreshSinger();
-                } else {
-                    singer.Reload();
+            try {
+                if (singer == yamlSinger) {
+                    return;
                 }
-            };
-            if (viewModel.HasCharacterYaml) {
-                CharacterYamlEditor.Load(Path.Combine(singer.Location, "character.yaml"), typeof(VoicebankConfig), onSaved);
-            }
-            if (viewModel.HasDsConfig) {
-                DsConfigEditor.Load(Path.Combine(singer.Location, "dsconfig.yaml"), typeof(Core.DiffSinger.DsConfig), onSaved);
-            }
-            if (Tabs.SelectedItem is TabItem { IsVisible: false }) {
-                Tabs.SelectedItem = OtoTab;
+                yamlSinger = singer;
+                foreach (var (editor, _) in YamlTabs) {
+                    await editor.ConfirmClose(this, canStay: false);
+                }
+                if (yamlSinger != singer || singer == null) {
+                    return;
+                }
+                Action onSaved = () => {
+                    if (viewModel.Singer == singer) {
+                        viewModel.RefreshSinger();
+                    } else {
+                        singer.Reload();
+                    }
+                };
+                if (viewModel.HasCharacterYaml) {
+                    CharacterYamlEditor.Load(Path.Combine(singer.Location, "character.yaml"), typeof(VoicebankConfig), onSaved);
+                }
+                if (viewModel.HasDsConfig) {
+                    DsConfigEditor.Load(Path.Combine(singer.Location, "dsconfig.yaml"), typeof(Core.DiffSinger.DsConfig), onSaved);
+                }
+                if (Tabs.SelectedItem is TabItem { IsVisible: false }) {
+                    Tabs.SelectedItem = OtoTab;
+                }
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to load singer YAML");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
         }
 
@@ -96,14 +101,19 @@ namespace OpenUtau.App.Views {
                 return;
             }
             e.Cancel = true;
-            foreach (var (editor, tab) in YamlTabs.Where(t => t.editor.IsDirty)) {
-                Tabs.SelectedItem = tab;
-                if (!await editor.ConfirmClose(this, canStay: true)) {
-                    return;
+            try {
+                foreach (var (editor, tab) in YamlTabs.Where(t => t.editor.IsDirty)) {
+                    Tabs.SelectedItem = tab;
+                    if (!await editor.ConfirmClose(this, canStay: true)) {
+                        return;
+                    }
                 }
+                closeConfirmed = true;
+                Close();
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed while confirming YAML close");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
-            closeConfirmed = true;
-            Close();
         }
 
         private void UpdateCursorTime() {
@@ -199,32 +209,42 @@ namespace OpenUtau.App.Views {
         }
 
         void OnSyncPictures(object sender, RoutedEventArgs args) {
-            var viewModel = (DataContext as SingersViewModel)!;
+            if (DataContext is not SingersViewModel viewModel) {
+                return;
+            }
             viewModel.SyncCurrentSingerPictures();
         }
 
         async void OnPublish(object sender, RoutedEventArgs args) {
-            var viewModel = (DataContext as SingersViewModel)!;
-            if (viewModel.Singer == null) {
-                return;
+            try {
+                if (DataContext is not SingersViewModel viewModel || viewModel.Singer == null) {
+                    return;
+                }
+                var dialog = new SingerPublishDialog();
+                dialog.DataContext = new SingerPublishViewModel(viewModel.Singer);
+                await dialog.ShowDialog(this);
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to open SingerPublishDialog");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
-            var dialog = new SingerPublishDialog();
-            dialog.DataContext = new SingerPublishViewModel(viewModel.Singer);
-            await dialog.ShowDialog(this);
         }
 
         async void OnMerge(object sender, RoutedEventArgs args) {
-            var viewModel = (DataContext as SingersViewModel)!;
-            if (viewModel.Singer == null) {
-                return;
+            try {
+                if (DataContext is not SingersViewModel viewModel || viewModel.Singer == null) {
+                    return;
+                }
+                var classicSinger = viewModel.Singer as ClassicSinger;
+                if (classicSinger == null) {
+                    return;
+                }
+                var dialog = new MergeVoicebankDialog();
+                dialog.DataContext = new MergeVoicebankViewModel(classicSinger);
+                await dialog.ShowDialog(this);
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to open MergeVoicebankDialog");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
-            var classicSinger = viewModel.Singer as ClassicSinger;
-            if (classicSinger == null) {
-                return;
-            }
-            var dialog = new MergeVoicebankDialog();
-            dialog.DataContext = new MergeVoicebankViewModel(classicSinger);
-            await dialog.ShowDialog(this);
         }
 
         public static void ShowSearchTermsDialog(Window owner, USinger singer, Action<string> onFinish) {
@@ -238,24 +258,29 @@ namespace OpenUtau.App.Views {
         }
 
         void OnSetUseFilenameAsAlias(object sender, RoutedEventArgs args) {
-            var viewModel = (DataContext as SingersViewModel)!;
+            if (DataContext is not SingersViewModel viewModel) {
+                return;
+            }
             viewModel.SetUseFilenameAsAlias();
         }
 
         async void OnEditSubbanksButton(object sender, RoutedEventArgs args) {
-            var viewModel = (DataContext as SingersViewModel)!;
-            if (viewModel.Singer == null) {
-                return;
+            try {
+                if (DataContext is not SingersViewModel viewModel || viewModel.Singer == null) {
+                    return;
+                }
+                var dialog = new EditSubbanksDialog();
+                dialog.ViewModel.SetSinger(viewModel.Singer);
+                dialog.RefreshSinger = () => viewModel.RefreshSinger();
+                var playBack = PlaybackManager.Inst.AudioOutput;
+                if (playBack != null && playBack.PlaybackState == PlaybackState.Playing) {
+                    playBack.Stop();
+                }
+                await dialog.ShowDialog(this);
+            } catch (Exception ex) {
+                Log.Error(ex, "Failed to open EditSubbanksDialog");
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(ex));
             }
-            var dialog = new EditSubbanksDialog();
-            dialog.ViewModel.SetSinger(viewModel.Singer!);
-            dialog.RefreshSinger = () => viewModel.RefreshSinger();
-            var playBack = PlaybackManager.Inst.AudioOutput;
-            var playbackState = playBack.PlaybackState;
-            if (playbackState == PlaybackState.Playing) {
-                playBack.Stop();
-            }
-            await dialog.ShowDialog(this);
         }
 
         void OnSelectedSingerChanged(object sender, SelectionChangedEventArgs e) {

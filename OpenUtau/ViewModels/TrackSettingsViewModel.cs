@@ -1,7 +1,7 @@
 // ============================================================================
-// Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 20/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : TrackSettingsViewModel.cs
-// Version      : 1.2
+// Version      : 1.3
 // Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau/ViewModels/TrackSettingsViewModel.cs
 // Description  : Track settings ViewModel supporting Classic (MoresampleR + SimpleW default), Worldline (WorldlineR + WorldlineW), and Moresample (MoresampleR + MoresampleW) modes.
@@ -148,7 +148,11 @@ namespace OpenUtau.App.ViewModels {
         }
 
         public void OpenResamplerLocation() {
-            OS.OpenFolder(PathManager.Inst.ResamplersPath);
+            try {
+                OS.OpenFolder(PathManager.Inst.ResamplersPath);
+            } catch (Exception e) {
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(e));
+            }
         }
 
         public void SetDefaultResampler() {
@@ -159,7 +163,11 @@ namespace OpenUtau.App.ViewModels {
         }
 
         public void OpenWavtoolLocation() {
-            OS.OpenFolder(PathManager.Inst.WavtoolsPath);
+            try {
+                OS.OpenFolder(PathManager.Inst.WavtoolsPath);
+            } catch (Exception e) {
+                DocManager.Inst.ExecuteCmd(new ErrorMessageNotification(e));
+            }
         }
 
         public void SetDefaultWavtool() {
@@ -171,6 +179,9 @@ namespace OpenUtau.App.ViewModels {
 
         public void Finish() {
             var project = DocManager.Inst.Project;
+            if (project == null) {
+                return;
+            }
             int index = project.tracks.IndexOf(Track);
             if (Graph != null && index >= 0 && Graph.Id != Track.ExpressionGraph) {
                 string? id = Graph.Id;

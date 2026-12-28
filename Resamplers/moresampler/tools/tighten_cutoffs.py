@@ -1,4 +1,4 @@
-﻿import os
+import os
 
 base_dir = r'B:\All Voicebank in DELTA SYNTH'
 GAP = 30.0

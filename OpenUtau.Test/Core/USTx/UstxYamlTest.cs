@@ -1,8 +1,8 @@
 // ============================================================================
 // Made And Checked By DELTA SYNTH & Gemini AI
 // Original by Patiphat Wongyai (Delta)
-// Version: 1.2 | Date: 2026-07-28
-// Description: เพิ่มการตรวจบันทึกและโหลดโครงการ USTX แบบไปกลับ
+// Version: 1.3 | Date: 2026-12-22
+// Description: เพิ่มการตรวจบันทึกและโหลดโครงการ USTX แบบไปกลับ และตรึงค่าเริ่มต้น vibrato เพื่อแยกชุดทดสอบจาก notepresets.json ของผู้ใช้
 // ============================================================================
 
 using System;
@@ -24,6 +24,14 @@ namespace OpenUtau.Core.Ustx {
             note.duration = 60;
             note.tone = 42;
             note.lyric = "あ";
+            note.vibrato.length = 0;
+            note.vibrato.period = 175;
+            note.vibrato.depth = 25;
+            note.vibrato.@in = 10;
+            note.vibrato.@out = 10;
+            note.vibrato.shift = 0;
+            note.vibrato.drift = 0;
+            note.vibrato.volLink = 0;
             note.pitch.AddPoint(new PitchPoint(-5, 0));
             note.pitch.AddPoint(new PitchPoint(5, 0));
             note.phonemeExpressions.Add(new UExpression(descriptor) {

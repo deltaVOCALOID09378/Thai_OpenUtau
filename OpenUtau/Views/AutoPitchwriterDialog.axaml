@@ -1,112 +1,208 @@
 <!-- ============================================================================ -->
-<!-- 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 11 พฤศจิกายน 2569 / 11 November 2026 -->
+<!-- 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 20 ธันวาคม 2569 / 20 December 2026 -->
 <!-- 2. ชื่อไฟล์: AutoPitchwriterDialog.axaml -->
-<!-- 3. ลำดับเวอร์ชัน: 1.5 -->
+<!-- 3. ลำดับเวอร์ชัน: 1.6 -->
 <!-- 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by Patiphat Wongyai (Delta) & Gemini AI ] -->
 <!-- 5. ตำแหน่งที่จัดวาง: OpenUtau/Views/AutoPitchwriterDialog.axaml -->
-<!-- 6. รายละเอียดการแก้ไขงาน: ยกระดับ UI รองรับโหมด Smart Melodic AI, Original Canon Exe, และ 6 Shapes Calibrated -->
+<!-- 6. รายละเอียดการแก้ไขงาน: เพิ่มแผงตั้งค่าพารามิเตอร์ต้นฉบับ Canon AutoPitchwriter ภาษาไทยครบทุกหัวข้อ พร้อม ScrollViewer และปุ่มมาตรฐาน -->
 <!-- ============================================================================ -->
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="490" d:DesignHeight="440"
+        mc:Ignorable="d" d:DesignWidth="540" d:DesignHeight="640"
         x:Class="OpenUtau.App.Views.AutoPitchwriterDialog"
         Title="The AutoPitchwriter (DELTA SYNTH Smart Tuning Engine)"
         Icon="/Assets/Thai OpenUtau Logo.ico"
         WindowStartupLocation="CenterOwner"
-        Width="490" Height="440" MinWidth="490" MinHeight="440"
-        CanResize="False"
+        Width="540" Height="640" MinWidth="520" MinHeight="560"
+        CanResize="True"
         Background="Transparent"
         ExtendClientAreaTitleBarHeightHint="-1"
         ExtendClientAreaToDecorationsHint="True"
         WindowDecorations="BorderOnly"
         FontFamily="Leelawadee UI, Leelawadee, sans-serif">
 
-  <Border Background="#1A1A1A" 
-          BorderBrush="#CC2200" 
-          BorderThickness="1.5" 
-          CornerRadius="12" 
+  <Border Background="#1A1A1A"
+          BorderBrush="#CC2200"
+          BorderThickness="1.5"
+          CornerRadius="12"
           Padding="18">
-    <Grid RowDefinitions="Auto, Auto, Auto, Auto, Auto">
+    <Grid RowDefinitions="Auto, *, Auto">
 
       <!-- Header -->
       <StackPanel Grid.Row="0" Margin="0,0,0,10" Spacing="3">
-        <TextBlock Text="The AutoPitchwriter / กำหนดรูปแบบการจูนเสียงอัตโนมัติ" 
-                   FontWeight="Bold" 
-                   FontSize="15" 
+        <TextBlock Text="The AutoPitchwriter / กำหนดรูปแบบการจูนเสียงอัตโนมัติ"
+                   FontWeight="Bold"
+                   FontSize="15"
                    Foreground="#F0F0F0"/>
-        <TextBlock Text="เลือกโหมดจูนเสียงอัจฉริยะ โหมดต้นฉบับ Canon หรือปรับแต่งรูปทรงเส้นพิตช์" 
-                   FontSize="11" 
+        <TextBlock Text="เลือกโหมดจูนเสียงอัจฉริยะ โหมดต้นฉบับ Canon หรือปรับแต่งพารามิเตอร์เพิ่มเติม"
+                   FontSize="11"
                    Foreground="#A0A0A0"/>
       </StackPanel>
 
-      <!-- Tuning Mode Selection -->
-      <Border Grid.Row="1" Background="#242424" CornerRadius="8" Padding="10" Margin="0,0,0,10" BorderBrush="#383838" BorderThickness="1">
-        <StackPanel Spacing="5">
-          <RadioButton Name="rbSmartMode" GroupName="TuningMode" IsChecked="True" 
-                       Content="1. Smart Melodic AI / อัจฉริยะเสียงร้องไพเราะ (แนะนำ - ไม่เพี้ยน เกาะคีย์ 100%)" 
-                       FontWeight="SemiBold" Foreground="#F0F0F0"/>
-          <RadioButton Name="rbOriginalCanon" GroupName="TuningMode" 
-                       Content="2. Original Canon Engine / รันโปรแกรม Canon AutoPitchwriter.exe ดั้งเดิม" 
-                       Foreground="#D0D0D0"/>
-          <RadioButton Name="rbCustomShapes" GroupName="TuningMode" 
-                       Content="3. Calibrated Canon Shapes / กำหนด 6 รูปทรงพิตช์ (ไมโครเซนต์สมดุล)" 
-                       Foreground="#D0D0D0"/>
+      <!-- Scrollable Content -->
+      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+        <StackPanel Spacing="10">
+
+          <!-- Tuning Mode Selection -->
+          <Border Background="#242424" CornerRadius="8" Padding="10" BorderBrush="#383838" BorderThickness="1">
+            <StackPanel Spacing="5">
+              <RadioButton Name="rbSmartMode" GroupName="TuningMode" IsChecked="True"
+                           Content="1. Smart Melodic AI / อัจฉริยะเสียงร้องไพเราะ (แนะนำ - ไม่เพี้ยน เกาะคีย์ 100%)"
+                           FontWeight="SemiBold" Foreground="#F0F0F0"/>
+              <RadioButton Name="rbOriginalCanon" GroupName="TuningMode"
+                           Content="2. Original Canon Engine / รันโปรแกรม Canon AutoPitchwriter.exe ดั้งเดิม"
+                           Foreground="#D0D0D0"/>
+              <RadioButton Name="rbCustomShapes" GroupName="TuningMode"
+                           Content="3. Calibrated Canon Shapes / กำหนด 6 รูปทรงพิตช์ (ไมโครเซนต์สมดุล)"
+                           Foreground="#D0D0D0"/>
+            </StackPanel>
+          </Border>
+
+          <!-- 6 Shapes Box -->
+          <Border Background="#202020" CornerRadius="8" Padding="10" BorderBrush="#333333" BorderThickness="1">
+            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto">
+              <CheckBox Grid.Row="0" Grid.Column="0" Name="chkThunderbolt"
+                        Content="1. Thunderbolt / สายฟ้า (+5c)"
+                        IsChecked="True" Foreground="#F0F0F0" Margin="0,1,0,4"/>
+              <CheckBox Grid.Row="0" Grid.Column="1" Name="chkPitchDropRise"
+                        Content="2. Drop/Rise / ช้อน-รูด (-8c)"
+                        IsChecked="True" Foreground="#F0F0F0" Margin="0,1,0,4"/>
+              <CheckBox Grid.Row="1" Grid.Column="0" Name="chkSlope"
+                        Content="3. The Slope / สโลป Legato"
+                        IsChecked="True" Foreground="#F0F0F0" Margin="0,1,0,4"/>
+              <CheckBox Grid.Row="1" Grid.Column="1" Name="chkWarpShape"
+                        Content="4. W-Shape / คลื่นดับเบิ้ล (±4c)"
+                        IsChecked="True" Foreground="#F0F0F0" Margin="0,1,0,4"/>
+              <CheckBox Grid.Row="2" Grid.Column="0" Name="chkUPitchDrop"
+                        Content="5. U-Drop / ดิ่งทอดหาง (-12c)"
+                        IsChecked="True" Foreground="#F0F0F0" Margin="0,1,0,1"/>
+              <CheckBox Grid.Row="2" Grid.Column="1" Name="chkPitchDent"
+                        Content="6. Pitch Dent / รอยบุ๋มเน้นคำ (-6c)"
+                        IsChecked="True" Foreground="#F0F0F0" Margin="0,1,0,1"/>
+            </Grid>
+          </Border>
+
+          <!-- Basic Portamento & Natural Vibrato -->
+          <Border Background="#222222" CornerRadius="8" Padding="10" BorderBrush="#353535" BorderThickness="1">
+            <StackPanel Spacing="8">
+              <CheckBox Name="chkNaturalVibrato" IsChecked="True"
+                        Content="เปิดใช้งานลูกคอธรรมชาติ (Natural Vocal Vibrato ~6.0 Hz บนโน้ตยาว)"
+                        Foreground="#F0F0F0" FontSize="11.5"/>
+
+              <TextBlock Text="พอร์ทาเมนโตพื้นฐาน (Basic Portamento)" FontWeight="SemiBold" FontSize="11.5" Foreground="#E0E0E0"/>
+              <Grid ColumnDefinitions="Auto,*,Auto,*">
+                <TextBlock Grid.Column="0" Text="เริ่มต้น (ms):"
+                           VerticalAlignment="Center" Foreground="#D0D0D0" FontSize="11" Margin="0,0,6,0"/>
+                <TextBox Grid.Column="1" Name="txtPortamentoStart" Text="-25" Height="26"
+                         VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+                         Background="#2A2A2A" Foreground="#F0F0F0" BorderBrush="#444444" CornerRadius="4" Margin="0,0,10,0"/>
+                <TextBlock Grid.Column="2" Text="ความยาว (ms):"
+                           VerticalAlignment="Center" Foreground="#D0D0D0" FontSize="11" Margin="0,0,6,0"/>
+                <TextBox Grid.Column="3" Name="txtPortamentoLength" Text="50" Height="26"
+                         VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+                         Background="#2A2A2A" Foreground="#F0F0F0" BorderBrush="#444444" CornerRadius="4"/>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <!-- Additional Canon Parameters (Thai Localized) -->
+          <Border Background="#202020" CornerRadius="8" Padding="10" BorderBrush="#383838" BorderThickness="1">
+            <StackPanel Spacing="8">
+              <TextBlock Text="พารามิเตอร์เพิ่มเติม (Canon AutoPitchwriter)"
+                         FontWeight="SemiBold" FontSize="12" Foreground="#FF6644"/>
+
+              <!-- Merge Vowel & Beat Offset -->
+              <Grid ColumnDefinitions="*,Auto,Auto">
+                <CheckBox Grid.Column="0" Name="chkMergeVowel" IsChecked="False"
+                          Content="รวมโน้ตสระเฉพาะให้เป็น 1 พยางค์"
+                          Foreground="#F0F0F0" FontSize="11.5" VerticalAlignment="Center"/>
+                <TextBox Grid.Column="1" Name="txtMergeVowelThreshold" Text="120" Width="56" Height="26"
+                         VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+                         Background="#2A2A2A" Foreground="#F0F0F0" BorderBrush="#444444" CornerRadius="4" Margin="6,0,8,0"/>
+                <CheckBox Grid.Column="2" Name="chkMergeVowelOnly" IsChecked="False"
+                          Content="ทำเฉพาะข้อนี้"
+                          Foreground="#D0D0D0" FontSize="11" VerticalAlignment="Center"/>
+              </Grid>
+
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Grid.Column="0" Text="เลื่อนตำแหน่งจังหวะไปข้างหลังตามค่า (โน้ตตัวดำ=480):"
+                           VerticalAlignment="Center" Foreground="#D0D0D0" FontSize="11"/>
+                <TextBox Grid.Column="1" Name="txtBeatOffset" Text="0" Width="76" Height="26"
+                         VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+                         Background="#2A2A2A" Foreground="#F0F0F0" BorderBrush="#444444" CornerRadius="4"/>
+              </Grid>
+
+              <!-- Vibrato Cycle & Extra Vibrato -->
+              <Grid ColumnDefinitions="Auto,Auto,Auto,*">
+                <TextBlock Grid.Column="0" Text="คาบลูกคอ (Vibrato):"
+                           VerticalAlignment="Center" Foreground="#D0D0D0" FontSize="11" Margin="0,0,6,0"/>
+                <TextBox Grid.Column="1" Name="txtVibratoCycle" Text="1.0" Width="60" Height="26"
+                         VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+                         Background="#2A2A2A" Foreground="#F0F0F0" BorderBrush="#444444" CornerRadius="4"/>
+                <TextBlock Grid.Column="2" Text="เท่า"
+                           VerticalAlignment="Center" Foreground="#D0D0D0" FontSize="11" Margin="6,0,12,0"/>
+                <CheckBox Grid.Column="3" Name="chkAddMoreVibrato" IsChecked="False"
+                          Content="เพิ่มลูกคอ (Vibrato) เพิ่มเติม"
+                          Foreground="#F0F0F0" FontSize="11" VerticalAlignment="Center"/>
+              </Grid>
+
+              <!-- Pitch Range Split (C4=60) -->
+              <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto">
+                <CheckBox Grid.Column="0" Name="chkPitchRangeSplit" IsChecked="False"
+                          Content="แบ่งช่วงระดับเสียง (C4=60)"
+                          Foreground="#F0F0F0" FontSize="11" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="เสียงสูง:"
+                           VerticalAlignment="Center" Foreground="#D0D0D0" FontSize="11" Margin="6,0,4,0"/>
+                <TextBox Grid.Column="2" Name="txtHighPitch" Text="68" Width="48" Height="26"
+                         VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+                         Background="#2A2A2A" Foreground="#F0F0F0" BorderBrush="#444444" CornerRadius="4" Margin="0,0,8,0"/>
+                <TextBlock Grid.Column="3" Text="เสียงต่ำ:"
+                           VerticalAlignment="Center" Foreground="#D0D0D0" FontSize="11" Margin="0,0,4,0"/>
+                <TextBox Grid.Column="4" Name="txtLowPitch" Text="60" Width="48" Height="26"
+                         VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
+                         Background="#2A2A2A" Foreground="#F0F0F0" BorderBrush="#444444" CornerRadius="4"/>
+              </Grid>
+
+              <!-- Scale & Key Selection -->
+              <Grid ColumnDefinitions="*,Auto,Auto">
+                <CheckBox Grid.Column="0" Name="chkFitToScale" IsChecked="False"
+                          Content="ปรับพิตช์ให้ตรงสเกล"
+                          Foreground="#F0F0F0" FontSize="11.5" VerticalAlignment="Center"/>
+                <TextBlock Grid.Column="1" Text="คีย์เพลง:"
+                           VerticalAlignment="Center" Foreground="#D0D0D0" FontSize="11" Margin="8,0,6,0"/>
+                <ComboBox Grid.Column="2" Name="cmbKeyMode" SelectedIndex="0" Width="118" Height="28"
+                          Background="#2A2A2A" Foreground="#F0F0F0" BorderBrush="#444444">
+                  <ComboBoxItem Content="อัตโนมัติ"/>
+                  <ComboBoxItem Content="กำหนดเอง"/>
+                  <ComboBoxItem Content="C"/>
+                  <ComboBoxItem Content="C#/Db"/>
+                  <ComboBoxItem Content="D"/>
+                  <ComboBoxItem Content="D#/Eb"/>
+                  <ComboBoxItem Content="E"/>
+                  <ComboBoxItem Content="F"/>
+                  <ComboBoxItem Content="F#/Gb"/>
+                  <ComboBoxItem Content="G"/>
+                  <ComboBoxItem Content="G#/Ab"/>
+                  <ComboBoxItem Content="A"/>
+                  <ComboBoxItem Content="A#/Bb"/>
+                  <ComboBoxItem Content="B"/>
+                </ComboBox>
+              </Grid>
+            </StackPanel>
+          </Border>
+
         </StackPanel>
-      </Border>
+      </ScrollViewer>
 
-      <!-- 6 Shapes Box (for Mode 3 or customization) -->
-      <Border Grid.Row="2" Background="#202020" CornerRadius="8" Padding="10" Margin="0,0,0,10" BorderBrush="#333333" BorderThickness="1">
-        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto">
-          <CheckBox Grid.Row="0" Grid.Column="0" Name="chkThunderbolt" 
-                    Content="1. Thunderbolt / สายฟ้า (+5c)" 
-                    IsChecked="True" Foreground="#F0F0F0" Margin="0,1,0,4"/>
-          <CheckBox Grid.Row="0" Grid.Column="1" Name="chkPitchDropRise" 
-                    Content="2. Drop/Rise / ช้อน-รูด (-8c)" 
-                    IsChecked="True" Foreground="#F0F0F0" Margin="0,1,0,4"/>
-          <CheckBox Grid.Row="1" Grid.Column="0" Name="chkSlope" 
-                    Content="3. The Slope / สโลป Legato" 
-                    IsChecked="True" Foreground="#F0F0F0" Margin="0,1,0,4"/>
-          <CheckBox Grid.Row="1" Grid.Column="1" Name="chkWarpShape" 
-                    Content="4. W-Shape / คลื่นดับเบิ้ล (±4c)" 
-                    IsChecked="True" Foreground="#F0F0F0" Margin="0,1,0,4"/>
-          <CheckBox Grid.Row="2" Grid.Column="0" Name="chkUPitchDrop" 
-                    Content="5. U-Drop / ดิ่งทอดหาง (-12c)" 
-                    IsChecked="True" Foreground="#F0F0F0" Margin="0,1,0,1"/>
-          <CheckBox Grid.Row="2" Grid.Column="1" Name="chkPitchDent" 
-                    Content="6. Pitch Dent / รอยบุ๋มเน้นคำ (-6c)" 
-                    IsChecked="True" Foreground="#F0F0F0" Margin="0,1,0,1"/>
-        </Grid>
-      </Border>
-
-      <!-- Parameters & Vibrato Toggle -->
-      <StackPanel Grid.Row="3" Margin="0,0,0,12" Spacing="8">
-        <CheckBox Name="chkNaturalVibrato" IsChecked="True" 
-                  Content="เปิดใช้งานลูกคอธรรมชาติ (Natural Vocal Vibrato ~6.0 Hz บนโน้ตยาว)" 
-                  Foreground="#F0F0F0" FontSize="11.5"/>
-
-        <Grid ColumnDefinitions="Auto,*,Auto,*">
-          <TextBlock Grid.Column="0" Text="Portamento Start (ms):" 
-                     VerticalAlignment="Center" Foreground="#D0D0D0" FontSize="11" Margin="0,0,6,0"/>
-          <TextBox Grid.Column="1" Name="txtPortamentoStart" Text="-25" Height="26" 
-                   VerticalContentAlignment="Center" HorizontalContentAlignment="Center" 
-                   Background="#2A2A2A" Foreground="#F0F0F0" BorderBrush="#444444" CornerRadius="4" Margin="0,0,10,0"/>
-          <TextBlock Grid.Column="2" Text="Length (ms):" 
-                     VerticalAlignment="Center" Foreground="#D0D0D0" FontSize="11" Margin="0,0,6,0"/>
-          <TextBox Grid.Column="3" Name="txtPortamentoLength" Text="50" Height="26" 
-                   VerticalContentAlignment="Center" HorizontalContentAlignment="Center" 
-                   Background="#2A2A2A" Foreground="#F0F0F0" BorderBrush="#444444" CornerRadius="4"/>
-        </Grid>
-      </StackPanel>
-
-      <!-- Buttons -->
-      <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
-        <Button Content="Default / คืนค่า" Click="OnDefaultClick" Width="120" Height="32" 
-                HorizontalContentAlignment="Center" VerticalContentAlignment="Center" 
+      <!-- Footer Buttons -->
+      <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right" Margin="0,12,0,0">
+        <Button Content="ค่าเริ่มต้น / Default" Click="OnDefaultClick" Width="136" Height="34"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                 Background="#333333" Foreground="#F0F0F0" CornerRadius="6" BorderThickness="0" Cursor="Hand"/>
-        <Button Content="Run / ทำงาน" Click="OnRunClick" Width="120" Height="32" 
-                HorizontalContentAlignment="Center" VerticalContentAlignment="Center" 
+        <Button Content="เริ่มทำงาน / Run" Click="OnRunClick" Width="136" Height="34"
+                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                 Background="#CC2200" Foreground="#F0F0F0" FontWeight="Bold" CornerRadius="6" BorderThickness="0" Cursor="Hand"/>
       </StackPanel>
 

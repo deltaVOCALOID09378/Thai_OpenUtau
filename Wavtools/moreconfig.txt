@@ -1,0 +1,3 @@
+resampler-compatibility on
+multithread-synthesis off
+auto-update-llsm-mrq on

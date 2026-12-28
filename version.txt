@@ -1,5 +1,5 @@
-Version=4.0.0
+Version=4.0.1
 BaseVersion=4.0
-LastDate=2026-12-16
-BuildNumber=0
-ModifiedFilesCount=0
+LastDate=2026-12-18
+BuildNumber=1
+ModifiedFilesCount=35

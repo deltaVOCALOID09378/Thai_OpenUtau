@@ -1,3 +1,12 @@
+// ============================================================================
+// Date         : 20/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : SingerFlyoutViewModel.cs
+// Version      : 1.1
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
+// File Location: OpenUtau/ViewModels/SingerFlyoutViewModel.cs
+// Description  : Singer flyout ViewModel hardened with null-safe SearchText, outer try/catch in async void InstallSinger, and try/finally loading-state guard in RefreshSingers.
+// ============================================================================
+
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -218,7 +227,7 @@ namespace OpenUtau.App.ViewModels {
         }
 
         void ApplyFilters() {
-            var query = SearchText.Trim();
+            var query = (SearchText ?? string.Empty).Trim();
             var tiles = new List<SingerTileViewModel>();
             var starts = new List<int>();
             foreach (var section in sections) {
@@ -330,12 +339,13 @@ namespace OpenUtau.App.ViewModels {
             if (mainWindow == null) {
                 return;
             }
-            var file = await FilePicker.OpenFileAboutSinger(
-                mainWindow, "menu.tools.singer.install", FilePicker.ArchiveFiles);
-            if (file == null) {
-                return;
-            }
+            string? file = null;
             try {
+                file = await FilePicker.OpenFileAboutSinger(
+                    mainWindow, "menu.tools.singer.install", FilePicker.ArchiveFiles);
+                if (file == null) {
+                    return;
+                }
                 if (file.EndsWith(Core.Vogen.VogenSingerInstaller.FileExt)) {
                     Core.Vogen.VogenSingerInstaller.Install(file);
                     return;
@@ -379,9 +389,12 @@ namespace OpenUtau.App.ViewModels {
 
         public void RefreshSingers() {
             DocManager.Inst.ExecuteCmd(new LoadingNotification(typeof(MainWindow), true, "singer"));
-            SingerManager.Inst.SearchAllSingers();
-            DocManager.Inst.ExecuteCmd(new SingersRefreshedNotification());
-            DocManager.Inst.ExecuteCmd(new LoadingNotification(typeof(MainWindow), false, "singer"));
+            try {
+                SingerManager.Inst.SearchAllSingers();
+                DocManager.Inst.ExecuteCmd(new SingersRefreshedNotification());
+            } finally {
+                DocManager.Inst.ExecuteCmd(new LoadingNotification(typeof(MainWindow), false, "singer"));
+            }
         }
 
         // Subscribed only while the flyout is open, so the grid follows singer rescans and installs.

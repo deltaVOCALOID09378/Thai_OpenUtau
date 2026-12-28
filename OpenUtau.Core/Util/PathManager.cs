@@ -1,10 +1,10 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 10 พฤศจิกายน พ.ศ. 2569 / 10 November 2026
+// 1. วัน/เดือน/ปี: 23 ธันวาคม พ.ศ. 2569 / 23 December 2026
 // 2. ชื่อไฟล์โค้ด: PathManager.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 2.3
+// 3. ลำดับเวอร์ชันของไฟล์: 2.5
 // 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
 // 5. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Core/Util/PathManager.cs
-// 6. รายละเอียดการแก้ไข: จัดลำดับการดึงข้อมูลผู้ใช้จากโฟลเดอร์ Document เป็นหลัก และรองรับโฟลเดอร์ Singers เสริม
+// 6. รายละเอียดการแก้ไข: รองรับตัวแปรสภาพแวดล้อม OPENUTAU_DATA_PATH สำหรับแยกสภาพแวดล้อมทดสอบ (Test Isolation) โดยคงพฤติกรรมปกติไว้ 100%
 // ============================================================================
 using System;
 using System.Collections.Generic;
@@ -23,6 +23,23 @@ namespace OpenUtau.Core {
     public class PathManager : SingletonBase<PathManager> {
         public PathManager() {
             RootPath = Path.GetDirectoryName(Assembly.GetEntryAssembly()?.Location) ?? AppContext.BaseDirectory;
+            string? envDataPath = Environment.GetEnvironmentVariable("OPENUTAU_DATA_PATH");
+            if (!string.IsNullOrWhiteSpace(envDataPath) && Path.IsPathRooted(envDataPath)) {
+                DataPath = Path.GetFullPath(envDataPath);
+                DefaultDataPath = DataPath;
+                CachePath = Path.Combine(DataPath, "Cache");
+                IsInstalled = false;
+                HomePathIsAscii = true;
+                var envEtor = StringInfo.GetTextElementEnumerator(DataPath);
+                while (envEtor.MoveNext()) {
+                    string s = envEtor.GetTextElement();
+                    if (s.Length != 1 || s[0] >= 128) {
+                        HomePathIsAscii = false;
+                        break;
+                    }
+                }
+                return;
+            }
             if (OS.IsMacOS()) {
                 string userHome = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
                 DataPath = Path.Combine(userHome, "Library", "OpenUtau");
@@ -171,31 +188,36 @@ namespace OpenUtau.Core {
                 if (Directory.Exists(SingersPathOld)) {
                     list.Add(SingersPathOld);
                 }
+                // Test isolation: when OPENUTAU_DATA_PATH is set, never leak exe-dir, additional,
+                // or preference-configured real singer paths into an isolated run (v2.5).
+                bool isolated = !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("OPENUTAU_DATA_PATH"));
                 string? exePath = Path.GetDirectoryName(Process.GetCurrentProcess().MainModule?.FileName);
-                if (!string.IsNullOrEmpty(exePath)) {
+                if (!isolated && !string.IsNullOrEmpty(exePath)) {
                     string exeSingers = Path.Combine(exePath, "Singers");
                     if (Directory.Exists(exeSingers) && !string.Equals(exeSingers, SingersPath, StringComparison.OrdinalIgnoreCase)) {
                         list.Add(exeSingers);
                     }
                 }
-                if (Directory.Exists(AdditionalSingersPath)) {
+                if (!isolated && Directory.Exists(AdditionalSingersPath)) {
                     list.Add(AdditionalSingersPath);
                 }
-                if (Preferences.Default.SingerSearchPaths != null) {
+                if (!isolated && Preferences.Default.SingerSearchPaths != null) {
                     foreach (var searchPath in Preferences.Default.SingerSearchPaths) {
                         if (!string.IsNullOrEmpty(searchPath) && Directory.Exists(searchPath)) {
                             list.Add(searchPath);
                         }
                     }
                 }
-                // DELTA SYNTH Standard Central Voicebank Directory Auto-Detection
-                const string deltaSynthDefault = @"E:\All Voicebank in DELTA SYNTH";
-                if (Directory.Exists(deltaSynthDefault)) {
-                    list.Add(deltaSynthDefault);
-                }
-                const string deltaSynthOnnx = @"D:\All Onnx File";
-                if (Directory.Exists(deltaSynthOnnx)) {
-                    list.Add(deltaSynthOnnx);
+                // DELTA SYNTH Standard Central Voicebank Directory Auto-Detection (skip when OPENUTAU_DATA_PATH isolates tests)
+                if (!isolated) {
+                    const string deltaSynthDefault = @"E:\All Voicebank in DELTA SYNTH";
+                    if (Directory.Exists(deltaSynthDefault)) {
+                        list.Add(deltaSynthDefault);
+                    }
+                    const string deltaSynthOnnx = @"D:\All Onnx File";
+                    if (Directory.Exists(deltaSynthOnnx)) {
+                        list.Add(deltaSynthOnnx);
+                    }
                 }
                 return list.Distinct().ToList();
             }
@@ -230,29 +252,43 @@ namespace OpenUtau.Core {
         }
 
         public void ClearCache() {
-            if (!Directory.Exists(CachePath)) {
-                return;
-            }
-            var files = Directory.GetFiles(CachePath);
-            foreach (var file in files) {
-                try {
-                    File.Delete(file);
-                } catch (Exception e) {
-                    Log.Error(e, $"Failed to delete file {file}");
-                }
-            }
-            var dirs = Directory.GetDirectories(CachePath);
-            foreach (var dir in dirs) {
-                try {
-                    Directory.Delete(dir, true);
-                } catch (Exception e) {
-                    Log.Error(e, $"Failed to delete dir {dir}");
-                }
-            }
+            // Stop playback before deleting cache files to avoid file-in-use IOException.
             OpenUtau.Core.PlaybackManager.Inst.StopPlayback();
+            OpenUtau.Core.Render.Renderers.ClearPcmCache();
+            if (Directory.Exists(CachePath)) {
+                var files = Directory.GetFiles(CachePath);
+                foreach (var file in files) {
+                    try {
+                        File.Delete(file);
+                    } catch (IOException e) {
+                        Log.Warning($"Skipped locked cache file {file}: {e.Message}");
+                    } catch (UnauthorizedAccessException e) {
+                        Log.Warning($"Skipped inaccessible cache file {file}: {e.Message}");
+                    } catch (Exception e) {
+                        Log.Error(e, $"Failed to delete file {file}");
+                    }
+                }
+                var dirs = Directory.GetDirectories(CachePath);
+                foreach (var dir in dirs) {
+                    try {
+                        Directory.Delete(dir, true);
+                    } catch (IOException e) {
+                        Log.Warning($"Skipped locked cache dir {dir}: {e.Message}");
+                    } catch (UnauthorizedAccessException e) {
+                        Log.Warning($"Skipped inaccessible cache dir {dir}: {e.Message}");
+                    } catch (Exception e) {
+                        Log.Error(e, $"Failed to delete dir {dir}");
+                    }
+                }
+            }
             // Drop the slot registry's cache and session: everything below is re-rendered.
             OpenUtau.Core.PlaybackManager.Inst.MixPlanner.Clear();
-            OpenUtau.Core.DocManager.Inst.ExecuteCmd(new OpenUtau.Core.WaveformReadyNotification());
+            var post = OpenUtau.Core.DocManager.Inst.PostOnUIThread;
+            if (post != null) {
+                post(() => OpenUtau.Core.DocManager.Inst.ExecuteCmd(new OpenUtau.Core.WaveformReadyNotification()));
+            } else {
+                OpenUtau.Core.DocManager.Inst.ExecuteCmd(new OpenUtau.Core.WaveformReadyNotification());
+            }
         }
 
         readonly static string[] sizes = { "B", "KB", "MB", "GB", "TB", "PB", "EB" };

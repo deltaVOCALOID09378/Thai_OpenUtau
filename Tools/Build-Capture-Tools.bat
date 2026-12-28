@@ -3,9 +3,9 @@ setlocal enabledelayedexpansion
 
 :: ========================================================================
 :: Build-Capture-Tools.bat
-:: Version: 1.0
+:: Version: 1.1
 :: Author: DELTA SYNTH & All Code Agentic AI Engine
-:: Description: Automated build script for Standby Capture DLL (100% English)
+:: Description: Automated build script for Standby Capture DLL (100% English, dynamic Publish path)
 :: ========================================================================
 
 set "SCRIPT_DIR=%~dp0"
@@ -38,12 +38,12 @@ if %ERRORLEVEL% equ 0 (
     echo           %OUT_DIR%\OpenUtau.Media.Capture.dll
     echo [SUCCESS] OpenUtau.Media.Capture.dll compiled successfully at %time% >> "%LOG_FILE%"
     
-    :: Standby sync to Standalone if available
-    set "STANDALONE_DIR=A:\Program Files\Thai_OpenUtau_v3.9.4_Standalone"
+    :: Standby sync to Publish directory if available
+    set "STANDALONE_DIR=%SCRIPT_DIR%..\Publish"
     if exist "!STANDALONE_DIR!" (
-        echo [INFO] Copying standby DLL to Standalone folder...
+        echo [INFO] Copying standby DLL to Publish folder...
         copy /y "%OUT_DIR%\OpenUtau.Media.Capture.dll" "!STANDALONE_DIR!\" >> "%LOG_FILE%" 2>&1
-        echo [SUCCESS] Standby DLL deployed to Standalone.
+        echo [SUCCESS] Standby DLL deployed to Publish.
     )
 ) else (
     echo [ERROR] Compilation failed! Please inspect log: %LOG_FILE%

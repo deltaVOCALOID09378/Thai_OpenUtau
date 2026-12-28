@@ -1,4 +1,4 @@
-﻿using System.Xml.Linq;
+using System.Xml.Linq;
 using System;
 using OpenUtau.Api;
 using OpenUtau.Plugin.Builtin;

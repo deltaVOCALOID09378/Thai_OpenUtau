@@ -1,7 +1,7 @@
 # ============================================================================
-# Date         : 16/12/2026 (B.E. 2569 / A.D. 2026)
+# Date         : 20/12/2026 (B.E. 2569 / A.D. 2026)
 # File Name    : BumpVersion.ps1
-# Version      : 2.0
+# Version      : 2.1
 # Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by DELTA SYNTH ]
 # File Location: BumpVersion.ps1
 # Description  : Professional version management pipeline aligned to Version 4.0.0 baseline without runaway BaseVersion compounding.
@@ -18,7 +18,12 @@ $ErrorActionPreference = "Stop"
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $scriptDir) { $scriptDir = (Get-Location).Path }
 
-$resolvedProject = (Resolve-Path -LiteralPath (Join-Path $scriptDir $ProjectPath)).Path
+$candidateProject = if ([System.IO.Path]::IsPathRooted($ProjectPath)) {
+    $ProjectPath
+} else {
+    Join-Path $scriptDir $ProjectPath
+}
+$resolvedProject = (Resolve-Path -LiteralPath $candidateProject).Path
 [xml] $projectXml = Get-Content -LiteralPath $resolvedProject -Raw -Encoding UTF8
 
 $versionNodes = @($projectXml.SelectNodes("/Project/PropertyGroup/Version"))
@@ -35,7 +40,7 @@ $currentDate = Get-Date
 [int]$buildNumber = 0
 
 if (Test-Path -LiteralPath $versionFile) {
-    $lines = Get-Content -LiteralPath $versionFile
+    $lines = Get-Content -LiteralPath $versionFile -Encoding UTF8
     foreach ($line in $lines) {
         if ($line -match "^Version=([0-9]+\.[0-9]+\.[0-9]+)") {
             $explicitVersion = $matches[1]
@@ -58,9 +63,9 @@ if ($baseVersion -lt 2.0 -or $baseVersion -ge 10.0) {
 
 $modifiedFilesCount = 0
 try {
-    $gitStatus = & git status --porcelain 2>$null
-    if ($gitStatus) {
-        $modifiedFilesCount = ($gitStatus | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count
+    $gitStatus = @(& git status --porcelain 2>$null)
+    if ($gitStatus.Count -gt 0) {
+        $modifiedFilesCount = @($gitStatus | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count
     }
 } catch {
     $modifiedFilesCount = 0
@@ -154,4 +159,3 @@ ModifiedFilesCount=$modifiedFilesCount
 }
 
 $fullVersionString
-

@@ -1,4 +1,4 @@
-﻿import os
+import os
 import shutil
 
 base_dir = r'B:\All Voicebank in DELTA SYNTH'

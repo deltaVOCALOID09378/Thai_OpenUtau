@@ -1,3 +1,12 @@
+// ============================================================================
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 20 ธันวาคม 2569 / 20 December 2026
+// 2. ชื่อไฟล์: PlaybackManager.cs
+// 3. ลำดับเวอร์ชัน: 1.1
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/PlaybackManager.cs
+// 6. รายละเอียดการแก้ไขงาน: เพิ่มระบบกู้คืน AudioOutput ฉุกเฉินเมื่อค้างที่ DummyAudioOutput ป้องกัน StartingToPlay ค้าง และป้องกันค่าเวลาติดลบ/ดัชนี Fader เกินขอบเขต
+// ============================================================================
+
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -458,13 +467,28 @@ namespace OpenUtau.Core {
             metronomeEngine.StartPlayback(DocManager.Inst.Project.timeAxis, StartTick);
             var start = TimeSpan.FromMilliseconds(startMs);
             Log.Information($"StartPlayback at {start}");
+            if (AudioOutput is Audio.DummyAudioOutput) {
+                Log.Warning("StartPlayback called while AudioOutput is DummyAudioOutput; attempting emergency MiniAudioOutput initialization.");
+                try {
+                    AudioOutput = new Audio.MiniAudioOutput();
+                } catch (Exception ex) {
+                    Log.Warning(ex, "Emergency MiniAudioOutput init failed; attempting SDL3AudioOutput.");
+                    try {
+                        AudioOutput = new Audio.SDL3AudioOutput();
+                    } catch (Exception ex2) {
+                        Log.Error(ex2, "Emergency SDL3AudioOutput init also failed.");
+                    }
+                }
+            }
             masterMix = masterAdapter;
-            AudioOutput.Stop();
-            AudioOutput.Init(masterMix);
-            AudioOutput.Play();
-            // Cleared only after playback actually starts. Until then UpdatePlayPos
-            // would see Stopped + PlayingMaster and stop the playback it is starting.
-            StartingToPlay = false;
+            try {
+                AudioOutput.Stop();
+                AudioOutput.Init(masterMix);
+                AudioOutput.Play();
+            } finally {
+                // Always clear StartingToPlay even if AudioOutput throws so transport never locks up.
+                StartingToPlay = false;
+            }
         }
 
         private void Render(UProject project, int tick, int endTick, int trackNo) {
@@ -503,7 +527,7 @@ namespace OpenUtau.Core {
         public void UpdatePlayPos() {
             if (AudioOutput != null && AudioOutput.PlaybackState == PlaybackState.Playing && PlayingMaster && masterMix != null) {
 
-                double ms = (AudioOutput.GetPosition() / sizeof(float) - masterMix.Waited / 2) * 1000.0 / 44100;
+                double ms = Math.Max(0, (AudioOutput.GetPosition() / sizeof(float) - masterMix.Waited / 2) * 1000.0 / 44100);
                 int tick = DocManager.Inst.Project.timeAxis.MsPosToTickPos(startMs + ms);
                 if (playbackRangeEndTick > 0 && tick >= playbackRangeEndTick) {
                     HandlePlaybackBoundary(hasPlaybackRange: true);
@@ -558,7 +582,7 @@ namespace OpenUtau.Core {
             if (currentMasterMix == null) {
                 return false;
             }
-            double ms = (AudioOutput.GetPosition() / sizeof(float) - currentMasterMix.Waited / 2) * 1000.0 / 44100;
+            double ms = Math.Max(0, (AudioOutput.GetPosition() / sizeof(float) - currentMasterMix.Waited / 2) * 1000.0 / 44100);
             double currentMs = startMs + ms;
             var timeAxis = DocManager.Inst.Project.timeAxis;
             int baseTick = timeAxis.MsPosToTickPos(currentMs);
@@ -751,11 +775,11 @@ namespace OpenUtau.Core {
                 int tick = _cmd.playPosTick;
                 DocManager.Inst.ExecuteCmd(new SetPlayPosTickNotification(tick, false, _cmd.pause));
             } else if (cmd is VolumeChangeNotification volCmd) {
-                if (faders != null && faders.Count > volCmd.TrackNo) {
+                if (faders != null && volCmd.TrackNo >= 0 && faders.Count > volCmd.TrackNo) {
                     faders[volCmd.TrackNo].Scale = DecibelToVolume(volCmd.Volume);
                 }
             } else if (cmd is PanChangeNotification panCmd) {
-                if (faders != null && faders.Count > panCmd.TrackNo) {
+                if (faders != null && panCmd.TrackNo >= 0 && faders.Count > panCmd.TrackNo) {
                     faders[panCmd.TrackNo].Pan = (float)panCmd.Pan;
                 }
             } else if (cmd is TrackChangeMixFxCommand) {

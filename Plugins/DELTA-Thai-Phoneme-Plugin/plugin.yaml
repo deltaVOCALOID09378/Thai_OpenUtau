@@ -1,0 +1,12 @@
+name: DELTA-Thai-Phoneme-Plugin
+author: DELTA SYNTH
+version: 1.0.0
+description: Thai Phonemizer plugin for OpenUtau supporting Thai phoneme mapping, VCV, and Arpasing integration.
+language: th-TH
+phonemizers:
+  - name: Thai Phonemizer
+    id: delta.thai.phonemizer
+    type: custom
+    supported_formats:
+      - ustx
+      - svp

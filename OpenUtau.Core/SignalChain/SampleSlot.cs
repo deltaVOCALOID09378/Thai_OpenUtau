@@ -1,3 +1,12 @@
+// ============================================================================
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 20 ธันวาคม 2569 / 20 December 2026
+// 2. ชื่อไฟล์: SampleSlot.cs
+// 3. ลำดับเวอร์ชัน: 1.1
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/SignalChain/SampleSlot.cs
+// 6. รายละเอียดการแก้ไขงาน: เพิ่มการตรวจสอบขอบเขตดัชนีและกรองค่า NaN/Infinity ใน SampleSlot.Mix เพื่อป้องกัน IndexOutOfRangeException และเสียงเงียบในสายสัญญาณ
+// ============================================================================
+
 using System;
 using OpenUtau.Core.Util;
 
@@ -82,8 +91,16 @@ namespace OpenUtau.Core.SignalChain {
             }
             int start = Math.Max(position, Offset * copies);
             int end = Math.Min(position + count, Offset * copies + Data.Length * copies);
+            var src = Data.Buffer;
+            int srcLen = Data.Length;
             for (int i = start; i < end; ++i) {
-                buffer[index + i - position] += Data.Buffer[i / copies - Offset];
+                int srcIdx = (i >= 0 ? i / copies : (i - (copies - 1)) / copies) - Offset;
+                if ((uint)srcIdx < (uint)srcLen) {
+                    float sample = src[srcIdx];
+                    if (float.IsFinite(sample)) {
+                        buffer[index + i - position] += sample;
+                    }
+                }
             }
             return end;
         }

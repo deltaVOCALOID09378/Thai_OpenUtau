@@ -1,5 +1,15 @@
+// ============================================================================
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 20 ธันวาคม 2569 / 20 December 2026
+// 2. ชื่อไฟล์: WorldlineRenderer.cs
+// 3. ลำดับเวอร์ชัน: 1.2
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/Classic/WorldlineRenderer.cs
+// 6. รายละเอียดการแก้ไขงาน: ป้องกันแคช WAV เสียหรือว่างเปล่า ล้างค่า NaN/Infinity ก่อนบันทึกแคช และป้องกันดัชนีติดลบใน AddDirects; v1.2: เพิ่ม [NotNullWhen(true)] ให้ HasValidAudioBuffer แก้ CS8601 และบันทึก Log เมื่อลบแคชไม่สำเร็จ
+// ============================================================================
+
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -14,6 +24,7 @@ using OpenUtau.Core.Format;
 using OpenUtau.Core.Render;
 using OpenUtau.Core.SignalChain;
 using OpenUtau.Core.Ustx;
+using OpenUtau.Core.Util;
 
 namespace OpenUtau.Classic {
     public class WorldlineRenderer : IRenderer {
@@ -22,6 +33,11 @@ namespace OpenUtau.Classic {
         readonly int hopSize;
         readonly double frameMs;
         byte[]? vocoderBytes;
+        readonly object melSessionLock = new object();
+        InferenceSession? melSession;
+        readonly ReaderWriterLockSlim vocoderRwLock = new ReaderWriterLockSlim(LockRecursionPolicy.NoRecursion);
+        InferenceSession? vocoderSession;
+        string? vocoderSessionKey;
 
         /// <param name="version">
         /// 10 (Worldline-R): WORLD synthesis, 10 ms frames. 11 (Worldline-R1.1): hnsep
@@ -86,10 +102,29 @@ namespace OpenUtau.Classic {
                 string progressInfo = $"Track {trackNo + 1}: {this} {string.Join(" ", phrase.phones.Select(p => p.phoneme))}";
                 progress.Complete(0, progressInfo);
                 var cacheLock = Renderers.GetCacheLock(wavPath);
-                lock (cacheLock) {
-                    if (File.Exists(wavPath)) {
-                        using (var waveStream = Wave.OpenFile(wavPath)) {
-                            result.samples = Wave.GetSamples(waveStream.ToSampleProvider().ToMono(1, 0));
+                if (Renderers.TryGetCachedPcm(wavPath, out var memCached) && HasValidAudioBuffer(memCached)) {
+                    result.samples = memCached;
+                } else {
+                    if (memCached != null) {
+                        Renderers.RemoveCachedPcm(wavPath);
+                    }
+                    lock (cacheLock) {
+                        if (File.Exists(wavPath)) {
+                            try {
+                                using (var waveStream = Wave.OpenFile(wavPath)) {
+                                    var cached = Wave.GetSamples(waveStream.ToSampleProvider().ToMono(1, 0));
+                                    if (HasValidAudioBuffer(cached)) {
+                                        result.samples = cached;
+                                        Renderers.PutCachedPcm(wavPath, cached);
+                                    } else {
+                                        Serilog.Log.Warning("Discarding empty/corrupt Worldline WAV cache {WavPath} and re-rendering.", wavPath);
+                                        try { File.Delete(wavPath); } catch (Exception de) { Serilog.Log.Debug(de, "Failed to delete Worldline WAV cache {WavPath}.", wavPath); }
+                                    }
+                                }
+                            } catch (Exception e) {
+                                Serilog.Log.Warning(e, "Failed to read Worldline WAV cache {WavPath}; deleting and re-rendering.", wavPath);
+                                try { File.Delete(wavPath); } catch (Exception de) { Serilog.Log.Debug(de, "Failed to delete Worldline WAV cache {WavPath}.", wavPath); }
+                            }
                         }
                     }
                 }
@@ -153,30 +188,21 @@ namespace OpenUtau.Classic {
                             NamedOnnxValue.CreateFromTensor("sp_env", spEnvTensor),
                             NamedOnnxValue.CreateFromTensor("ap", apTensor)
                         };
-                        var session = Onnx.getInferenceSession(OpenUtau.Core.Classic.Data.Resources.mel, OnnxRunnerChoice.CPU);
+                        var session = GetOrCreateMelSession();
                         using var results = session.Run(inputs);
                         var melOutput = results.First(r => r.Name == "mel").AsTensor<float>();
-                        const string vocoderPkg = Hifisampler.HifiVocoder.PackageId;
-                        string vocoderPath = PackageManager.Inst.GetInstalledPath(vocoderPkg) ?? "";
-                        if (vocoderBytes == null) {
-                            var configPath = Path.Combine(vocoderPath, "vocoder.yaml");
-                            if (!File.Exists(configPath)) {
-                                throw new MissingPackageException(vocoderPkg);
-                            }
-                            var config = Yaml.DefaultDeserializer.Deserialize<Core.DiffSinger.DsVocoderConfig>(
-                                File.ReadAllText(configPath, System.Text.Encoding.UTF8));
-                            vocoderBytes = File.ReadAllBytes(Path.Combine(vocoderPath, config.model));
-                        }
-                        var vocoderSession = Onnx.getInferenceSession(vocoderBytes!, OnnxRunnerChoice.Default);
                         var vocoderInputs = new List<NamedOnnxValue> {
                             NamedOnnxValue.CreateFromTensor("mel", melOutput),
                             NamedOnnxValue.CreateFromTensor("f0", f0Tensor),
                         };
-                        using var dmlScope = Onnx.EnterDmlScope();
-                        using var vocoderResults = vocoderSession.Run(vocoderInputs);
-                        var audioOutput = vocoderResults.First().AsTensor<float>();
-                        result.samples = audioOutput.ToArray();
-                        result.samples = result.samples.Skip(leftPadding * 512).Take(totalFrames * 512).ToArray();
+                        float[] rawAudio = RunVocoderInference(vocoderInputs);
+                        int startIdx = Math.Min(leftPadding * 512, rawAudio.Length);
+                        int copyLen = Math.Max(0, Math.Min(totalFrames * 512, rawAudio.Length - startIdx));
+                        var trimmedAudio = new float[copyLen];
+                        if (copyLen > 0) {
+                            Array.Copy(rawAudio, startIdx, trimmedAudio, 0, copyLen);
+                        }
+                        result.samples = trimmedAudio;
                         int easeInSamples = Math.Min(result.samples.Length, 512);
                         for (int i = 0; i < easeInSamples; ++i) {
                             double gain = (double)i / easeInSamples;
@@ -188,12 +214,16 @@ namespace OpenUtau.Classic {
                             result.samples[result.samples.Length - easeOutSamples + i] = (float)(result.samples[result.samples.Length - easeOutSamples + i] * gain);
                         }
                     }
-                    AddDirects(phrase, resamplerItems, result);
                     if (result.samples != null) {
-                        // Synchronous: a detached write races a subsequent cold re-render's read.
+                        SanitizeNonFiniteSamples(result.samples);
+                    }
+                    AddDirects(phrase, resamplerItems, result);
+                    if (HasValidAudioBuffer(result.samples)) {
+                        Renderers.PutCachedPcm(wavPath, result.samples!);
+                        // Synchronous atomic write: prevents partial/corrupt WAV files on cancellation or crash.
                         try {
                             lock (cacheLock) {
-                                Wave.WriteMono16Wav(wavPath, result.samples);
+                                Renderers.WriteWavAtomic(wavPath, result.samples!);
                             }
                         } catch (Exception e) {
                             Serilog.Log.Error(e, $"Failed to write cache file: {wavPath}");
@@ -227,7 +257,30 @@ namespace OpenUtau.Classic {
             return result;
         }
 
+        private static bool HasValidAudioBuffer([NotNullWhen(true)] float[]? samples) {
+            if (samples == null || samples.Length == 0) {
+                return false;
+            }
+            for (int i = 0; i < samples.Length; ++i) {
+                if (!float.IsFinite(samples[i])) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        private static void SanitizeNonFiniteSamples(float[] samples) {
+            for (int i = 0; i < samples.Length; ++i) {
+                if (!float.IsFinite(samples[i])) {
+                    samples[i] = 0f;
+                }
+            }
+        }
+
         private static void AddDirects(RenderPhrase phrase, List<ResamplerItem> resamplerItems, RenderResult result) {
+            if (result.samples == null || result.samples.Length == 0) {
+                return;
+            }
             foreach (var item in resamplerItems) {
                 if (!item.phone.direct) {
                     continue;
@@ -243,12 +296,81 @@ namespace OpenUtau.Classic {
                     int cutoff = (int)(item.cutoff / 1000.0 * 44100);
                     int length = cutoff >= 0 ? Math.Max(0, samples.Length - offset - cutoff) : Math.Max(0, -cutoff);
                     length = Math.Min(length, samples.Length - offset);
-                    samples = samples.Skip(offset).Take(length).ToArray();
+                    var sliced = new float[length];
+                    if (length > 0) {
+                        Array.Copy(samples, offset, sliced, 0, length);
+                    }
+                    samples = sliced;
                     item.ApplyEnvelope(samples);
-                    for (int i = 0; i < Math.Min(samples.Length, result.samples.Length - startPhraseIndex); ++i) {
-                        result.samples[startPhraseIndex + i] = samples[i];
+                    int srcStart = startPhraseIndex < 0 ? -startPhraseIndex : 0;
+                    int dstStart = Math.Max(0, startPhraseIndex);
+                    int copyCount = Math.Min(samples.Length - srcStart, result.samples.Length - dstStart);
+                    for (int i = 0; i < copyCount; ++i) {
+                        float sample = samples[srcStart + i];
+                        result.samples[dstStart + i] = float.IsFinite(sample) ? sample : 0f;
                     }
                 }
+            }
+        }
+
+        private InferenceSession GetOrCreateMelSession() {
+            var existing = melSession;
+            if (existing != null) {
+                return existing;
+            }
+            lock (melSessionLock) {
+                if (melSession == null) {
+                    melSession = Onnx.getInferenceSession(OpenUtau.Core.Classic.Data.Resources.mel, OnnxRunnerChoice.CPU);
+                }
+                return melSession;
+            }
+        }
+
+        private float[] RunVocoderInference(List<NamedOnnxValue> vocoderInputs) {
+            string currentKey = $"{Preferences.Default.OnnxRunner}|{Preferences.Default.OnnxGpu}";
+            vocoderRwLock.EnterReadLock();
+            try {
+                if (vocoderSession != null && string.Equals(vocoderSessionKey, currentKey, StringComparison.Ordinal)) {
+                    using var dmlScope = Onnx.EnterDmlScope();
+                    using var vocoderResults = vocoderSession.Run(vocoderInputs);
+                    return vocoderResults.First().AsTensor<float>().ToArray();
+                }
+            } finally {
+                vocoderRwLock.ExitReadLock();
+            }
+
+            vocoderRwLock.EnterWriteLock();
+            try {
+                if (vocoderSession == null || !string.Equals(vocoderSessionKey, currentKey, StringComparison.Ordinal)) {
+                    if (vocoderBytes == null) {
+                        const string vocoderPkg = Hifisampler.HifiVocoder.PackageId;
+                        string vocoderPath = PackageManager.Inst.GetInstalledPath(vocoderPkg) ?? "";
+                        var configPath = Path.Combine(vocoderPath, "vocoder.yaml");
+                        if (!File.Exists(configPath)) {
+                            throw new MissingPackageException(vocoderPkg);
+                        }
+                        var config = Yaml.DefaultDeserializer.Deserialize<Core.DiffSinger.DsVocoderConfig>(
+                            File.ReadAllText(configPath, System.Text.Encoding.UTF8));
+                        vocoderBytes = File.ReadAllBytes(Path.Combine(vocoderPath, config.model));
+                    }
+                    var oldSession = vocoderSession;
+                    using (Onnx.EnterDmlScope()) {
+                        vocoderSession = Onnx.getInferenceSession(vocoderBytes!, OnnxRunnerChoice.Default);
+                        vocoderSessionKey = currentKey;
+                    }
+                    oldSession?.Dispose();
+                }
+            } finally {
+                vocoderRwLock.ExitWriteLock();
+            }
+
+            vocoderRwLock.EnterReadLock();
+            try {
+                using var dmlScope = Onnx.EnterDmlScope();
+                using var vocoderResults = vocoderSession!.Run(vocoderInputs);
+                return vocoderResults.First().AsTensor<float>().ToArray();
+            } finally {
+                vocoderRwLock.ExitReadLock();
             }
         }
 

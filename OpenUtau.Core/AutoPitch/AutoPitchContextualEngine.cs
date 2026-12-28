@@ -1,10 +1,10 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 11 พฤศจิกายน 2569 / 11 November 2026
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 20 ธันวาคม 2569 / 20 December 2026
 // 2. ชื่อไฟล์: AutoPitchContextualEngine.cs
-// 3. ลำดับเวอร์ชัน: 1.4
+// 3. ลำดับเวอร์ชัน: 1.5
 // 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by DELTA SYNTH & Gemini AI ]
 // 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/AutoPitch/AutoPitchContextualEngine.cs
-// 6. รายละเอียดการแก้ไขงาน: Smart Melodic AI AutoPitch Engine & Calibrated Canon Shapes with Zero-Defect Tuning Balance
+// 6. รายละเอียดการแก้ไขงาน: เปลี่ยน Random เป็น Random.Shared เพื่อความปลอดภัยแบบ Thread-Safe, เพิ่มการ์ดตรวจสอบโน้ตพักเสียง/Null/NaN และเพิ่ม HasDefaultPitch + ComputeContextualDraft สำหรับร่างเส้นพิตช์อัตโนมัติโดยไม่ทับเส้นที่ผู้ใช้วาดเอง
 // ============================================================================
 
 using System;
@@ -39,7 +39,50 @@ namespace OpenUtau.Core.AutoPitch
 
     public static class AutoPitchContextualEngine
     {
-        private static readonly Random Rng = new Random();
+        /// <summary>
+        /// ตรวจสอบว่าโน้ตเป็นโน้ตพักเสียง (Rest) หรือว่างหรือไม่
+        /// </summary>
+        public static bool IsRestNote(UNote? note)
+        {
+            if (note == null) return true;
+            string lyric = (note.lyric ?? string.Empty).Trim();
+            return string.IsNullOrEmpty(lyric)
+                || lyric.Equals("R", StringComparison.OrdinalIgnoreCase)
+                || lyric == "-";
+        }
+
+        /// <summary>
+        /// ตรวจสอบว่าโน้ตยังมีเส้นพิตช์ค่าเริ่มต้น (ยังไม่ถูกผู้ใช้วาดหรือดัดด้วยมือ)
+        /// </summary>
+        public static bool HasDefaultPitch(UNote? note)
+        {
+            if (note?.pitch?.data == null) return true;
+            if (note.pitch.data.Count == 0) return true;
+            if (note.pitch.data.Count > 2) return false;
+            return note.pitch.data.All(pt => Math.Abs(pt.Y) < 0.01f);
+        }
+
+        /// <summary>
+        /// คำนวณร่างเส้นพิตช์และลูกคอ (Pitch + Vibrato) ชุดใหม่โดยไม่แก้ไขโน้ตตรงๆ เพื่อให้ Caller สั่งผ่าน Undo Command ได้ปลอดภัย
+        /// </summary>
+        public static (UPitch pitch, UVibrato vibrato) ComputeSmartDraftForNote(
+            UPart part,
+            UNote current,
+            UNote? prev,
+            UNote? next,
+            UProject? project = null,
+            bool applyNaturalVibrato = true)
+        {
+            var timeAxis = project?.timeAxis ?? DocManager.Inst.Project?.timeAxis;
+            var context = AnalyzeContext(current, prev, next, part, timeAxis);
+            var tempNote = UNote.Create();
+            tempNote.position = current.position;
+            tempNote.duration = current.duration;
+            tempNote.tone = current.tone;
+            tempNote.lyric = current.lyric;
+            ApplySmartMelodicTuning(tempNote, context, null, null, applyNaturalVibrato);
+            return (tempNote.pitch, tempNote.vibrato);
+        }
 
         /// <summary>
         /// ฟังก์ชันหลัก: ประมวลผลสร้างคอร์ฟ Pitch ให้กับชุดโน้ตทั้งหมดตามบริบท
@@ -77,6 +120,7 @@ namespace OpenUtau.Core.AutoPitch
             for (int i = 0; i < notes.Count; i++)
             {
                 var current = notes[i];
+                if (current == null || IsRestNote(current)) continue;
                 var prev = (i > 0) ? notes[i - 1] : null;
                 var next = (i < notes.Count - 1) ? notes[i + 1] : null;
 
@@ -105,7 +149,8 @@ namespace OpenUtau.Core.AutoPitch
             double durationMs;
             if (timeAxis != null)
             {
-                durationMs = Math.Max(20.0, timeAxis.MsBetweenTickPos(part.position + current.position, part.position + current.End));
+                double measured = timeAxis.MsBetweenTickPos(part.position + current.position, part.position + current.End);
+                durationMs = double.IsFinite(measured) ? Math.Max(20.0, measured) : Math.Max(20.0, current.duration * 500.0 / 480.0);
             }
             else
             {
@@ -284,8 +329,8 @@ namespace OpenUtau.Core.AutoPitch
                 }
             }
 
-            int totalWeight = weights.Values.Sum();
-            int roll = Rng.Next(totalWeight);
+            int totalWeight = Math.Max(1, weights.Values.Sum());
+            int roll = Random.Shared.Next(totalWeight);
             int cumulative = 0;
 
             foreach (var pair in weights)

@@ -1,3 +1,12 @@
+// ============================================================================
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 20 ธันวาคม 2569 / 20 December 2026
+// 2. ชื่อไฟล์: MixFxSource.cs
+// 3. ลำดับเวอร์ชัน: 1.1
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/SignalChain/MixFxSource.cs
+// 6. รายละเอียดการแก้ไขงาน: เพิ่มระบบกรองค่า NaN/Infinity และรีเซ็ตตัวกรอง EQ/Compressor/Reverb อัตโนมัติเพื่อป้องกันภาวะเสียงเงียบถาวร
+// ============================================================================
+
 using System;
 using OpenUtau.Core.SignalChain.Effects;
 using OpenUtau.Core.Ustx;
@@ -99,9 +108,21 @@ namespace OpenUtau.Core.SignalChain {
                 }
             }
 
-            // Additive mix into output (matches Fader / WaveMix convention).
+            // Sanitize output and reset stateful DSP if any non-finite sample appeared,
+            // preventing permanent IIR filter NaN poisoning (total silence).
+            bool hadNonFinite = false;
             for (int i = 0; i < count; i++) {
-                buffer[index + i] += scratch[i];
+                float s = scratch[i];
+                if (float.IsFinite(s)) {
+                    buffer[index + i] += s;
+                } else {
+                    hadNonFinite = true;
+                }
+            }
+            if (hadNonFinite) {
+                eq.Reset();
+                comp.Reset();
+                reverb.Reset();
             }
             return ret;
         }

@@ -1,3 +1,12 @@
+// ============================================================================
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 20 ธันวาคม 2569 / 20 December 2026
+// 2. ชื่อไฟล์: RenderEngine.cs
+// 3. ลำดับเวอร์ชัน: 1.1
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau.Core/Render/RenderEngine.cs
+// 6. รายละเอียดการแก้ไขงาน: ป้องกัน NullReferenceException เมื่อตัวเรนเดอร์เป็น null หรือคืนค่า samples เป็น null ส่งค่า isPreRender ให้ถูกต้อง และเรียก MarkFailed เมื่อวลีล้มเหลว
+// ============================================================================
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -280,8 +289,7 @@ namespace OpenUtau.Core.Render {
             }
             Task.Run(() => {
                 try {
-                    Thread.Sleep(200);
-                    if (newCancellation.Token.IsCancellationRequested) {
+                    if (newCancellation.Token.WaitHandle.WaitOne(200) || newCancellation.Token.IsCancellationRequested) {
                         return;
                     }
                     RenderRequests(PrepareRequests(), newCancellation, false, planner);
@@ -329,9 +337,15 @@ namespace OpenUtau.Core.Render {
                 request.phraseOffsetMs = new double[request.phrases.Length];
                 request.phraseEstimatedLengthMs = new double[request.phrases.Length];
                 for (var i = 0; i < request.phrases.Length; i++) {
-                    var layout = request.phrases[i].renderer.Layout(request.phrases[i]);
-                    request.phraseOffsetMs[i] = layout.positionMs - layout.leadingMs;
-                    request.phraseEstimatedLengthMs[i] = layout.estimatedLengthMs;
+                    var phrase = request.phrases[i];
+                    if (phrase.renderer != null) {
+                        var layout = phrase.renderer.Layout(phrase);
+                        request.phraseOffsetMs[i] = layout.positionMs - layout.leadingMs;
+                        request.phraseEstimatedLengthMs[i] = layout.estimatedLengthMs;
+                    } else {
+                        request.phraseOffsetMs[i] = phrase.positionMs - phrase.leadingMs;
+                        request.phraseEstimatedLengthMs[i] = phrase.durationMs + phrase.leadingMs;
+                    }
                 }
             }
             return requests;
@@ -349,7 +363,13 @@ namespace OpenUtau.Core.Render {
             foreach (var req in requests) {
                 // Account for first load, which has no RenderPhrases.
                 if (req.phrases.Length > 0) {
-                    DocManager.Inst.PostOnUIThread(() => DocManager.Inst.ExecuteCmd(new RebuildPhraseBlocksNotification(req.part)));
+                    var rebuildNotif = new RebuildPhraseBlocksNotification(req.part);
+                    var post = DocManager.Inst.PostOnUIThread;
+                    if (post != null) {
+                        post(() => DocManager.Inst.ExecuteCmd(rebuildNotif));
+                    } else {
+                        DocManager.Inst.ExecuteCmd(rebuildNotif);
+                    }
                 }
                 for (int i = 0; i < req.phrases.Length; ++i) {
                     tuples.Add((req.phrases[i], req.phraseOffsetMs[i], req.phraseEstimatedLengthMs[i], req));
@@ -371,95 +391,175 @@ namespace OpenUtau.Core.Render {
             var coverageRanges = maintainCoverage
                 ? new Dictionary<UVoicePart, List<(int start, int end)>>()
                 : null;
-            foreach (var tuple in tupleArray) {
-                if (cancellation.IsCancellationRequested) {
-                    break;
-                }
-                var phrase = tuple.phrase;
-                var request = tuple.request;
-                RealCurveUpdate[]? publishedUpdates = null;
-                var renderEvents = phrase.renderer.SupportsRealCurve
-                    ? new RenderPhraseEvents(realCurves => {
-                        publishedUpdates = PublishRealCurveUpdates(request.part, phrase, realCurves);
-                    })
-                    : null;
+            var coverageLock = new object();
 
-                bool useXsy = phrase.xsy != null && phrase.xsy.Any(x => x > 0);
-                if (!useXsy) {
-                    var task = phrase.renderer.Render(phrase, progress, request.trackNo, cancellation, true, renderEvents);
-                    task.Wait();
-                    if (cancellation.IsCancellationRequested) {
+            // Priority-ordered bounded parallel worker pool: preserves exact playhead-first dispatch
+            // while utilizing multi-core CPUs for Classic, Worldline, and DiffSinger (and overlapping
+            // cached WAV loading / PCM registration with GPU inference on DirectML).
+            int configuredThreads = Math.Max(1, Preferences.Default.NumRenderThreads);
+            int workerCount = Math.Clamp(configuredThreads, 1, Math.Max(1, Math.Min(Environment.ProcessorCount, tupleArray.Length)));
+            int nextIndex = -1;
+            Exception? firstError = null;
+            var errorLock = new object();
+
+            void RenderWorker() {
+                while (!cancellation.IsCancellationRequested) {
+                    int idx = Interlocked.Increment(ref nextIndex);
+                    if (idx >= tupleArray.Length) {
                         break;
                     }
-                    planner.RegisterPcm(request.part, phrase.hash, tuple.offsetMs, tuple.estimatedLengthMs, 1, task.Result.samples);
-                } else {
-                    string xsyKey = $"{phrase.hash:x16}|" +
-                        string.Join(",", phrase.phones.Select(p => $"{p.oto2?.Set}:{p.oto2?.Alias}"));
-                    if (!XsyBlendCache.TryGetValue(xsyKey, out var blended)) {
-                        var taskA = phrase.renderer.Render(phrase, progress, request.trackNo, cancellation, true, renderEvents);
-                        taskA.Wait();
-                        if (cancellation.IsCancellationRequested) {
-                            break;
-                        }
-                        float[] samplesA = taskA.Result.samples;
-                        // The secondary render runs on a separate phrase with oto2
-                        // substituted, so the live phrase is never mutated.
-                        var variant = RenderPhrase.BuildXsyVariant(phrase);
-                        var taskB = phrase.renderer.Render(variant, progress, request.trackNo, cancellation, true);
-                        taskB.Wait();
-                        if (cancellation.IsCancellationRequested) {
-                            break;
-                        }
-                        float[] samplesB = taskB.Result.samples;
+                    var tuple = tupleArray[idx];
+                    var phrase = tuple.phrase;
+                    var request = tuple.request;
+                    try {
+                        RealCurveUpdate[]? publishedUpdates = null;
+                        var renderEvents = phrase.renderer.SupportsRealCurve
+                            ? new RenderPhraseEvents(realCurves => {
+                                publishedUpdates = PublishRealCurveUpdates(request.part, phrase, realCurves);
+                            })
+                            : null;
 
-                        const int fftSize = 2048;
-                        const int hopSize = 512;
-                        int totalSamples = Math.Max(samplesA.Length, samplesB.Length);
-                        int frameCount = Math.Max(1, (totalSamples - fftSize) / hopSize + 1);
-                        float[] frameRatios = new float[frameCount];
-                        int pitchStart = phrase.position - phrase.leading;
-                        for (int f = 0; f < frameCount; f++) {
-                            double timeMs = phrase.positionMs - phrase.leadingMs
-                                + (double)(f * hopSize) / 44100.0 * 1000.0;
-                            double tick = project.timeAxis.MsPosToTickPos(timeMs);
-                            int curveIndex = (int)Math.Max(0, (tick - pitchStart) / 5);
-                            if (phrase.xsy != null && phrase.xsy.Length > 0) {
-                                frameRatios[f] = curveIndex < phrase.xsy.Length
-                                    ? Math.Clamp(phrase.xsy[curveIndex] / 100f, 0f, 1f)
-                                    : Math.Clamp(phrase.xsy.Last() / 100f, 0f, 1f);
+                        if (phrase.renderer == null) {
+                            Log.Warning("Skipping phrase with null renderer on track {TrackNo}.", request.trackNo + 1);
+                            planner.MarkFailed(request.part, phrase.hash);
+                            continue;
+                        }
+                        bool useXsy = phrase.xsy != null && phrase.xsy.Any(x => x > 0);
+                        if (!useXsy) {
+                            var task = phrase.renderer.Render(phrase, progress, request.trackNo, cancellation, !playing, renderEvents);
+                            var rendered = task.GetAwaiter().GetResult();
+                            if (cancellation.IsCancellationRequested) {
+                                break;
+                            }
+                            if (rendered.samples != null) {
+                                planner.RegisterPcm(request.part, phrase.hash, tuple.offsetMs, tuple.estimatedLengthMs, 1, rendered.samples);
+                            } else {
+                                Log.Warning("Renderer {Renderer} returned null samples for phrase on track {TrackNo}; marking slot failed.", phrase.renderer, request.trackNo + 1);
+                                planner.MarkFailed(request.part, phrase.hash);
+                            }
+                        } else {
+                            string xsyKey = $"{phrase.hash:x16}|" +
+                                string.Join(",", phrase.phones.Select(p => $"{p.oto2?.Set}:{p.oto2?.Alias}"));
+                            if (!XsyBlendCache.TryGetValue(xsyKey, out var blended)) {
+                                var taskA = phrase.renderer.Render(phrase, progress, request.trackNo, cancellation, !playing, renderEvents);
+                                var variant = RenderPhrase.BuildXsyVariant(phrase);
+                                var taskB = phrase.renderer.Render(variant, progress, request.trackNo, cancellation, !playing);
+                                Task.WhenAll(taskA, taskB).GetAwaiter().GetResult();
+                                if (cancellation.IsCancellationRequested) {
+                                    break;
+                                }
+                                float[] samplesA = taskA.Result.samples ?? Array.Empty<float>();
+                                float[] samplesB = taskB.Result.samples ?? Array.Empty<float>();
+
+                                const int fftSize = 2048;
+                                const int hopSize = 512;
+                                int totalSamples = Math.Max(samplesA.Length, samplesB.Length);
+                                int frameCount = Math.Max(1, (totalSamples - fftSize) / hopSize + 1);
+                                float[] frameRatios = new float[frameCount];
+                                int pitchStart = phrase.position - phrase.leading;
+                                for (int f = 0; f < frameCount; f++) {
+                                    double timeMs = phrase.positionMs - phrase.leadingMs
+                                        + (double)(f * hopSize) / 44100.0 * 1000.0;
+                                    double tick = project.timeAxis.MsPosToTickPos(timeMs);
+                                    int curveIndex = (int)Math.Max(0, (tick - pitchStart) / 5);
+                                    if (phrase.xsy != null && phrase.xsy.Length > 0) {
+                                        frameRatios[f] = curveIndex < phrase.xsy.Length
+                                            ? Math.Clamp(phrase.xsy[curveIndex] / 100f, 0f, 1f)
+                                            : Math.Clamp(phrase.xsy.Last() / 100f, 0f, 1f);
+                                    }
+                                }
+                                blended = CrossSynthDSP.StftBlend(samplesA, samplesB, frameRatios);
+                                if (XsyBlendCache.Count > 1024) {
+                                    XsyBlendCache.Clear();
+                                }
+                                XsyBlendCache[xsyKey] = blended;
+                            }
+                            planner.RegisterPcm(request.part, phrase.hash, tuple.offsetMs, tuple.estimatedLengthMs, 1, blended);
+                        }
+                        // Progressive waveform: coalesced to a ~10 Hz repaint rate.
+                        WaveformRefresh.Request();
+                        if (publishedUpdates == null) {
+                            publishedUpdates = PublishRealCurveUpdates(request.part, phrase);
+                        }
+                        if (coverageRanges != null && publishedUpdates != null) {
+                            lock (coverageLock) {
+                                AccumulateCoverage(coverageRanges, request.part, publishedUpdates);
                             }
                         }
-                        blended = CrossSynthDSP.StftBlend(samplesA, samplesB, frameRatios);
-                        if (XsyBlendCache.Count > 1024) {
-                            XsyBlendCache.Clear();
+                        {
+                            var stateNotif = new PhraseRenderStateNotification(request.part, phrase, true);
+                            var postState = DocManager.Inst.PostOnUIThread;
+                            if (postState != null) {
+                                postState(() => DocManager.Inst.ExecuteCmd(stateNotif));
+                            } else {
+                                DocManager.Inst.ExecuteCmd(stateNotif);
+                            }
                         }
-                        XsyBlendCache[xsyKey] = blended;
+                        if (Interlocked.Increment(ref request.completedPhrases) == request.phrases.Length) {
+                            planner.MarkPartComplete(request.part, request.phrases.Select(p => p.hash));
+                            if (coverageRanges != null && phrase.renderer.SupportsRealCurve) {
+                                List<(int start, int end)>? rangesCopy = null;
+                                lock (coverageLock) {
+                                    if (coverageRanges.TryGetValue(request.part, out var ranges) && ranges.Count > 0) {
+                                        rangesCopy = new List<(int start, int end)>(ranges);
+                                    }
+                                }
+                                if (rangesCopy != null) {
+                                    var notif = new RealCurveCoverageNotification(request.part, rangesCopy);
+                                    var post = DocManager.Inst.PostOnUIThread;
+                                    if (post != null) {
+                                        post(() => DocManager.Inst.ExecuteCmd(notif));
+                                    } else {
+                                        DocManager.Inst.ExecuteCmd(notif);
+                                    }
+                                }
+                            }
+                            {
+                                var partNotif = new PartRenderedNotification(request.part);
+                                var post = DocManager.Inst.PostOnUIThread;
+                                if (post != null) {
+                                    post(() => DocManager.Inst.ExecuteCmd(partNotif));
+                                } else {
+                                    DocManager.Inst.ExecuteCmd(partNotif);
+                                }
+                            }
+                        }
+                    } catch (OperationCanceledException) {
+                        break;
+                    } catch (Exception ex) {
+                        planner.MarkFailed(request.part, phrase.hash);
+                        lock (errorLock) {
+                            firstError ??= ex;
+                        }
+                        try {
+                            cancellation.Cancel();
+                        } catch (ObjectDisposedException) { }
+                        break;
                     }
-                    planner.RegisterPcm(request.part, phrase.hash, tuple.offsetMs, tuple.estimatedLengthMs, 1, blended);
-                }
-                // Progressive waveform: coalesced to a ~10 Hz repaint rate.
-                WaveformRefresh.Request();
-                if (publishedUpdates == null) {
-                    publishedUpdates = PublishRealCurveUpdates(request.part, phrase);
-                }
-                if (coverageRanges != null && publishedUpdates != null) {
-                    AccumulateCoverage(coverageRanges, request.part, publishedUpdates);
-                }
-                DocManager.Inst.ExecuteCmd(new PhraseRenderStateNotification(request.part, phrase, true));
-                if (++request.completedPhrases == request.phrases.Length) {
-                    planner.MarkPartComplete(request.part, request.phrases.Select(p => p.hash));
-                    if (coverageRanges != null &&
-                        phrase.renderer.SupportsRealCurve &&
-                        coverageRanges.TryGetValue(request.part, out var ranges) &&
-                        ranges.Count > 0) {
-                        DocManager.Inst.ExecuteCmd(new RealCurveCoverageNotification(request.part, ranges));
-                    }
-                    DocManager.Inst.ExecuteCmd(new PartRenderedNotification(request.part));
                 }
             }
+
+            if (workerCount == 1) {
+                RenderWorker();
+            } else {
+                var workers = new Task[workerCount];
+                for (int w = 0; w < workerCount; w++) {
+                    workers[w] = Task.Run(RenderWorker);
+                }
+                Task.WaitAll(workers);
+            }
+
             progress.Clear();
             // Immediate final refresh once the pass is done.
-            DocManager.Inst.ExecuteCmd(new WaveformReadyNotification());
+            var postFinal = DocManager.Inst.PostOnUIThread;
+            if (postFinal != null) {
+                postFinal(() => DocManager.Inst.ExecuteCmd(new WaveformReadyNotification()));
+            } else {
+                DocManager.Inst.ExecuteCmd(new WaveformReadyNotification());
+            }
+            if (firstError != null) {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(firstError).Throw();
+            }
         }
 
         private RealCurveUpdate[]? PublishRealCurveUpdates(UVoicePart part, RenderPhrase phrase) {
@@ -469,7 +569,13 @@ namespace OpenUtau.Core.Render {
             try {
                 var updates = RealCurveUpdater.LoadPhraseUpdates(part, phrase);
                 if (updates.Length > 0) {
-                    DocManager.Inst.ExecuteCmd(new RealCurvesUpdatedNotification(part, updates));
+                    var curveNotif = new RealCurvesUpdatedNotification(part, updates);
+                    var postCurve = DocManager.Inst.PostOnUIThread;
+                    if (postCurve != null) {
+                        postCurve(() => DocManager.Inst.ExecuteCmd(curveNotif));
+                    } else {
+                        DocManager.Inst.ExecuteCmd(curveNotif);
+                    }
                     return updates;
                 }
             } catch (Exception e) {
@@ -488,7 +594,13 @@ namespace OpenUtau.Core.Render {
             try {
                 var updates = RealCurveUpdater.BuildUpdates(part, phrase, realCurves);
                 if (updates.Length > 0) {
-                    DocManager.Inst.ExecuteCmd(new RealCurvesUpdatedNotification(part, updates));
+                    var curveNotif = new RealCurvesUpdatedNotification(part, updates);
+                    var postCurve = DocManager.Inst.PostOnUIThread;
+                    if (postCurve != null) {
+                        postCurve(() => DocManager.Inst.ExecuteCmd(curveNotif));
+                    } else {
+                        DocManager.Inst.ExecuteCmd(curveNotif);
+                    }
                     return updates;
                 }
             } catch (Exception e) {

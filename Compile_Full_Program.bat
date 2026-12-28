@@ -2,7 +2,7 @@
 rem ======================================================================
 rem Date         : 03/12/2026 (B.E. 2569 / A.D. 2026)
 rem File Name    : Compile_Full_Program.bat
-rem Version      : 3.9 (Full Standalone Release Builder)
+rem Version      : 4.0 (Full Standalone Release Builder + Auto DLL Pack Sync)
 rem Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by DELTA SYNTH ]
 rem File Location: Root Directory of the Project (D:\Program Developing\Thai_OpenUtau\)
 rem Description  : Professional full-stack compilation and publishing pipeline for Thai OpenUtau.
@@ -14,13 +14,13 @@ rem                verifies self-contained hostfxr/includedFrameworks integrity 
 rem ======================================================================
 
 setlocal enabledelayedexpansion
-title DELTA SYNTH - Thai OpenUtau Full Program Compiler v4.0.0
+title DELTA SYNTH - Thai OpenUtau Full Program Compiler v4.0.1
 color 0B
 chcp 65001 >nul
 set "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1"
 
 echo ======================================================================
-echo       DELTA SYNTH - Thai OpenUtau Full Program Compiler v4.0.0
+echo       DELTA SYNTH - Thai OpenUtau Full Program Compiler v4.0.1
 echo       Compiles the entire solution into a ready-to-run package
 echo       Target Workspace: D:\Program Developing\Thai_OpenUtau\
 echo ======================================================================
@@ -111,6 +111,15 @@ if !errorlevel! neq 0 (
     echo [ERROR] Compilation failed with errors. Please review the build log above.
     pause
     exit /b 1
+)
+
+rem Ensure DirectML.dll redistributable (v1.15.4) is bundled next to OpenUtau.exe for DirectML AI rendering
+if exist "%PROJECT_ROOT%\PrepareDirectML.ps1" (
+    echo [*] Preparing DirectML.dll for DiffSinger GPU acceleration...
+    powershell -NoProfile -ExecutionPolicy Bypass -File "%PROJECT_ROOT%\PrepareDirectML.ps1" -Architecture x64 -Destination "%OUTPUT_DIR%"
+    if not exist "%PROJECT_ROOT%\runtimes\win-x64\native\DirectML.dll" if exist "%OUTPUT_DIR%\DirectML.dll" (
+        copy /y "%OUTPUT_DIR%\DirectML.dll" "%PROJECT_ROOT%\runtimes\win-x64\native\DirectML.dll" >nul 2>&1
+    )
 )
 
 rem Verify self-contained runtime consistency (hostfxr.dll + includedFrameworks)
@@ -213,6 +222,18 @@ if exist "%ALL_RENDERED%" (
     if exist "%PROJECT_ROOT%\OpenUtau.Plugin.Builtin\Dictionary" xcopy "%PROJECT_ROOT%\OpenUtau.Plugin.Builtin\Dictionary\*" "%ALL_RENDERED%\Dictionaries\" /s /e /y /q >nul 2>&1
     if exist "%PROJECT_ROOT%\ffmpeg.exe" copy /y "%PROJECT_ROOT%\ffmpeg.exe" "%ALL_RENDERED%\" >nul 2>&1
     echo [*] Binaries and Dictionaries deployed to All Rendered File.
+)
+
+rem Step 4.5: Sync freshly compiled files to external DLL Pack directory (if present)
+if not defined DLL_PACK_DIR set "DLL_PACK_DIR=E:\Program Files\Thai_OpenUtau_v4.0.2_DLL_Pack"
+if exist "%DLL_PACK_DIR%" (
+    echo [*] Syncing compiled binaries and assets to %DLL_PACK_DIR%...
+    xcopy "%OUTPUT_DIR%\*" "%DLL_PACK_DIR%\" /s /e /y /q >nul 2>&1
+    if !errorlevel! equ 0 (
+        echo [OK] DLL Pack directory updated: %DLL_PACK_DIR%
+    ) else (
+        echo [WARN] Partial copy while updating DLL Pack directory: %DLL_PACK_DIR%
+    )
 )
 
 rem Deploy Quick Launcher in Publish Folder

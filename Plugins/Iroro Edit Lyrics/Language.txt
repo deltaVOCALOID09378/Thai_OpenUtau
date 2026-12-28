@@ -1,0 +1,465 @@
+﻿;-----プラグイン名---------
+;0 僕の考えた最強のry
+The best things I could think of, etc.
+
+;-----メイン画面---------
+;1 いろいろテスト
+Various tests
+;2 設定
+Settings
+;3 板表示テスト
+Display limit
+;4 実行
+OK
+;5 やめる
+Cancel
+;6 pulginショートカット一覧
+Plugin shortcut list
+;7 ↑保存
+Save
+
+;-------文字系タブ-----------
+;8 文字系
+Characters
+;9 文字置換
+Replacement
+;10 ローマ字→ひらがな
+Romaji to hiragana
+;11 ひらがな→ローマ字
+Hiragana to romaji
+;12 ローマ字連続
+VCV romaji
+;13 単独音→連続音
+CV to VCV
+;14 連続音→単独音
+VCV to CV
+;15 歌詞すっぴん（したい）
+Default lyrics (hopefully)
+
+;-------処理系タブ-----------
+;16 処理系
+Processing
+;17 なんちゃってすっぴん
+Sort-of default
+;18 音符の長さ変更
+Change note length
+;19 休符分割
+Split rest
+;20 休符連結
+Merge rest
+;21 エンベロープ自動設定
+Automatic envelope settings
+;22 語尾エンベロープ調声
+Envelope ending settings
+;23 歌詞を大明神式にする
+Add lyrics (by scale)
+;24 歌詞をリズム式にする
+Add lyric (by length)
+
+;-------テストタブ-----------
+;25 テスト中
+Testing
+;26 簡易版CVVC→単独音
+CVVC to CV
+;27 歌詞くっつける＋α
+Attach lyrics
+;28 歌詞部分削除
+Partially delete lyrics
+;29 suffixbrokerのやつ
+Save suffix broker
+;30 BMI測定
+BMI measurement
+;31 時間→長さ変換
+Convert length to time
+;32 音素チェックUST作成
+Create phoneme check UST
+
+;-------設定画面----------
+;33 config.txtファイルがない
+config.txt not found
+;34 チェックなしでオーバーラップに合わせるよ!
+This will fit to overlaps without checking!
+;35 設定
+Settings
+;36 休符設定
+Rest Settings
+;37 R
+R
+;38 r
+r
+;39 半角スペース
+Single-byte space
+;40 全角スペース
+Double-byte space
+;41 歌詞なし（表示：@non）
+Blank (Display: @non)
+;42 その他
+Other
+;43 エンベロープのあれ
+Envelope ending settings
+;44 語尾調整のP1を先行発声に合わせる
+Adjust to match P1 utterance
+;45 OK
+OK
+;46 キャンセル
+Cancel
+
+;----実行時エラーメッセージ等------
+;47 config.txtファイルがない
+config.txt not found
+;48 引数がないよ
+Parameter not found
+;49 testinput.txtファイルがない
+testinput.txt not found
+;50 tikan.txtファイルがない
+tikan.txt not found
+;51 文字置換
+Replacement
+;52 ro-hi.txtファイルがない
+ro-hi.txt not found
+;53 ローマ字→ひらがな
+romaji to Hiragana
+;54 hi-ro.txtファイルがない
+hi-ro.txt not found
+;55 ひらがな→ローマ字
+hiragana to Romaji
+;56 tan-ren.txtファイルがない
+tan-ren.txt not found
+;57 単独音→連続音
+VCV to CV
+;58 ren-tan.txtファイルがない
+ren-tan.txt not found
+;59 連続音→単独音
+CV to VCV
+;60 処理してみたよ
+Process completed.
+;61 引数がないよ
+Parameter not found
+;62 outtest.txtファイルがない
+outtest.txt not found
+;63 tikan.txtファイルがない
+tikan.txt not found
+;64 文字置換
+Replacement
+;65 やばいことになるかもなのでやめます。選択範囲を最後の音だけにしてね！
+Please select only the last note!
+;66 tikan.txtファイルがない
+tikan.txt not found
+;67 文字置換
+Replacement
+;68 くっつきました
+Process completed.
+;69 ren-tan.txtファイルがない
+tikan.txt not found
+;70 CVVC-tan.txtファイルがない
+tikan.txt not found
+;71 文字置換
+Replacement
+;72 とりあえずやってみました
+Process completed.
+
+;----文字置換画面------
+;73 一括変換
+Batch conversion
+;74 変換前
+Before
+;75 変換後
+After
+;76 リセット
+Reset
+;77 変更分反映
+Reflect changes
+;78 保存
+Save
+;79 一括置換
+Batch replacement
+;80 実行
+OK
+;81 やめる
+Cancel
+
+;----なんちゃってすっぴん------
+;82 すっぴんになったかも
+Process completed.
+;83 なんちゃってすっぴん
+Note default
+;84 チェック付けたら残すよ！
+If you've checked, leave this
+;85 ピッチ
+Pitch
+;86 Flag
+Flags
+;87 Tempo
+Tempo
+;88 エンベロープ
+Envelope
+;89 子音速度
+Consonant velocity
+;90（0～200の範囲しか残せないよ）
+(Keep it within 0-200)
+;91 OK
+OK
+;92 キャンセル
+Cancel
+
+;----音符の長さ一括変更------
+;93 ごめん。未実装
+Sorry, this is unimplemented
+;94 音符の長さ一括変更
+Change note length (batch)
+;95 音素指定
+Specified phoneme
+;96 全部
+All
+;97 休符
+Rest
+;98 歌詞（休符以外）
+Lyric (non-rests)
+;99 ノートの長さ
+Note length
+;100 かける
+Multiply
+;101 たす
+Add
+;102 数値指定
+Numeric value
+;103 倍にする
+times
+;104 を足す
+plus
+;105 実行
+OK
+;106 キャンセル
+Cancel
+
+;-----休符分割-----
+;107 分割したよ
+Process completed.
+;108 休符分割
+Split rest
+;109 分割後の長さ
+Length after splitting
+;110 音符で指定
+Specified by note
+;111 数値で指定
+Specified by number
+;112 OK
+OK
+;113 キャンセル
+Cancel
+
+;-----エンベロープ自動設定-----
+;114 やってやったぜ！
+Process completed!
+;115 エンベロープ自動設定
+Automatic envelope settings
+;116 P2を
+P2:
+;117 合わせる
+fit
+;118 先行発声
+Preutterance
+;119 先行発声とオーバーラップの間
+Between overlap and preutter
+;120 オーバーラップ
+Overlap
+;121 対象文字が含まれるノートの点の高さを調節する
+Adjust height of notes with target characters
+;122 対象文字（カンマで複数選択可）
+Target characters (use commas to denote multiple)
+;123 点の高さの位置（０～２００）
+Height position (0-200)
+;124 P1を左下端、P4を右下端にする
+P1 in the lower left corner, P4 in the lower right corner
+;125 P3からP4の間隔
+Interval from P4 to P3
+;126 OK
+OK
+;127 やめる
+Cancel
+
+;-----大明神式歌詞一括-----
+;128 くっつけたよ
+Process completed.
+;129 大明神式歌詞一括
+Add lyrics (by scale)
+;130 前の音程より上がる時
+When pitch is raised
+;131 前の音程より下がる時
+When pitch is lowered
+;132 ※半角スペースとか必要だったらそれも入力してね
+Enter single-byte spaces when necessary
+;133 prefixmapを追加歌詞の
+Add prefix map lyrics
+;134 前につける
+before
+;135 後につける
+after
+;136 音階幅指定
+Scale width specified
+;137 OK
+OK
+;138 やめる
+Cancel
+
+;-----リズム付歌音源一括-----
+;139 たんたんたたんたったんたたん
+Process completed.
+;140 リズム付歌音源一括
+Add Lyric (Length conditional)
+;141 追加する文字
+Additional character
+;142 時間(ms)で指定
+Time specified
+;143 長さ（length）で指定
+Length specified
+;144 prefixmapを追加歌詞の
+Add prefixmap
+;145 前につける
+before
+;146 後につける
+after
+;147 実行
+OK
+;148 やめる
+Cancel
+
+;-----歌詞くっつける画面-----
+;149 くっつけたよ
+Process completed.
+;150 くっつける
+Add lyrics
+;151 歌詞の前と後ろに文字くっつける
+Add a characters before and after lyrics
+;152 ＋[歌詞]＋
++ [Lyric] +
+;153 フラグもくっつける
+Flags
+;154 [元のフラグ]＋
+[Flags] +
+;155 音域指定下とこだけにする
+Limit to range specified
+;156 下
+under
+;157 から
+to
+;158 上
+above
+;159 実行
+OK
+;160 やめる
+Cancel
+
+;-----文字部分削除画面-----
+;161 消したよ
+Process completed.
+;162 文字消すやつ
+Partial deletion of lyrics
+;163 削除する文字（複数指定はカンマで区切っていれてね）
+Characters to be deleted (use commas to denote multiple)
+;164 ？とPrefixmap登録文字を自動で入力するボタン
+Automatically enter prefix map ? characters
+;165 大明神式を自動で入力するボタン
+Automatically enter expressions
+;166 実行
+OK
+;167 キャンセル
+Cancel
+
+;-----suffixbroker画面-----
+;168 保存されてません
+Not saved.
+;169 Form2
+Form2
+;170 保存
+Save
+;171 読み込み
+Load
+
+;-----長さ 時間変換画面-----
+;172 Form4
+Form4
+;173 TEMPO=
+TEMPO=
+;174 実行時クオンタイズする
+Quantize while running
+;175 クオンタイズ長さ
+Quantize length
+;176 音符で指定
+Specified by note
+;177 数値で指定
+Specified by number
+;178 クオンタイズしてみる
+Quantize
+;179 実行
+OK
+;180 キャンセル
+Cancel
+
+;-----音素チェックUST作成画面-----
+;181 実行後に勝手に消えます
+Automatically close after running
+;182 音の間の休符の長さ
+Length of rest between notes
+;183 先行発声が長かったら休符を長くする
+Long rests for long preutter
+;184 実行
+OK
+;185 やめる
+Cancel
+;186 ちょっと時間掛かるよ！
+Please wait!
+
+;-----文字一括置換画面-----
+;187 件置換しました。
+Replaced.
+;188 置換設定
+Batch conversion
+;189 検索する文字
+Characters to search for
+;190 置換する文字
+Characters to be replaced
+;191 実行
+OK
+;192 キャンセル
+Cancel
+
+;-----ショートカット一覧画面-----
+;193 以下のplugin.txtを上書きするよ
+Override the following plugin.txt
+;194 ショートカットキー一覧
+Pulgin shortcuts
+;195 ショートカットキー
+Shortcut keys
+;196 実行後リロードしないと反映されません。
+Changes will not be reflected before reloading.
+;197 OK
+OK
+;198 キャンセル
+Cancel
+
+;-----音符-----
+;199 全音符
+whole note
+;200 2分音符
+half note
+;201 3連全音
+whole note  triplets
+;202 4分音符
+quater note
+;203 3連2分
+half note triplets
+;204 8分音符
+eighth note
+;205 3連4分
+quater note triplets
+;206 16分音符
+sixteenth note
+;207 3連8分
+eighth note triplets
+;208 32分音符
+32th note
+;209 3連16分
+sixteenth note triplets
+;210 64分音符
+64th note

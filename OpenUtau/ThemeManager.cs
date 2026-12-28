@@ -1,11 +1,12 @@
 // ============================================================================
-// Date         : 29/10/2026 (B.E. 2569 / A.D. 2026)
+// Date         : 20/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name    : ThemeManager.cs
-// Version      : 1.4
-// Author Credit: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Authors ]
+// Version      : 1.5
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau/ThemeManager.cs
-// Description  : Global Theme & Color Manager with Expanded Custom Track Colors
-//                and highly optimized C# 12 Collection initialization.
+// Description  : Global Theme & Color Manager with Expanded Custom Track Colors.
+//                Hardened v1.5: static constructor try/catch guard, safe pattern-matched IBrush casts,
+//                safe BuiltInTrackColors fallback in GetTrackColor, deduplicated SetKeyboardBrush, and structured logging.
 // ============================================================================
 
 using System;
@@ -19,6 +20,7 @@ using OpenUtau.App.Controls;
 using OpenUtau.Colors;
 using OpenUtau.Core.Util;
 using ReactiveUI;
+using Serilog;
 
 namespace OpenUtau.App {
     class ThemeChangedEvent { }
@@ -91,7 +93,7 @@ namespace OpenUtau.App {
         public static IBrush MutedIconBrush = Brushes.Gray;
 
         private static Color? s_defaultCenterKeyColorLeft;
-        private static string lastPianorollTrackColor = "Blue";
+        private static string lastPianorollTrackColor = "Crimson";
         private static Color? s_defaultCenterKeyColorRight;
         private static Color? s_defaultCenterKeyNameColor;
         private static Color? s_defaultBlackKeyColorLeft;
@@ -129,6 +131,9 @@ namespace OpenUtau.App {
             new TrackColor("Moon", "#424242", "#212121", "#9E9E9E", "#EEEEEE", "#70424242", "#303030", "#616161", "#E0E0E0", "#45454540")
         ];
 
+        private static readonly TrackColor FallbackRedTrackColor =
+            BuiltInTrackColors.First(c => string.Equals(c.Name, "Crimson", StringComparison.OrdinalIgnoreCase));
+
         public static List<TrackColor> TrackColors = new List<TrackColor>();
 
         static ThemeManager() {
@@ -136,9 +141,17 @@ namespace OpenUtau.App {
         }
 
         public static void ReloadTrackColors() {
+            var reloaded = new List<TrackColor>(BuiltInTrackColors);
+            try {
+                var customColors = CustomTrackColorStore.LoadAll();
+                if (customColors != null) {
+                    reloaded.AddRange(customColors);
+                }
+            } catch (Exception ex) {
+                Log.Warning(ex, "[ThemeManager] Failed to load custom track colors; continuing with built-in palette.");
+            }
             TrackColors.Clear();
-            TrackColors.AddRange(BuiltInTrackColors);
-            TrackColors.AddRange(CustomTrackColorStore.LoadAll());
+            TrackColors.AddRange(reloaded);
         }
 
         public static bool IsBuiltInTrackColorName(string name) =>
@@ -161,99 +174,97 @@ namespace OpenUtau.App {
             object? outVar;
             IsDarkMode = false;
             var themeVariant = ThemeVariant.Default;
-            if (resDict.TryGetResource("IsDarkMode", themeVariant, out outVar)) {
-                if (outVar is bool b) {
-                    IsDarkMode = b;
-                }
+            if (resDict.TryGetResource("IsDarkMode", themeVariant, out outVar) && outVar is bool b) {
+                IsDarkMode = b;
             }
-            if (resDict.TryGetResource("SystemControlForegroundBaseHighBrush", themeVariant, out outVar)) {
-                ForegroundBrush = (IBrush)outVar!;
+            if (resDict.TryGetResource("SystemControlForegroundBaseHighBrush", themeVariant, out outVar) && outVar is IBrush fgBrush) {
+                ForegroundBrush = fgBrush;
             }
-            if (resDict.TryGetResource("SystemControlBackgroundAltHighBrush", themeVariant, out outVar)) {
-                BackgroundBrush = (IBrush)outVar!;
+            if (resDict.TryGetResource("SystemControlBackgroundAltHighBrush", themeVariant, out outVar) && outVar is IBrush bgBrush) {
+                BackgroundBrush = bgBrush;
             }
-            if (resDict.TryGetResource("NeutralAccentBrush", themeVariant, out outVar)) {
-                NeutralAccentBrush = (IBrush)outVar!;
+            if (resDict.TryGetResource("NeutralAccentBrush", themeVariant, out outVar) && outVar is IBrush neutralBrush) {
+                NeutralAccentBrush = neutralBrush;
                 NeutralAccentPen = new Pen(NeutralAccentBrush, 1);
             }
-            if (resDict.TryGetResource("NeutralAccentBrushSemi", themeVariant, out outVar)) {
-                NeutralAccentBrushSemi = (IBrush)outVar!;
+            if (resDict.TryGetResource("NeutralAccentBrushSemi", themeVariant, out outVar) && outVar is IBrush neutralSemiBrush) {
+                NeutralAccentBrushSemi = neutralSemiBrush;
                 NeutralAccentPenSemi = new Pen(NeutralAccentBrushSemi, 1);
             }
-            if (resDict.TryGetResource("AccentBrush1", themeVariant, out outVar)) {
-                AccentBrush1 = (IBrush)outVar!;
+            if (resDict.TryGetResource("AccentBrush1", themeVariant, out outVar) && outVar is IBrush accent1Brush) {
+                AccentBrush1 = accent1Brush;
                 AccentPen1 = new Pen(AccentBrush1);
                 AccentPen1Thickness2 = new Pen(AccentBrush1, 2);
                 AccentPen1Thickness3 = new Pen(AccentBrush1, 3);
                 AccentPen1Thickness4 = new Pen(AccentBrush1, 4);
             }
-            if (resDict.TryGetResource("AccentBrush1Semi", themeVariant, out outVar)) {
-                AccentBrush1Semi = (IBrush)outVar!;
+            if (resDict.TryGetResource("AccentBrush1Semi", themeVariant, out outVar) && outVar is IBrush accent1SemiBrush) {
+                AccentBrush1Semi = accent1SemiBrush;
             }
-            if (resDict.TryGetResource("AccentBrush1Note", themeVariant, out outVar)) {
-                AccentBrush1Note = (IBrush)outVar!;
+            if (resDict.TryGetResource("AccentBrush1Note", themeVariant, out outVar) && outVar is IBrush accent1NoteBrush) {
+                AccentBrush1Note = accent1NoteBrush;
             }
-            if (resDict.TryGetResource("AccentBrush1NoteSemi", themeVariant, out outVar)) {
-                AccentBrush1NoteSemi = (IBrush)outVar!;
+            if (resDict.TryGetResource("AccentBrush1NoteSemi", themeVariant, out outVar) && outVar is IBrush accent1NoteSemiBrush) {
+                AccentBrush1NoteSemi = accent1NoteSemiBrush;
             }
-            if (resDict.TryGetResource("AccentBrush2", themeVariant, out outVar)) {
-                AccentBrush2 = (IBrush)outVar!;
+            if (resDict.TryGetResource("AccentBrush2", themeVariant, out outVar) && outVar is IBrush accent2Brush) {
+                AccentBrush2 = accent2Brush;
                 AccentPen2 = new Pen(AccentBrush2, 1);
                 AccentPen2Thickness2 = new Pen(AccentBrush2, 2);
                 AccentPen2Thickness3 = new Pen(AccentBrush2, 3);
                 AccentPen2Thickness4 = new Pen(AccentBrush2, 4);
             }
-            if (resDict.TryGetResource("AccentBrush2Semi", themeVariant, out outVar)) {
-                AccentBrush2Semi = (IBrush)outVar!;
+            if (resDict.TryGetResource("AccentBrush2Semi", themeVariant, out outVar) && outVar is IBrush accent2SemiBrush) {
+                AccentBrush2Semi = accent2SemiBrush;
             }
-            if (resDict.TryGetResource("AccentBrush3", themeVariant, out outVar)) {
-                AccentBrush3 = (IBrush)outVar!;
+            if (resDict.TryGetResource("AccentBrush3", themeVariant, out outVar) && outVar is IBrush accent3Brush) {
+                AccentBrush3 = accent3Brush;
                 AccentPen3 = new Pen(AccentBrush3, 1);
                 AccentPen3Thick = new Pen(AccentBrush3, 3);
             }
-            if (resDict.TryGetResource("AccentBrush3Semi", themeVariant, out outVar)) {
-                AccentBrush3Semi = (IBrush)outVar!;
+            if (resDict.TryGetResource("AccentBrush3Semi", themeVariant, out outVar) && outVar is IBrush accent3SemiBrush) {
+                AccentBrush3Semi = accent3SemiBrush;
             }
-            if (resDict.TryGetResource("NoteBorderBrush", themeVariant, out outVar)) {
-                NoteBorderPen = new Pen((IBrush)outVar!, 1);
-                NoteBorderPenThickness3 = new Pen(NoteBorderPen.Brush, 3);
+            if (resDict.TryGetResource("NoteBorderBrush", themeVariant, out outVar) && outVar is IBrush noteBorderBrush) {
+                NoteBorderPen = new Pen(noteBorderBrush, 1);
+                NoteBorderPenThickness3 = new Pen(noteBorderBrush, 3);
             }
-            if (resDict.TryGetResource("NoteBorderBrushPressed", themeVariant, out outVar)) {
-                NoteBorderPenPressed = new Pen((IBrush)outVar!, 1);
+            if (resDict.TryGetResource("NoteBorderBrushPressed", themeVariant, out outVar) && outVar is IBrush noteBorderPressedBrush) {
+                NoteBorderPenPressed = new Pen(noteBorderPressedBrush, 1);
             }
-            if (resDict.TryGetResource("TickLineBrushLow", themeVariant, out outVar)) {
-                TickLineBrushLow = (IBrush)outVar!;
+            if (resDict.TryGetResource("TickLineBrushLow", themeVariant, out outVar) && outVar is IBrush tickLineLowBrush) {
+                TickLineBrushLow = tickLineLowBrush;
             }
-            if (resDict.TryGetResource("BarNumberBrush", themeVariant, out outVar)) {
-                BarNumberBrush = (IBrush)outVar!;
+            if (resDict.TryGetResource("BarNumberBrush", themeVariant, out outVar) && outVar is IBrush barNumberBrush) {
+                BarNumberBrush = barNumberBrush;
                 BarNumberPen = new Pen(BarNumberBrush, 1);
             }
-            if (resDict.TryGetResource("FinalPitchBrush", themeVariant, out outVar)) {
-                FinalPitchBrush = (IBrush)outVar!;
+            if (resDict.TryGetResource("FinalPitchBrush", themeVariant, out outVar) && outVar is IBrush finalPitchBrush) {
+                FinalPitchBrush = finalPitchBrush;
                 FinalPitchPen = new Pen(FinalPitchBrush, 1);
                 s_defaultFinalPitchPen = FinalPitchPen;
             }
-            if (resDict.TryGetResource("RealCurveFillBrush", themeVariant, out outVar)) {
-                RealCurveFillBrush = (IBrush)outVar!;
+            if (resDict.TryGetResource("RealCurveFillBrush", themeVariant, out outVar) && outVar is IBrush realCurveFillBrush) {
+                RealCurveFillBrush = realCurveFillBrush;
             }
-            if (resDict.TryGetResource("RealCurveStrokeBrush", themeVariant, out outVar)) {
-                RealCurveStrokeBrush = (IBrush)outVar!;
+            if (resDict.TryGetResource("RealCurveStrokeBrush", themeVariant, out outVar) && outVar is IBrush realCurveStrokeBrush) {
+                RealCurveStrokeBrush = realCurveStrokeBrush;
                 RealCurvePen = new Pen(RealCurveStrokeBrush, 2, DashStyle.Dash);
             }
-            if (resDict.TryGetResource("TrackBackgroundAltBrush", themeVariant, out outVar)) {
-                TrackBackgroundAltBrush = (IBrush)outVar!;
+            if (resDict.TryGetResource("TrackBackgroundAltBrush", themeVariant, out outVar) && outVar is IBrush trackBgAltBrush) {
+                TrackBackgroundAltBrush = trackBgAltBrush;
             }
-            if (resDict.TryGetResource("WorkspaceElevatedSurfaceBrush", themeVariant, out outVar)) {
-                WorkspaceElevatedSurfaceBrush = (IBrush)outVar!;
+            if (resDict.TryGetResource("WorkspaceElevatedSurfaceBrush", themeVariant, out outVar) && outVar is IBrush elevatedBrush) {
+                WorkspaceElevatedSurfaceBrush = elevatedBrush;
             }
-            if (resDict.TryGetResource("WorkspaceCardBrush", themeVariant, out outVar)) {
-                WorkspaceCardBrush = (IBrush)outVar!;
+            if (resDict.TryGetResource("WorkspaceCardBrush", themeVariant, out outVar) && outVar is IBrush cardBrush) {
+                WorkspaceCardBrush = cardBrush;
             }
-            if (resDict.TryGetResource("TrackHeaderBorderBrush", themeVariant, out outVar)) {
-                TrackHeaderBorderBrush = (IBrush)outVar!;
+            if (resDict.TryGetResource("TrackHeaderBorderBrush", themeVariant, out outVar) && outVar is IBrush headerBorderBrush) {
+                TrackHeaderBorderBrush = headerBorderBrush;
             }
-            if (resDict.TryGetResource("MutedIconBrush", themeVariant, out outVar)) {
-                MutedIconBrush = (IBrush)outVar!;
+            if (resDict.TryGetResource("MutedIconBrush", themeVariant, out outVar) && outVar is IBrush mutedIconBrush) {
+                MutedIconBrush = mutedIconBrush;
             }
             if (resDict.TryGetResource("CenterKeyColorLeft", themeVariant, out outVar) && outVar is Color ckl) { s_defaultCenterKeyColorLeft = ckl; }
             if (resDict.TryGetResource("CenterKeyColorRight", themeVariant, out outVar) && outVar is Color ckr) { s_defaultCenterKeyColorRight = ckr; }
@@ -267,8 +278,8 @@ namespace OpenUtau.App {
         }
 
         public static void ChangePianorollColor(string color) {
-            lastPianorollTrackColor = color;
-            ApplyPianorollColorCore(color);
+            lastPianorollTrackColor = string.IsNullOrWhiteSpace(color) ? "Blue" : color;
+            ApplyPianorollColorCore(lastPianorollTrackColor);
             MessageBus.Current.SendMessage(new ThemeChangedEvent());
         }
 
@@ -279,7 +290,7 @@ namespace OpenUtau.App {
             try {
                 IResourceDictionary resDict = Application.Current.Resources;
                 TrackColor tcolor = GetTrackColor(color);
-                
+
                 resDict["SelectedTrackAccentBrush"] = tcolor.AccentColor;
                 var accentSemi = new SolidColorBrush(tcolor.AccentColor.Color) { Opacity = 0.5 };
                 resDict["SelectedTrackAccentBrushSemi"] = accentSemi;
@@ -287,7 +298,7 @@ namespace OpenUtau.App {
                 resDict["SelectedTrackAccentLightBrushSemi"] = tcolor.AccentColorLightSemi;
                 resDict["SelectedTrackAccentDarkBrush"] = tcolor.AccentColorDark;
                 resDict["SelectedTrackCenterKeyBrush"] = tcolor.AccentColorCenterKey;
-                
+
                 if (Preferences.Default.UseTrackColor) {
                     if (IsDarkMode) {
                         resDict["CenterKeyNameColor"] = tcolor.AccentColorDark.Color;       // piano2; label darkening applied in SetKeyboardBrush
@@ -300,11 +311,9 @@ namespace OpenUtau.App {
                         resDict["CenterKeyNameColor"] = tcolor.AccentColorDark.Color;       // piano2 (light theme)
                         resDict["CenterKeyColorLeft"] = tcolor.AccentColorLight.Color;       // piano3 (light theme)
                         resDict["CenterKeyColorRight"] = tcolor.AccentColorCenterKey.Color;  // piano4 (light theme)
-                    }
-                    if (!IsDarkMode) {
-                        resDict["BlackKeyColorLeft"] = tcolor.AccentColorDark.Color;    // piano2 (light theme)
-                        resDict["BlackKeyColorRight"] = tcolor.AccentColorLight.Color;  // piano3 (light theme)
-                        FinalPitchPen = new Pen(tcolor.AccentColorDark, 1);             // pitch curve = piano2 (light theme)
+                        resDict["BlackKeyColorLeft"] = tcolor.AccentColorDark.Color;         // piano2 (light theme)
+                        resDict["BlackKeyColorRight"] = tcolor.AccentColorLight.Color;       // piano3 (light theme)
+                        FinalPitchPen = new Pen(tcolor.AccentColorDark, 1);                  // pitch curve = piano2 (light theme)
                     }
                 } else {
                     if (s_defaultCenterKeyColorLeft is Color ckl) { resDict["CenterKeyColorLeft"] = ckl; }
@@ -323,9 +332,11 @@ namespace OpenUtau.App {
                 NoteEmptyBrush = tcolor.NoteColorEmpty;
 
                 SetKeyboardBrush();
-            } catch { }
+            } catch (Exception ex) {
+                Log.Warning(ex, "[ThemeManager] Failed to apply pianoroll color '{Color}'.", color);
+            }
         }
-        
+
         private static void SetKeyboardBrush() {
             if (Application.Current == null) {
                 return;
@@ -334,67 +345,35 @@ namespace OpenUtau.App {
             object? outVar;
             var themeVariant = ThemeVariant.Default;
 
-            if (Preferences.Default.UseTrackColor) {
-                if (resDict.TryGetResource("WhiteKeyBrush", themeVariant, out outVar)) {
-                    WhiteKeyBrush = (IBrush)outVar!;
-                }
-                if (resDict.TryGetResource("WhiteKeyNameBrush", themeVariant, out outVar)) {
-                    WhiteKeyNameBrush = (IBrush)outVar!;
-                }
-                CenterKeyNameBrush = ResolveCenterKeyNameBrush(resDict, themeVariant);
-                if (resDict.TryGetResource("BlackKeyBrush", themeVariant, out outVar)) {
-                    BlackKeyBrush = (IBrush)outVar!;
-                }
-                if (resDict.TryGetResource("BlackKeyNameBrush", themeVariant, out outVar)) {
-                    BlackKeyNameBrush = (IBrush)outVar!;
-                }
-                if (resDict.TryGetResource("CenterKeyBrush", themeVariant, out outVar)) {
-                    CenterKeyBrush = (IBrush)outVar!;
-                }
-                if (!IsDarkMode) {
-                    ExpBrush = WhiteKeyBrush;
-                    ExpNameBrush = WhiteKeyNameBrush;
-                    ExpActiveBrush = BlackKeyBrush;
-                    ExpActiveNameBrush = BlackKeyNameBrush;
-                } else {
-                    ExpBrush = BlackKeyBrush;
-                    ExpNameBrush = BlackKeyNameBrush;
-                    ExpActiveBrush = WhiteKeyBrush;
-                    ExpActiveNameBrush = WhiteKeyNameBrush;
-                }
-                ExpShadowBrush = DarkenBrush(ExpActiveBrush, 0.5);
-                ExpShadowNameBrush = Brushes.White;
-            } else { // DefColor
-                if (resDict.TryGetResource("WhiteKeyBrush", themeVariant, out outVar)) {
-                    WhiteKeyBrush = (IBrush)outVar!;
-                }
-                if (resDict.TryGetResource("WhiteKeyNameBrush", themeVariant, out outVar)) {
-                    WhiteKeyNameBrush = (IBrush)outVar!;
-                }
-                if (resDict.TryGetResource("CenterKeyBrush", themeVariant, out outVar)) {
-                    CenterKeyBrush = (IBrush)outVar!;
-                }
-                CenterKeyNameBrush = ResolveCenterKeyNameBrush(resDict, themeVariant);
-                if (resDict.TryGetResource("BlackKeyBrush", themeVariant, out outVar)) {
-                    BlackKeyBrush = (IBrush)outVar!;
-                }
-                if (resDict.TryGetResource("BlackKeyNameBrush", themeVariant, out outVar)) {
-                    BlackKeyNameBrush = (IBrush)outVar!;
-                }
-                if (!IsDarkMode) {
-                    ExpBrush = WhiteKeyBrush;
-                    ExpNameBrush = WhiteKeyNameBrush;
-                    ExpActiveBrush = BlackKeyBrush;
-                    ExpActiveNameBrush = BlackKeyNameBrush;
-                } else {
-                    ExpBrush = BlackKeyBrush;
-                    ExpNameBrush = BlackKeyNameBrush;
-                    ExpActiveBrush = WhiteKeyBrush;
-                    ExpActiveNameBrush = WhiteKeyNameBrush;
-                }
-                ExpShadowBrush = DarkenBrush(ExpActiveBrush, 0.5);
-                ExpShadowNameBrush = Brushes.White;
+            if (resDict.TryGetResource("WhiteKeyBrush", themeVariant, out outVar) && outVar is IBrush whiteKeyBrush) {
+                WhiteKeyBrush = whiteKeyBrush;
             }
+            if (resDict.TryGetResource("WhiteKeyNameBrush", themeVariant, out outVar) && outVar is IBrush whiteKeyNameBrush) {
+                WhiteKeyNameBrush = whiteKeyNameBrush;
+            }
+            if (resDict.TryGetResource("CenterKeyBrush", themeVariant, out outVar) && outVar is IBrush centerKeyBrush) {
+                CenterKeyBrush = centerKeyBrush;
+            }
+            CenterKeyNameBrush = ResolveCenterKeyNameBrush(resDict, themeVariant);
+            if (resDict.TryGetResource("BlackKeyBrush", themeVariant, out outVar) && outVar is IBrush blackKeyBrush) {
+                BlackKeyBrush = blackKeyBrush;
+            }
+            if (resDict.TryGetResource("BlackKeyNameBrush", themeVariant, out outVar) && outVar is IBrush blackKeyNameBrush) {
+                BlackKeyNameBrush = blackKeyNameBrush;
+            }
+            if (!IsDarkMode) {
+                ExpBrush = WhiteKeyBrush;
+                ExpNameBrush = WhiteKeyNameBrush;
+                ExpActiveBrush = BlackKeyBrush;
+                ExpActiveNameBrush = BlackKeyNameBrush;
+            } else {
+                ExpBrush = BlackKeyBrush;
+                ExpNameBrush = BlackKeyNameBrush;
+                ExpActiveBrush = WhiteKeyBrush;
+                ExpActiveNameBrush = WhiteKeyNameBrush;
+            }
+            ExpShadowBrush = DarkenBrush(ExpActiveBrush, 0.5);
+            ExpShadowNameBrush = Brushes.White;
         }
 
         private static Color DarkThemeAccentLabelColor(Color accent) => BlendColorsWeighted(accent, Color.Parse("#2F2F2F"), 0.5);
@@ -406,8 +385,8 @@ namespace OpenUtau.App {
                 }
                 return new SolidColorBrush(c);
             }
-            if (resDict.TryGetResource("CenterKeyNameBrush", themeVariant, out outVar)) {
-                return (IBrush)outVar!;
+            if (resDict.TryGetResource("CenterKeyNameBrush", themeVariant, out outVar) && outVar is IBrush brush) {
+                return brush;
             }
             return Brushes.Black;
         }
@@ -471,8 +450,14 @@ namespace OpenUtau.App {
         }
 
         public static TrackColor GetTrackColor(string name) {
-            var match = TrackColors.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
-            return match ?? TrackColors.First(c => c.Name == "Blue");
+            if (!string.IsNullOrWhiteSpace(name)) {
+                var match = TrackColors.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase));
+                if (match != null) {
+                    return match;
+                }
+            }
+            return TrackColors.FirstOrDefault(c => string.Equals(c.Name, "Crimson", StringComparison.OrdinalIgnoreCase))
+                ?? FallbackRedTrackColor;
         }
     }
 
@@ -509,6 +494,7 @@ namespace OpenUtau.App {
         }
 
         public static TrackColor FromCustomYaml(TrackColorYaml yaml, string storagePath) {
+            ArgumentNullException.ThrowIfNull(yaml);
             var normal = Color.Parse(yaml.BaseColor);
             var bright = Color.Parse(yaml.BrightColor);
             var palette = TrackColorPalette.Generate(normal, bright);

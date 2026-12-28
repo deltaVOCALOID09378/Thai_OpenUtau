@@ -20,7 +20,7 @@
           BorderThickness="1.5" 
           CornerRadius="12" 
           Padding="20"
-          BoxShadow="0 15_40_0 #B0000000">
+          BoxShadow="0 15 40 0 #B0000000">
     <Grid RowDefinitions="Auto, Auto, Auto, *, Auto">
 
       <!-- ส่วนหัว -->
@@ -61,9 +61,9 @@
           <TextBlock Grid.Row="0" Text="Global Multi-Lyric Replacement (เปลี่ยนเนื้อเพลงยกแทร็กทันที)" FontSize="12" FontWeight="Bold" Foreground="#FF4422" Margin="0,0,0,6"/>
           
           <Grid Grid.Row="1" ColumnDefinitions="*, *, Auto" Margin="0,0,0,6">
-            <TextBox Grid.Column="0" Name="TxtSearchLyric" PlaceholderText="คำค้นหาเดิม (เช่น A)" Height="26" Margin="0,0,4,0" Background="#2A2A2A" Foreground="#F0F0F0" BorderBrush="#444444" FontSize="11"/>
-            <TextBox Grid.Column="1" Name="TxtReplaceLyric" PlaceholderText="คำใหม่ที่ต้องการ (เช่น B)" Height="26" Margin="0,0,6,0" Background="#2A2A2A" Foreground="#F0F0F0" BorderBrush="#444444" FontSize="11"/>
-            <Button Grid.Column="2" Name="BtnApplyReplace" Content="Replace All / แทนที่ทั้งหมด" Height="26" Padding="8,0" Background="#442222" Foreground="#FFAAAA" FontSize="11" CornerRadius="4" BorderThickness="0" Cursor="Hand"/>
+            <TextBox Grid.Column="0" Name="TxtSearchLyric" PlaceholderText="คำค้นหาเดิม (เช่น A)" MinHeight="28" VerticalContentAlignment="Center" Margin="0,0,4,0" Background="#2A2A2A" Foreground="#F0F0F0" BorderBrush="#444444" FontSize="11"/>
+            <TextBox Grid.Column="1" Name="TxtReplaceLyric" PlaceholderText="คำใหม่ที่ต้องการ (เช่น B)" MinHeight="28" VerticalContentAlignment="Center" Margin="0,0,6,0" Background="#2A2A2A" Foreground="#F0F0F0" BorderBrush="#444444" FontSize="11"/>
+            <Button Grid.Column="2" Name="BtnApplyReplace" Content="Replace All / แทนที่ทั้งหมด" MinHeight="28" Padding="10,0" VerticalContentAlignment="Center" Background="#442222" Foreground="#FFAAAA" FontSize="11" CornerRadius="4" BorderThickness="0" Cursor="Hand"/>
           </Grid>
 
           <!-- ช่องกรอกเนื้อเพลงแบบยาวต่อเนื่องยกแทร็ก (Batch Lyric Flow) -->
@@ -78,11 +78,11 @@
       <!-- ปุ่มควบคุมด้านล่าง (Action Buttons) -->
       <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="10" HorizontalAlignment="Right">
         <Button Name="CancelBtn" Content="Cancel / ยกเลิก" 
-                Width="110" Height="32" 
+                MinWidth="124" Height="32" Padding="14,0" 
                 HorizontalContentAlignment="Center" VerticalContentAlignment="Center" 
                 Background="#333333" Foreground="#F0F0F0" CornerRadius="6" BorderThickness="0" Cursor="Hand"/>
         <Button Name="ApplyBtn" Content="Apply / ยืนยันการทำงาน" 
-                Width="140" Height="32" 
+                MinWidth="168" Height="32" Padding="16,0" 
                 HorizontalContentAlignment="Center" VerticalContentAlignment="Center" 
                 Background="#CC2200" Foreground="#F0F0F0" FontWeight="Bold" CornerRadius="6" BorderThickness="0" Cursor="Hand"/>
       </StackPanel>

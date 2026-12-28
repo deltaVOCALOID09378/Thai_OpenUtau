@@ -1,4 +1,4 @@
-﻿using OpenUtau.Api;
+using OpenUtau.Api;
 using OpenUtau.Core.Ustx;
 using System.Collections.Generic;
 using System.Linq;

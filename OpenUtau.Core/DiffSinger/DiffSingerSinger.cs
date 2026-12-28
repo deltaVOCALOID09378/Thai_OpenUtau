@@ -154,11 +154,16 @@ namespace OpenUtau.Core.DiffSinger {
                         errors.Add("\"languages\" field is not specified in dsconfig.yaml but use_lang_id is true");
                     } else {
                         var langIdPath = Path.Join(Location, dsConfig.languages);
-                        try {
-                            languageIds = DiffSingerUtils.LoadLanguageIds(langIdPath);
-                        } catch (Exception e) {
-                            Log.Error(e, $"failed to load language id from {langIdPath}");
-                            errors.Add($"Failed to load language IDs: {e.Message}");
+                        if (!File.Exists(langIdPath)) {
+                            Log.Warning($"Language ID file not found for {Name} at {langIdPath}");
+                            errors.Add($"Language ID file not found at {langIdPath}");
+                        } else {
+                            try {
+                                languageIds = DiffSingerUtils.LoadLanguageIds(langIdPath);
+                            } catch (Exception e) {
+                                Log.Error(e, $"failed to load language id from {langIdPath}");
+                                errors.Add($"Failed to load language IDs: {e.Message}");
+                            }
                         }
                     }
                 }
@@ -327,6 +332,50 @@ namespace OpenUtau.Core.DiffSinger {
                     acousticSession = Onnx.getInferenceSession(acousticBytes, OnnxRunnerChoice.Default);
                 }
                 return acousticSession;
+            }
+        }
+
+        /// <summary>
+        /// Rebuilds the acoustic InferenceSession on CPU when a GPU runner (e.g. DirectML)
+        /// fails at Run() time or produces NaN/silent output for this voicebank.
+        /// </summary>
+        public InferenceSession RecreateAcousticSessionOnCpu() {
+            using var dmlScope = Onnx.EnterDmlScope();
+            SessionRwLock.EnterWriteLock();
+            try {
+                lock (SessionLock) {
+                    acousticSession?.Dispose();
+                    var acousticPath = Path.Combine(Location, dsConfig.acoustic);
+                    var acousticBytes = File.ReadAllBytes(acousticPath);
+                    acousticHash = XXH64.DigestOf(acousticBytes);
+                    acousticSession = Onnx.getInferenceSession(acousticBytes, OnnxRunnerChoice.CPU);
+                    return acousticSession;
+                }
+            } finally {
+                SessionRwLock.ExitWriteLock();
+            }
+        }
+
+        /// <summary>
+        /// Rebuilds the vocoder InferenceSession on CPU when a GPU runner (e.g. DirectML)
+        /// fails at Run() time or produces NaN/silent output for this voicebank.
+        /// </summary>
+        public DsVocoder RecreateVocoderOnCpu() {
+            using var dmlScope = Onnx.EnterDmlScope();
+            SessionRwLock.EnterWriteLock();
+            try {
+                lock (SessionLock) {
+                    string? existingLocation = vocoder?.Location;
+                    if (string.IsNullOrEmpty(existingLocation)) {
+                        var current = getVocoder();
+                        existingLocation = current.Location;
+                    }
+                    vocoder?.Dispose();
+                    vocoder = new DsVocoder(existingLocation, OnnxRunnerChoice.CPU);
+                    return vocoder;
+                }
+            } finally {
+                SessionRwLock.ExitWriteLock();
             }
         }
 

@@ -1,0 +1,2 @@
+name=Auto Pitch Writer by Canon version.2.0.0
+execute=AutoPitchwriter.exe

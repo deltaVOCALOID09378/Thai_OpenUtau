@@ -1,13 +1,14 @@
 // ============================================================================
-// Date : 14/12/2026 (B.E. 2569 / A.D. 2026)
+// Date : 25/12/2026 (B.E. 2569 / A.D. 2026)
 // File Name : ExeWavtool.cs
-// Version : 1.5
+// Version : 1.7
 // Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Authors ]
 // File Location: OpenUtau.Core/Classic/ExeWavtool.cs
-// Description : High-speed external wavtool driver using per-phrase isolated batch files with null-safe resampler path resolution.
+// Description : High-speed external wavtool driver with >44-byte WAV validation, missing-temp guard in temp_helper.bat, InvariantCulture parameter formatting, instant CancellationToken termination, and partial output cleanup.
 // ============================================================================
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -54,7 +55,7 @@ namespace OpenUtau.Classic {
                 if (cancellation.IsCancellationRequested) {
                     return Array.Empty<float>();
                 }
-                if (item.resampler != null && (item.resampler.NoWrapperScript || !(item.resampler is ExeResampler)) && !File.Exists(item.outputFile)) {
+                if (item.resampler != null && (item.resampler.NoWrapperScript || !(item.resampler is ExeResampler)) && (!File.Exists(item.outputFile) || new FileInfo(item.outputFile).Length <= 44)) {
                     lock (Renderers.GetCacheLock(item.outputFile)) {
                         item.resampler.DoResamplerReturnsFile(item, Log.Logger);
                     }
@@ -79,7 +80,7 @@ namespace OpenUtau.Classic {
                 if (useWine) {
                     WineRunner.Run(winePath, batPath, "", Log.Logger, workDir: PathManager.Inst.CachePath, timeoutMs: 5 * 60 * 1000);
                 } else {
-                    ProcessRunner.Run(batPath, "", Log.Logger, workDir: PathManager.Inst.CachePath, timeoutMs: 5 * 60 * 1000);
+                    ProcessRunner.Run(batPath, "", Log.Logger, workDir: PathManager.Inst.CachePath, timeoutMs: 5 * 60 * 1000, cancellationToken: cancellation.Token);
                 }
             } finally {
                 try {
@@ -87,9 +88,17 @@ namespace OpenUtau.Classic {
                         File.Delete(batPath);
                     }
                 } catch { }
+                if (cancellation.IsCancellationRequested && !string.IsNullOrEmpty(tempPath)) {
+                    try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+                    try { if (File.Exists(tempPath + ".whd")) File.Delete(tempPath + ".whd"); } catch { }
+                    try { if (File.Exists(tempPath + ".dat")) File.Delete(tempPath + ".dat"); } catch { }
+                }
             }
 
-            if (!string.IsNullOrEmpty(tempPath) && File.Exists(tempPath) && new FileInfo(tempPath).Length >= 44) {
+            if (cancellation.IsCancellationRequested) {
+                return Array.Empty<float>();
+            }
+            if (!string.IsNullOrEmpty(tempPath) && File.Exists(tempPath) && new FileInfo(tempPath).Length > 44) {
                 using (var wavStream = Core.Format.Wave.OpenFile(tempPath)) {
                     return Core.Format.Wave.GetSamples(wavStream.ToSampleProvider().ToMono(1, 0));
                 }
@@ -118,6 +127,7 @@ namespace OpenUtau.Classic {
             writer.WriteLine("@if exist %temp% goto A");
             writer.WriteLine("@\"%resamp%\" %1 %temp% %2 %vel% %flag% %5 %6 %7 %8 %params%");
             writer.WriteLine(":A");
+            writer.WriteLine("@if not exist %temp% goto :eof");
             writer.WriteLine("@\"%tool%\" \"%output%\" %temp% %stp% %3 %env%");
         }
 
@@ -126,7 +136,7 @@ namespace OpenUtau.Classic {
 
             writer.WriteLine("@rem project=");
             writer.WriteLine("@set loadmodule=");
-            writer.WriteLine($"@set tempo={resamplerItems[0].tempo}");
+            writer.WriteLine(FormattableString.Invariant($"@set tempo={resamplerItems[0].tempo}"));
             writer.WriteLine($"@set samples={44100}");
             writer.WriteLine($"@set oto={ConvertIfNeeded(PathManager.Inst.CachePath)}");
             writer.WriteLine($"@set tool={ConvertIfNeeded(filePath)}");
@@ -145,20 +155,20 @@ namespace OpenUtau.Classic {
 
         void WriteItem(StreamWriter writer, StringBuilder sb, ResamplerItem item, int index, int total) {
             writer.WriteLine($"@set resamp={ConvertIfNeeded(item.resampler?.FilePath ?? string.Empty)}");
-            writer.WriteLine($"@set params={item.volume} {item.modulation} !{item.tempo:G999} {Base64.Base64EncodeInt12(item.pitches)}");
+            writer.WriteLine(FormattableString.Invariant($"@set params={item.volume} {item.modulation} !{item.tempo:G999} {Base64.Base64EncodeInt12(item.pitches)}"));
             writer.WriteLine($"@set flag=\"{EscapeFlags(item.GetFlagsString())}\"");
             writer.WriteLine($"@set env={GetEnvelope(sb, item)}");
-            writer.WriteLine($"@set stp={item.skipOver}");
-            writer.WriteLine($"@set vel={item.velocity}");
+            writer.WriteLine(FormattableString.Invariant($"@set stp={item.skipOver}"));
+            writer.WriteLine(FormattableString.Invariant($"@set vel={item.velocity}"));
             string relOutputFile = Path.GetRelativePath(PathManager.Inst.CachePath, item.outputFile);
             writer.WriteLine($"@set temp=\"%cachedir%\\{ConvertIfNeeded(relOutputFile)}\"");
             string toneName = MusicMath.GetToneName(item.tone);
-            string dur = $"{item.phone.duration:G999}@{item.phone.adjustedTempo:G999}{(item.durCorrection >= 0 ? "+" : "")}{item.durCorrection}";
+            string dur = FormattableString.Invariant($"{item.phone.duration:G999}@{item.phone.adjustedTempo:G999}{(item.durCorrection >= 0 ? "+" : "")}{item.durCorrection}");
             string relInputTemp = Path.GetRelativePath(PathManager.Inst.CachePath, item.inputTemp);
             if (item.phone.direct) {
-                writer.WriteLine($"@\"%tool%\" \"%output%\" \"%oto%\\{ConvertIfNeeded(relInputTemp)}\" {item.offset} {item.phone.durationMs:F1} %env%");
+                writer.WriteLine(FormattableString.Invariant($"@\"%tool%\" \"%output%\" \"%oto%\\{ConvertIfNeeded(relInputTemp)}\" {item.offset} {item.phone.durationMs:F1} %env%"));
             } else {
-                writer.WriteLine($"@call %helper% \"%oto%\\{ConvertIfNeeded(relInputTemp)}\" {toneName} {dur} {item.preutter} {item.offset} {item.durRequired} {item.consonant} {item.cutoff} {index}");
+                writer.WriteLine(FormattableString.Invariant($"@call %helper% \"%oto%\\{ConvertIfNeeded(relInputTemp)}\" {toneName} {dur} {item.preutter} {item.offset} {item.durRequired} {item.consonant} {item.cutoff} {index}"));
             }
         }
 
@@ -184,18 +194,19 @@ namespace OpenUtau.Classic {
 
         static string GetEnvelope(StringBuilder sb, ResamplerItem item) {
             var env = item.phone.envelope;
+            var inv = CultureInfo.InvariantCulture;
             sb.Clear()
-                .Append(env[0].X - env[0].X).Append(' ')
-                .Append(env[1].X - env[0].X).Append(' ')
-                .Append(env[4].X - env[3].X).Append(' ')
-                .Append(env[0].Y).Append(' ')
-                .Append(env[1].Y).Append(' ')
-                .Append(env[3].Y).Append(' ')
-                .Append(env[4].Y).Append(' ')
-                .Append(item.overlap).Append(' ')
-                .Append(env[4].X - env[4].X).Append(' ')
-                .Append(env[2].X - env[1].X).Append(' ')
-                .Append(env[2].Y);
+                .Append((env[0].X - env[0].X).ToString(inv)).Append(' ')
+                .Append((env[1].X - env[0].X).ToString(inv)).Append(' ')
+                .Append((env[4].X - env[3].X).ToString(inv)).Append(' ')
+                .Append(env[0].Y.ToString(inv)).Append(' ')
+                .Append(env[1].Y.ToString(inv)).Append(' ')
+                .Append(env[3].Y.ToString(inv)).Append(' ')
+                .Append(env[4].Y.ToString(inv)).Append(' ')
+                .Append(item.overlap.ToString(inv)).Append(' ')
+                .Append((env[4].X - env[4].X).ToString(inv)).Append(' ')
+                .Append((env[2].X - env[1].X).ToString(inv)).Append(' ')
+                .Append(env[2].Y.ToString(inv));
             return sb.ToString();
         }
 

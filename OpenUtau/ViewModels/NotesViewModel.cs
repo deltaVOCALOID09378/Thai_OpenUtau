@@ -847,10 +847,14 @@ namespace OpenUtau.App.ViewModels {
                 }
                 return;
             }
-            if (portraitSource == singer.Portrait && portraitFull != null) {
-                return;
-            }
             var portraitKey = singer.Portrait;
+            lock (portraitLock) {
+                if (portraitSource == portraitKey) {
+                    return;
+                }
+                // Record portraitKey before background load so missing/invalid portraits are not retried in a loop.
+                portraitSource = portraitKey;
+            }
             var portraitOpacity = singer.PortraitOpacity;
             var portraitHeight = singer.PortraitHeight;
             PortraitMask = new SolidColorBrush(Avalonia.Media.Colors.White, portraitOpacity);
@@ -869,6 +873,14 @@ namespace OpenUtau.App.ViewModels {
                             }
                         }
                     }
+                } catch (FileNotFoundException) {
+                    loaded?.Dispose();
+                    loaded = null;
+                    Log.Warning($"Portrait file not found: {portraitKey}");
+                } catch (DirectoryNotFoundException) {
+                    loaded?.Dispose();
+                    loaded = null;
+                    Log.Warning($"Portrait directory not found: {portraitKey}");
                 } catch (Exception e) {
                     loaded?.Dispose();
                     loaded = null;
@@ -877,11 +889,14 @@ namespace OpenUtau.App.ViewModels {
                 var bitmap = loaded;
                 Dispatcher.UIThread.Post(() => {
                     lock (portraitLock) {
+                        if (portraitSource != portraitKey) {
+                            bitmap?.Dispose();
+                            return;
+                        }
                         DisposePortraitBitmaps();
                         portraitFull = bitmap;
                         Portrait = bitmap;
                         portraitRasterHeight = bitmap?.PixelSize.Height ?? 0;
-                        portraitSource = bitmap == null ? null : portraitKey;
                     }
                     this.RaisePropertyChanged(nameof(Portrait));
                     MessageBus.Current.SendMessage(new PianorollRefreshEvent("Portrait"));

@@ -1,7 +1,7 @@
 // ============================================================================
-// 1. วัน/เดือน/ปี: 11 พฤศจิกายน พ.ศ. 2569 / 11 November 2026
+// 1. วัน/เดือน/ปี: 20 ธันวาคม พ.ศ. 2569 / 20 December 2026
 // 2. ชื่อไฟล์โค้ด: PhonemeTimingScaler.cs
-// 3. ลำดับเวอร์ชันของไฟล์: 1.0
+// 3. ลำดับเวอร์ชันของไฟล์: 1.1
 // 4. เครดิตผู้สร้าง: Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by DELTA SYNTH ]
 // 5. ตำแหน่งที่จัดวางไฟล์: OpenUtau.Core/Editing/PhonemeTimingScaler.cs
 // 6. รายละเอียดการแก้ไข: กลไกประมวลผลคำนวณและปรับสัดส่วนการกระจายเวลาหน่วยเสียง (0-100%) และบริหารจัดการ Alias ครอบคลุมพยัญชนำ, คำควบกล้ำ, สระเปล่า, แม่ ก กา, และตัวสะกด รองรับทั้งโปรเจกต์ (Global Project Scaling) และเข้ากับระบบคลังเสียง UTAU VCV, CVVC, VCCV, DiffSinger
@@ -136,12 +136,22 @@ namespace OpenUtau.Core.Editing {
                         profile = DetectSystemProfile(track.Singer);
                     }
 
+                    var phonemeLookup = new Dictionary<(UNote, int), UPhoneme>(part.phonemes.Count);
+                    foreach (var ph in part.phonemes) {
+                        if (ph.Parent != null) {
+                            phonemeLookup[(ph.Parent, ph.index)] = ph;
+                        }
+                    }
+
                     foreach (var note in notesToProcess) {
-                        ScaleNotePhonemes(part, note, profile, config, docManager);
+                        ScaleNotePhonemes(part, note, profile, config, docManager, phonemeLookup);
                     }
                 }
 
-                docManager.ExecuteCmd(new PhonemizedNotification(currentPart ?? targetParts.FirstOrDefault()!));
+                var notifyPart = currentPart ?? targetParts.FirstOrDefault();
+                if (notifyPart != null) {
+                    docManager.ExecuteCmd(new PhonemizedNotification(notifyPart));
+                }
             } catch (Exception ex) {
                 Log.Error(ex, "Failed to apply phoneme timing scaling.");
             } finally {
@@ -171,7 +181,8 @@ namespace OpenUtau.Core.Editing {
             UNote note,
             SingingSystemProfile profile,
             PhonemeTimingConfig config,
-            DocManager docManager) {
+            DocManager docManager,
+            Dictionary<(UNote, int), UPhoneme> phonemeLookup) {
 
             if (note.phonemeIndexes == null || note.phonemeIndexes.Length == 0) {
                 return;
@@ -179,7 +190,7 @@ namespace OpenUtau.Core.Editing {
 
             for (int i = 0; i < note.phonemeIndexes.Length; i++) {
                 int pIndex = note.phonemeIndexes[i];
-                var phoneme = part.phonemes.FirstOrDefault(p => p.Parent == note && p.index == pIndex);
+                if (!phonemeLookup.TryGetValue((note, pIndex), out var phoneme)) continue;
                 if (phoneme == null) continue;
 
                 string phStr = phoneme.phoneme ?? phoneme.rawPhoneme ?? string.Empty;

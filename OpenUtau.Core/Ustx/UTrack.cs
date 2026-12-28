@@ -45,6 +45,9 @@ namespace OpenUtau.Core.Ustx {
             }
             if (renderer != Renderer?.ToString()) {
                 Renderer = Renderers.GetOrCreate(renderer);
+                if (Renderer != null) {
+                    renderer = Renderer.ToString();
+                }
             }
             if (renderer == Renderers.CLASSIC) {
                 if (string.IsNullOrEmpty(resampler)) {
@@ -52,11 +55,9 @@ namespace OpenUtau.Core.Ustx {
                         resampler = null;
                     }
                 }
-                if (!string.IsNullOrEmpty(resampler) && resampler != Resampler?.ToString()) {
-                    Resampler = ToolsManager.Inst.GetResampler(resampler);
+                if (string.IsNullOrEmpty(resampler) || resampler != Resampler?.ToString()) {
+                    Resampler = ToolsManager.Inst.GetResampler(resampler ?? string.Empty);
                     resampler = Resampler?.ToString();
-                } else if (string.IsNullOrEmpty(resampler)) {
-                    Resampler = null;
                 }
                 if (string.IsNullOrEmpty(wavtool)) {
                     if (!Util.Preferences.Default.DefaultWavtools.TryGetValue(renderer, out wavtool)) {
@@ -109,7 +110,7 @@ namespace OpenUtau.Core.Ustx {
         [YamlIgnore] public string PhonemizerTag => Phonemizer.Tag;
         [YamlIgnore] public int TrackNo { set; get; }
         public string TrackName { get; set; } = "New Track";
-        public string TrackColor { get; set; } = "Blue";
+        public string TrackColor { get; set; } = "Crimson";
         static string NewTrackColor() => Util.Preferences.ResolveDefaultTrackColor();
         [YamlIgnore] public bool Muted { set; get; }
         public bool Mute { get; set; }

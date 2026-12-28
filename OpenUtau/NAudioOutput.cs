@@ -1,7 +1,17 @@
-﻿using System;
+// ============================================================================
+// 1. วัน/เดือน/ปี พ.ศ. กับ ปี ค.ศ.: 20 ธันวาคม 2569 / 20 December 2026
+// 2. ชื่อไฟล์: NAudioOutput.cs
+// 3. ลำดับเวอร์ชัน: 1.1
+// 4. รายชื่อเครดิต: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau ]
+// 5. ตำแหน่งที่จัดวาง: OpenUtau/NAudioOutput.cs
+// 6. รายละเอียดการแก้ไขงาน: แก้ไขการคำนวณตำแหน่งเสียง WasapiOut สำหรับอุปกรณ์ 48kHz/หลายแชนแนล เพิ่ม ToStereo/Resample อัตโนมัติ และ Fallback ไป WaveOutEvent เพื่อไม่ให้เสียงเงียบ
+// ============================================================================
+
+using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using NAudio.Wave;
+using NAudio.Wave.SampleProviders;
 #if WINDOWS
 using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
@@ -17,6 +27,7 @@ namespace OpenUtau.App {
 #else
     public class NAudioOutput : IAudioOutput {
         const int Channels = 2;
+        const int SampleRate = 44100;
         const int PlaybackLatencyMs = 50;
 
         private readonly object lockObj = new object();
@@ -28,11 +39,11 @@ namespace OpenUtau.App {
         private MMDeviceEnumerator? mmEnumerator;
         private DefaultDeviceNotificationClient? notificationClient;
 
+        private bool usingWasapiFallbackToWaveOut;
+
         public NAudioOutput() {
             if (Preferences.Default.UseSystemDefaultAudioDevice) {
-                mmEnumerator = new MMDeviceEnumerator();
-                notificationClient = new DefaultDeviceNotificationClient(() => Task.Run(() => PlaybackManager.Inst.StopPlayback()));
-                mmEnumerator.RegisterEndpointNotificationCallback(notificationClient);
+                TryInitEndpointNotification();
                 return;
             }
             if (Guid.TryParse(Preferences.Default.PlaybackDevice, out var guid)) {
@@ -40,6 +51,28 @@ namespace OpenUtau.App {
             } else {
                 SelectDevice(new Guid(), 0);
             }
+        }
+
+        private void TryInitEndpointNotification() {
+            try {
+                mmEnumerator ??= new MMDeviceEnumerator();
+                if (notificationClient == null) {
+                    notificationClient = new DefaultDeviceNotificationClient(() => Task.Run(() => PlaybackManager.Inst.StopPlayback()));
+                    mmEnumerator.RegisterEndpointNotificationCallback(notificationClient);
+                }
+            } catch (Exception ex) {
+                Log.Warning(ex, "Failed to register WASAPI default device notification client.");
+            }
+        }
+
+        private static ISampleProvider PrepareStereoSampleProvider(ISampleProvider sampleProvider) {
+            if (sampleProvider.WaveFormat.SampleRate != SampleRate) {
+                sampleProvider = new WdlResamplingSampleProvider(sampleProvider, SampleRate);
+            }
+            if (sampleProvider.WaveFormat.Channels == 1) {
+                sampleProvider = sampleProvider.ToStereo();
+            }
+            return sampleProvider;
         }
 
         // Fired when WasapiOut stops unexpectedly (e.g. USB headset unplugged).
@@ -53,7 +86,7 @@ namespace OpenUtau.App {
         public PlaybackState PlaybackState {
             get {
                 lock (lockObj) {
-                    if (Preferences.Default.UseSystemDefaultAudioDevice) {
+                    if (Preferences.Default.UseSystemDefaultAudioDevice && !usingWasapiFallbackToWaveOut) {
                         return wasapiOut == null ? PlaybackState.Stopped : wasapiOut.PlaybackState;
                     }
                     return waveOutEvent == null ? PlaybackState.Stopped : waveOutEvent.PlaybackState;
@@ -65,8 +98,16 @@ namespace OpenUtau.App {
 
         public long GetPosition() {
             lock (lockObj) {
-                if (Preferences.Default.UseSystemDefaultAudioDevice) {
-                    return wasapiOut == null ? 0 : wasapiOut.GetPosition() / Channels;
+                if (Preferences.Default.UseSystemDefaultAudioDevice && !usingWasapiFallbackToWaveOut) {
+                    if (wasapiOut == null) {
+                        return 0;
+                    }
+                    int avgBytesPerSec = wasapiOut.OutputWaveFormat.AverageBytesPerSecond;
+                    if (avgBytesPerSec > 0) {
+                        double seconds = (double)wasapiOut.GetPosition() / avgBytesPerSec;
+                        return (long)(seconds * SampleRate * sizeof(float));
+                    }
+                    return wasapiOut.GetPosition() / Channels;
                 }
                 return waveOutEvent == null ? 0 : waveOutEvent.GetPosition() / Channels;
             }
@@ -74,38 +115,66 @@ namespace OpenUtau.App {
 
         public void Init(ISampleProvider sampleProvider) {
             lock (lockObj) {
+                var prepared = PrepareStereoSampleProvider(sampleProvider);
+                usingWasapiFallbackToWaveOut = false;
                 if (Preferences.Default.UseSystemDefaultAudioDevice) {
-                    // Re-register notification client if Stop() previously unregistered it.
-                    if (notificationClient == null && mmEnumerator != null) {
-                        notificationClient = new DefaultDeviceNotificationClient(() => Task.Run(() => PlaybackManager.Inst.StopPlayback()));
-                        mmEnumerator.RegisterEndpointNotificationCallback(notificationClient);
-                    }
+                    TryInitEndpointNotification();
                     if (wasapiOut != null) {
                         wasapiOut.PlaybackStopped -= OnWasapiPlaybackStopped;
                         wasapiOut.Stop();
                         wasapiOut.Dispose();
+                        wasapiOut = null;
                     }
-                    wasapiOut = new WasapiOut(AudioClientShareMode.Shared, PlaybackLatencyMs);
-                    wasapiOut.PlaybackStopped += OnWasapiPlaybackStopped;
-                    wasapiOut.Init(sampleProvider);
-                } else {
                     if (waveOutEvent != null) {
                         waveOutEvent.Stop();
                         waveOutEvent.Dispose();
+                        waveOutEvent = null;
                     }
+                    try {
+                        wasapiOut = new WasapiOut(AudioClientShareMode.Shared, PlaybackLatencyMs);
+                        wasapiOut.PlaybackStopped += OnWasapiPlaybackStopped;
+                        wasapiOut.Init(prepared);
+                    } catch (Exception ex) {
+                        Log.Warning(ex, "WasapiOut init failed; falling back to WaveOutEvent default device.");
+                        if (wasapiOut != null) {
+                            wasapiOut.PlaybackStopped -= OnWasapiPlaybackStopped;
+                            wasapiOut.Dispose();
+                            wasapiOut = null;
+                        }
+                        usingWasapiFallbackToWaveOut = true;
+                        waveOutEvent = new WaveOutEvent() {
+                            DeviceNumber = -1,
+                            DesiredLatency = PlaybackLatencyMs,
+                            NumberOfBuffers = 2,
+                        };
+                        waveOutEvent.Init(prepared);
+                    }
+                } else {
+                    if (wasapiOut != null) {
+                        wasapiOut.PlaybackStopped -= OnWasapiPlaybackStopped;
+                        wasapiOut.Stop();
+                        wasapiOut.Dispose();
+                        wasapiOut = null;
+                    }
+                    if (waveOutEvent != null) {
+                        waveOutEvent.Stop();
+                        waveOutEvent.Dispose();
+                        waveOutEvent = null;
+                    }
+                    int safeDevice = (deviceNumber >= 0 && deviceNumber < WaveOut.DeviceCount) ? deviceNumber : -1;
                     waveOutEvent = new WaveOutEvent() {
-                        DeviceNumber = deviceNumber,
+                        DeviceNumber = safeDevice,
                         DesiredLatency = PlaybackLatencyMs,
                         NumberOfBuffers = 2,
                     };
-                    waveOutEvent.Init(sampleProvider);
+                    waveOutEvent.Init(prepared);
                 }
             }
         }
 
         public void Pause() {
             lock (lockObj) {
-                if (Preferences.Default.UseSystemDefaultAudioDevice) {
+                if (Preferences.Default.UseSystemDefaultAudioDevice && !usingWasapiFallbackToWaveOut) {
                     wasapiOut?.Pause();
                 } else {
                     waveOutEvent?.Pause();
@@ -115,7 +184,7 @@ namespace OpenUtau.App {
 
         public void Play() {
             lock (lockObj) {
-                if (Preferences.Default.UseSystemDefaultAudioDevice) {
+                if (Preferences.Default.UseSystemDefaultAudioDevice && !usingWasapiFallbackToWaveOut) {
                     wasapiOut?.Play();
                 } else {
                     waveOutEvent?.Play();
@@ -125,24 +194,24 @@ namespace OpenUtau.App {
 
         public void Stop() {
             lock (lockObj) {
-                if (Preferences.Default.UseSystemDefaultAudioDevice) {
-                    if (notificationClient != null && mmEnumerator != null) {
+                if (notificationClient != null && mmEnumerator != null) {
+                    try {
                         mmEnumerator.UnregisterEndpointNotificationCallback(notificationClient);
-                        notificationClient = null;
-                    }
-                    if (wasapiOut != null) {
-                        wasapiOut.PlaybackStopped -= OnWasapiPlaybackStopped;
-                        wasapiOut.Stop();
-                        wasapiOut.Dispose();
-                        wasapiOut = null;
-                    }
-                } else {
-                    if (waveOutEvent != null) {
-                        waveOutEvent.Stop();
-                        waveOutEvent.Dispose();
-                        waveOutEvent = null;
-                    }
+                    } catch { }
+                    notificationClient = null;
                 }
+                if (wasapiOut != null) {
+                    wasapiOut.PlaybackStopped -= OnWasapiPlaybackStopped;
+                    wasapiOut.Stop();
+                    wasapiOut.Dispose();
+                    wasapiOut = null;
+                }
+                if (waveOutEvent != null) {
+                    waveOutEvent.Stop();
+                    waveOutEvent.Dispose();
+                    waveOutEvent = null;
+                }
+                usingWasapiFallbackToWaveOut = false;
             }
         }
 
@@ -154,7 +223,7 @@ namespace OpenUtau.App {
             Preferences.Default.PlaybackDeviceNumber = deviceNumber;
             Preferences.Save();
             // Product guid may not be unique. Use device number first.
-            if (deviceNumber < WaveOut.DeviceCount && WaveOut.GetCapabilities(deviceNumber).ProductGuid == guid) {
+            if (deviceNumber >= 0 && deviceNumber < WaveOut.DeviceCount && WaveOut.GetCapabilities(deviceNumber).ProductGuid == guid) {
                 this.deviceNumber = deviceNumber;
                 return;
             }

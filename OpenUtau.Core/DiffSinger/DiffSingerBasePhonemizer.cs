@@ -87,13 +87,37 @@ namespace OpenUtau.Core.DiffSinger
             }
         }
 
+        private static string ResolveDiffSingerPath(string rootPath, string? singerLocation, string relativePath) {
+            string primary = Path.Join(rootPath, relativePath);
+            if (File.Exists(primary)) {
+                return primary;
+            }
+            if (!string.IsNullOrEmpty(singerLocation) && !string.Equals(rootPath, singerLocation, StringComparison.OrdinalIgnoreCase)) {
+                string parentFallback = Path.Join(singerLocation, relativePath);
+                if (File.Exists(parentFallback)) {
+                    return parentFallback;
+                }
+            }
+            return primary;
+        }
+
+        private void ResetLoadedState() {
+            dsConfig = null;
+            phonemeTokens = null;
+            g2p = null;
+            speakerEmbedManager = null;
+            languageIds = new Dictionary<string, int>();
+        }
+
         private bool _executeSetSinger(USinger singer) {
             this.singer = singer;
             if (singer == null) {
+                ResetLoadedState();
                 return false;
             }
             if (string.IsNullOrEmpty(singer.Location)) {
                 Log.Warning("Singer location is null or empty.");
+                ResetLoadedState();
                 return false;
             }
             if (File.Exists(Path.Join(singer.Location, "dsdur", "dsconfig.yaml"))) {
@@ -102,6 +126,7 @@ namespace OpenUtau.Core.DiffSinger
                 rootPath = singer.Location;
             } else {
                 Log.Warning($"dsconfig.yaml not found for {singer.Name} in {singer.Location}");
+                ResetLoadedState();
                 return false;
             }
             //Load Config
@@ -111,6 +136,7 @@ namespace OpenUtau.Core.DiffSinger
                 dsConfig = Yaml.DefaultDeserializer.Deserialize<DsConfig>(configTxt);
             } catch(Exception e) {
                 Log.Error(e, $"failed to load dsconfig from {configPath}");
+                ResetLoadedState();
                 return false;
             }
             //Load language id if needed
@@ -118,7 +144,7 @@ namespace OpenUtau.Core.DiffSinger
                 if (dsConfig.languages == null) {
                     throw new Exception("\"languages\" field is not specified in dsconfig.yaml");
                 }
-                var langIdPath = Path.Join(rootPath, dsConfig.languages);
+                var langIdPath = ResolveDiffSingerPath(rootPath, singer.Location, dsConfig.languages);
                 try {
                     languageIds = DiffSingerUtils.LoadLanguageIds(langIdPath);
                 } catch (Exception e) {
@@ -128,13 +154,13 @@ namespace OpenUtau.Core.DiffSinger
             }
             this.frameMs = dsConfig.frameMs();
             //Load phonemes list
-            string phonemesPath = Path.Combine(rootPath, dsConfig.phonemes);
+            string phonemesPath = ResolveDiffSingerPath(rootPath, singer.Location, dsConfig.phonemes);
             phonemeTokens = DiffSingerUtils.LoadPhonemes(phonemesPath);
             //Load g2p
             g2p = LoadG2p(rootPath, dsConfig.use_lang_id);
             //Load models (serialize DirectML creation/disposal and release previous sessions cleanly)
-            var linguisticModelPath = Path.Join(rootPath, dsConfig.linguistic);
-            var durationModelPath = Path.Join(rootPath, dsConfig.dur);
+            var linguisticModelPath = ResolveDiffSingerPath(rootPath, singer.Location, dsConfig.linguistic);
+            var durationModelPath = ResolveDiffSingerPath(rootPath, singer.Location, dsConfig.dur);
             using (var dmlScope = Onnx.EnterDmlScope()) {
                 linguisticModel?.Dispose();
                 linguisticModel = null;
@@ -269,24 +295,23 @@ namespace OpenUtau.Core.DiffSinger
 
         string GetSpeakerAtIndex(Note note, int index) {
             if (dsConfig?.speakers == null || singer == null) return "";
+            var subbanks = singer.Subbanks;
+            if (subbanks == null || subbanks.Count == 0) {
+                return dsConfig.speakers.FirstOrDefault() ?? "";
+            }
             var attr = note.phonemeAttributes?.FirstOrDefault(attr => attr.index == index) ?? default;
-            var speaker = singer.Subbanks
+            var speaker = subbanks
                 .FirstOrDefault(subbank => subbank.Color == attr.voiceColor && subbank.toneSet.Contains(note.tone));
             if (speaker is null) {
                 //Fall back to the first subbank matching the voice color
-                speaker = singer.Subbanks
+                speaker = subbanks
                     .FirstOrDefault(subbank => subbank.Color == attr.voiceColor);
             }
             if (speaker is null) {
                 //Fall back to the first defined subbank
-                speaker = singer.Subbanks.FirstOrDefault();
+                speaker = subbanks.FirstOrDefault();
             }
-            if (speaker is null) {
-                throw new Exception(
-                    $"No subbanks defined for singer \"{singer.Name}\". " +
-                    "Please check the singer's configuration.");
-            }
-            return speaker.Suffix;
+            return speaker?.Suffix ?? dsConfig.speakers.FirstOrDefault() ?? "";
         }
 
         protected bool IsSyllableVowelExtensionNote(Note note) {
@@ -404,7 +429,7 @@ namespace OpenUtau.Core.DiffSinger
         /// then aligns the predicted durations to the note grid.
         /// </summary>
         protected override void ProcessPart(Note[][] phrase) {
-            if (dsConfig == null || phonemeTokens == null || linguisticModel == null || durationModel == null) {
+            if (dsConfig == null || phonemeTokens == null || linguisticModel == null || durationModel == null || g2p == null || timeAxis == null || phrase == null || phrase.Length == 0) {
                 return;
             }
             float padding = 500f;//Padding time for consonants at the beginning of a sentence, ms
@@ -476,8 +501,8 @@ namespace OpenUtau.Core.DiffSinger
                 .Reshape(new int[] { 1, word_dur.Length });
             linguisticInputs.Add(NamedOnnxValue.CreateFromTensor("word_div", wordDivTensor));
             linguisticInputs.Add(NamedOnnxValue.CreateFromTensor("word_dur", wordDurTensor));
-            //Language id
-            if(dsConfig.use_lang_id){
+            //Language id (only feed when the loaded linguistic ONNX graph actually declares a "languages" input)
+            if (dsConfig.use_lang_id && linguisticModel.InputMetadata.ContainsKey("languages")) {
                 var langIdByPhone = phrasePhonemes
                     .SelectMany(n => n.Phonemes)
                     .Select(p => (long)languageIds.GetValueOrDefault(p.Language(), 0))

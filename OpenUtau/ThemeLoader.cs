@@ -1,14 +1,16 @@
 // ============================================================================
-// Date: 9 พฤศจิกายน 2569 (9 November 2026)
-// File Name: ThemeLoader.cs
-// Version: 1.1
-// Made And Checked By DELTA SYNTH & All Code Agentic AI Engine [ Original by OpenUtau Contributors ]
-// Location: OpenUtau/ThemeLoader.cs
-// Description: ปรับระดับการบันทึก Log ของ Loader ที่ไม่ใช่ธีม (เช่น Vocoder Packages) เป็น Debug ป้องกันการเตือนเท็จใน Log
+// Date         : 20/12/2026 (B.E. 2569 / A.D. 2026)
+// File Name    : ThemeLoader.cs
+// Version      : 1.2
+// Author Credit: Made And Checked By DELTA SYNTH & Gemini AI [ Original by OpenUtau Contributors ]
+// File Location: OpenUtau/ThemeLoader.cs
+// Description  : Thread-safe OudepLoaderRegistry with null/empty guards for package entrypoints and theme YAML names, preserving non-theme Debug log level.
 // ============================================================================
 
+#nullable enable
+
 using System;
-using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.IO;
 using System.Threading.Tasks;
 using OpenUtau.Colors;
@@ -22,13 +24,19 @@ public interface IOudepLoader {
 }
 
 public static class OudepLoaderRegistry {
-    private static readonly Dictionary<string, Func<IOudepLoader>> registry = new();
+    private static readonly ConcurrentDictionary<string, Func<IOudepLoader>> registry = new(StringComparer.Ordinal);
 
     public static void Register(string loaderName, Func<IOudepLoader> factory) {
+        if (string.IsNullOrWhiteSpace(loaderName) || factory == null) {
+            return;
+        }
         registry[loaderName] = factory;
     }
 
-    public static IOudepLoader? Create(string loaderName) {
+    public static IOudepLoader? Create(string? loaderName) {
+        if (string.IsNullOrWhiteSpace(loaderName)) {
+            return null;
+        }
         return registry.TryGetValue(loaderName, out var f) ? f() : null;
     }
 
@@ -41,7 +49,13 @@ public static class OudepLoaderRegistry {
         OudepLoaderRegistry.EnsureRegistered();
         CustomTheme.ClearPackageThemes();
         var entrypoints = await PackageManager.Inst.GetInstalledEntrypointsAsync();
+        if (entrypoints == null) {
+            return;
+        }
         foreach (var ep in entrypoints) {
+            if (ep.Entrypoint == null || ep.Package == null) {
+                continue;
+            }
             var loader = OudepLoaderRegistry.Create(ep.Entrypoint.loader);
             if (loader == null) {
                 // Non-theme package entrypoints (e.g., vocoders like Hnsep, PcNsfHifiGanVocoder) are handled by their respective systems.
@@ -66,6 +80,11 @@ public class CoreLoader : IOudepLoader {
 
 public class ThemeLoader : IOudepLoader {
     public void Load(string packagePath, OudepMetadata metadata, OudepEntrypoint entrypoint) {
+        if (string.IsNullOrWhiteSpace(packagePath) || entrypoint == null || string.IsNullOrWhiteSpace(entrypoint.path)) {
+            Log.Warning("Theme entrypoint has empty package path or entrypoint path in package {id}", metadata?.id ?? "<unknown>");
+            return;
+        }
+
         var yamlPath = Path.Combine(packagePath, entrypoint.path);
         if (!File.Exists(yamlPath)) {
             Log.Warning("Theme entrypoint not found: {path}", yamlPath);
@@ -74,7 +93,15 @@ public class ThemeLoader : IOudepLoader {
 
         try {
             var yaml = ThemeYaml.LoadFromFile(yamlPath);
-            var displayName = ResolveUniqueName(yaml.Name, metadata.id);
+            if (yaml == null) {
+                Log.Warning("Theme YAML parsed as null: {path}", yamlPath);
+                return;
+            }
+            var packageId = metadata?.id ?? "unknown";
+            var baseName = string.IsNullOrWhiteSpace(yaml.Name)
+                ? Path.GetFileNameWithoutExtension(yamlPath)
+                : yaml.Name;
+            var displayName = ResolveUniqueName(baseName, packageId);
             CustomTheme.Themes[displayName] = yamlPath;
             CustomTheme.MarkPackageTheme(displayName);
             yaml.Name = displayName;

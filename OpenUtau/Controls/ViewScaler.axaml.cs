@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 
 namespace OpenUtau.App.Controls {
@@ -41,6 +42,19 @@ namespace OpenUtau.App.Controls {
 
         public ViewScaler() {
             InitializeComponent();
+        }
+
+        private void OnScalerButtonClick(object? sender, RoutedEventArgs e) {
+            if (Max <= Min || double.IsNaN(Min) || double.IsNaN(Max)) {
+                return;
+            }
+            double step = (Max - Min) / 4.0;
+            if (step <= 0) {
+                return;
+            }
+            double next = Value + step;
+            Value = next > Max + 0.01 ? Min : Math.Min(Max, next);
+            e.Handled = true;
         }
 
         protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change) {
